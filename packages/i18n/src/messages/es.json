@@ -510,6 +510,20 @@
       "nameTooLong": "Usa como máximo {max} caracteres",
       "nameTaken": "Ya existe una etiqueta con este nombre",
       "save": "No pudimos guardar la etiqueta. Inténtalo de nuevo."
-    }
+    },
+    "nameLabel": "Nombre de {name}",
+    "changeColor": "Cambiar el color de {name}",
+    "colorGroup": "Color de {name}",
+    "colors": {
+      "WINE": "Vino",
+      "TOBACCO": "Tabaco",
+      "BRASS": "Latón",
+      "FOREST": "Verde bosque",
+      "NAVY": "Azul marino",
+      "OXBLOOD": "Sangre de buey",
+      "SLATE": "Pizarra",
+      "SAND": "Arena"
+    },
+    "gone": "Esta etiqueta ya no existe"
   }
 }

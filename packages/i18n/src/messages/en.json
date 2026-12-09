@@ -510,6 +510,20 @@
       "nameTooLong": "Use at most {max} characters",
       "nameTaken": "A tag with this name already exists",
       "save": "We could not save the tag. Try again."
-    }
+    },
+    "nameLabel": "Name of {name}",
+    "changeColor": "Change color of {name}",
+    "colorGroup": "Color of {name}",
+    "colors": {
+      "WINE": "Wine",
+      "TOBACCO": "Tobacco",
+      "BRASS": "Brass",
+      "FOREST": "Forest green",
+      "NAVY": "Navy",
+      "OXBLOOD": "Oxblood",
+      "SLATE": "Slate",
+      "SAND": "Sand"
+    },
+    "gone": "This tag no longer exists"
   }
 }

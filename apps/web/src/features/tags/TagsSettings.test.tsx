@@ -65,7 +65,7 @@ describe('TagsSettings: list and create', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: messages.en.common.retry }));
 
-    expect(await screen.findByText('Tag 1')).toBeVisible();
+    expect(await screen.findByDisplayValue('Tag 1')).toBeVisible();
   });
 
   it('creates with Enter, takes the least used color and keeps the focus', async () => {
@@ -77,11 +77,11 @@ describe('TagsSettings: list and create', () => {
         return json(created, 201);
       },
     }));
-    await screen.findByText('Tag 1');
+    await screen.findByDisplayValue('Tag 1');
 
     await userEvent.type(nameField(), '  Latin   America {Enter}');
 
-    expect(await screen.findByText('Latin America')).toBeVisible();
+    expect(await screen.findByDisplayValue('Latin America')).toBeVisible();
     expect(bodyOf(sent('POST')[0]?.[1])).toEqual({ name: 'Latin America', color: 'TOBACCO' });
     await waitFor(() => expect(nameField()).toHaveValue(''));
     expect(nameField()).toHaveFocus();
@@ -118,5 +118,107 @@ describe('TagsSettings: list and create', () => {
     expect(await screen.findByText('You have the maximum of 50 tags')).toBeVisible();
     expect(nameField()).toBeDisabled();
     expect(screen.getByRole('button', { name: t.create })).toBeDisabled();
+  });
+});
+
+const rowName = (name: string) =>
+  screen.getByRole('textbox', { name: t.nameLabel.replace('{name}', name) });
+
+/** Answers a PATCH by changing the stored tag. */
+const patching = (store: { tags: Tag[] }): Routes => ({
+  'PATCH /api/v1/tags/*': (init, url) => {
+    const change = bodyOf(init) as Partial<Tag>;
+    store.tags = store.tags.map((item) => (url.endsWith(item.id) ? { ...item, ...change } : item));
+    return json(store.tags.find((item) => url.endsWith(item.id)));
+  },
+});
+
+describe('TagsSettings: rename and recolor', () => {
+  it.each([
+    ['Enter', () => userEvent.keyboard('{Enter}')],
+    ['blur', () => userEvent.tab()],
+  ])('saves a new name on %s, once', async (_, finish) => {
+    const { sent } = open([tag(1)], patching);
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.clear(rowName('Tag 1'));
+    await userEvent.type(rowName('Tag 1'), 'Poetry');
+    await finish();
+
+    await waitFor(() => expect(rowName('Poetry')).toHaveValue('Poetry'));
+    expect(sent('PATCH')).toHaveLength(1);
+    expect(bodyOf(sent('PATCH')[0]?.[1])).toEqual({ name: 'Poetry' });
+  });
+
+  it('restores the name on Escape and sends nothing for an unchanged one', async () => {
+    const { sent } = open([tag(1)], patching);
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.type(rowName('Tag 1'), ' more{Escape}');
+    expect(rowName('Tag 1')).toHaveValue('Tag 1');
+    await userEvent.type(rowName('Tag 1'), '  {Enter}');
+    await userEvent.tab();
+
+    expect(rowName('Tag 1')).toHaveValue('Tag 1');
+    expect(sent('PATCH')).toHaveLength(0);
+  });
+
+  it('keeps the typed text and says why a name is not saved', async () => {
+    open([tag(1)], () => ({
+      'PATCH /api/v1/tags/*': () => problem(409, 'TAG_NAME_TAKEN'),
+    }));
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.clear(rowName('Tag 1'));
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent(t.errors.nameRequired);
+    await userEvent.type(rowName('Tag 1'), 'Poetry{Enter}');
+
+    expect(await screen.findByText(t.errors.nameTaken)).toBeVisible();
+    expect(rowName('Tag 1')).toHaveValue('Poetry');
+  });
+
+  it('recolors with the keyboard and returns the focus to the color button', async () => {
+    const { sent } = open([tag(1)], patching);
+    await screen.findByDisplayValue('Tag 1');
+    const button = screen.getByRole('button', { name: 'Change color of Tag 1' });
+
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('radio', { name: t.colors.WINE })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(sent('PATCH')).toHaveLength(0);
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(() => expect(sent('PATCH')).toHaveLength(1));
+    expect(bodyOf(sent('PATCH')[0]?.[1])).toEqual({ color: 'TOBACCO' });
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('closes the colors on Escape', async () => {
+    const { sent } = open([tag(1)], patching);
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change color of Tag 1' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(sent('PATCH')).toHaveLength(0);
+  });
+
+  it('reloads the list when the tag is gone', async () => {
+    open([tag(1)], (store) => ({
+      'PATCH /api/v1/tags/*': () => {
+        store.tags = [];
+        return problem(404, 'NOT_FOUND');
+      },
+    }));
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.type(rowName('Tag 1'), 'x{Enter}');
+
+    expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
   });
 });

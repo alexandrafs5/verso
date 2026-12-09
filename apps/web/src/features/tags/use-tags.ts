@@ -1,8 +1,15 @@
 'use client';
 
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type CreateTagBody, tagListResponseSchema, tagSchema } from '@verso/shared';
-import { api } from '@/lib/api-client';
+import {
+  type CreateTagBody,
+  tagListResponseSchema,
+  tagSchema,
+  type UpdateTagBody,
+} from '@verso/shared';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { api, ApiError } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 
 export const TAGS_PATH = '/api/v1/tags';
@@ -28,5 +35,36 @@ export function useCreateTag() {
     mutationFn: (body: CreateTagBody) => api.post(TAGS_PATH, tagSchema, body),
     // Awaited, so the mutation stays pending until the list has the new tag.
     onSuccess: () => refreshTagData(queryClient),
+  });
+}
+
+/** What a failed change of an existing tag shows. A taken name belongs under the field instead. */
+function useTagFailure(fallback: 'save') {
+  const queryClient = useQueryClient();
+  const t = useTranslations('tagsPage');
+  const tCommon = useTranslations('common');
+
+  return (error: unknown) => {
+    const code = error instanceof ApiError ? error.code : null;
+    if (code === 'TAG_NAME_TAKEN') return;
+    if (code === 'NOT_FOUND') {
+      // Deleted somewhere else.
+      void refreshTagData(queryClient);
+      toast.error(t('gone'));
+    } else if (code === 'RATE_LIMITED') {
+      toast.error(tCommon('rateLimited'));
+    } else {
+      toast.error(t(`errors.${fallback}`));
+    }
+  };
+}
+
+export function useUpdateTag(id: string) {
+  const queryClient = useQueryClient();
+  const onError = useTagFailure('save');
+  return useMutation({
+    mutationFn: (body: UpdateTagBody) => api.patch(`${TAGS_PATH}/${id}`, tagSchema, body),
+    onSuccess: () => refreshTagData(queryClient),
+    onError,
   });
 }
