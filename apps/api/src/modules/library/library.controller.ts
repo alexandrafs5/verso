@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -15,10 +16,13 @@ import {
   type AddToLibraryBody,
   addToLibraryBodySchema,
   type AddToLibraryResponse,
+  type BookTagsResponse,
   type LibraryQuery,
   libraryQuerySchema,
   type LibraryResponse,
   type LibraryStatus,
+  type SetBookTagsBody,
+  setBookTagsBodySchema,
   type UpdateLibraryBody,
   updateLibraryBodySchema,
   userBookIdSchema,
@@ -28,6 +32,7 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentUser, SessionGuard, type AuthUser } from '../auth/index.js';
 import { LibraryListService } from './library-list.service.js';
 import { LibraryService } from './library.service.js';
+import { TagsService } from './tags.service.js';
 
 /** HTTP and validation only. Writes count against the `writes` rate limit bucket. */
 @Controller('v1/library')
@@ -36,6 +41,7 @@ export class LibraryController {
   constructor(
     @Inject(LibraryService) private readonly library: LibraryService,
     @Inject(LibraryListService) private readonly libraryList: LibraryListService,
+    @Inject(TagsService) private readonly tags: TagsService,
   ) {}
 
   /** Reads have no rate limit bucket. */
@@ -62,6 +68,15 @@ export class LibraryController {
     @Body(new ZodValidationPipe(updateLibraryBodySchema)) body: UpdateLibraryBody,
   ): Promise<LibraryStatus> {
     return this.library.update(user, id, body);
+  }
+
+  @Put(':id/tags')
+  setTags(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+    @Body(new ZodValidationPipe(setBookTagsBodySchema)) body: SetBookTagsBody,
+  ): Promise<BookTagsResponse> {
+    return this.tags.setForBook(user, id, body.tagIds);
   }
 
   // Named actions change an existing book, so they answer 200 and not the 201 of a POST.

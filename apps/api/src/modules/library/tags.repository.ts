@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 
 const tagSelect = {
   id: true,
@@ -14,6 +14,8 @@ const tagSelect = {
 export type TagRow = Prisma.TagGetPayload<{ select: typeof tagSelect }>;
 
 export type NewTag = Pick<Prisma.TagUncheckedCreateInput, 'id' | 'userId' | 'name' | 'color'>;
+
+export type BookTagRow = Pick<TagRow, 'id' | 'name' | 'color'>;
 
 export type TagChange = Partial<Pick<NewTag, 'name' | 'color'>>;
 
@@ -58,5 +60,28 @@ export class TagsRepository {
   async delete(userId: string, id: string): Promise<boolean> {
     const { count } = await this.prisma.tag.deleteMany({ where: { id, userId } });
     return count > 0;
+  }
+
+  /**
+   * The user's tags among these ids, by name, with a share lock until the transaction ends: a
+   * parallel delete waits, so it cannot take a tag away between this read and the links.
+   * Prisma has no row lock, so the query is raw SQL.
+   */
+  lockOwned(tx: PrismaTransaction, userId: string, ids: string[]): Promise<BookTagRow[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return tx.$queryRaw<BookTagRow[]>`
+      SELECT "id", "name"::text AS "name", "color"::text AS "color" FROM "Tag"
+      WHERE "userId" = ${userId} AND "id" IN (${Prisma.join(ids)})
+      ORDER BY "Tag"."name"
+      FOR SHARE`;
+  }
+
+  /** Makes the book's links exactly these, and leaves the ones it already has untouched. */
+  async setBookTags(tx: PrismaTransaction, userBookId: string, tagIds: string[]): Promise<void> {
+    await tx.userBookTag.deleteMany({ where: { userBookId, tagId: { notIn: tagIds } } });
+    await tx.userBookTag.createMany({
+      data: tagIds.map((tagId) => ({ userBookId, tagId })),
+      skipDuplicates: true,
+    });
   }
 }

@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { problemSchema, tagListResponseSchema, tagSchema } from '@verso/shared';
+import {
+  bookTagsResponseSchema,
+  problemSchema,
+  tagListResponseSchema,
+  tagSchema,
+} from '@verso/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -286,6 +291,129 @@ describe('tags (HTTP, real Postgres)', () => {
       expect(await listTags(cookie)).toEqual([]);
       expect(await prisma.userBookTag.count({ where: { userBookId: book } })).toBe(0);
       expect(await prisma.userBook.count({ where: { id: book } })).toBe(1);
+    });
+  });
+
+  describe('PUT /v1/library/{id}/tags', () => {
+    const put = (cookie: string, userBookId: string, tagIds: unknown) =>
+      send('put', `/library/${userBookId}/tags`, cookie).send({ tagIds });
+
+    const linksOf = async (userBookId: string) =>
+      (await prisma.userBookTag.findMany({ where: { userBookId } })).map((row) => row.tagId).sort();
+
+    /** A user with one book and two tags. */
+    const setup = async () => {
+      const session = await createSession();
+      const book = await seedBook(session.id);
+      const poetry = await makeTag(session.cookie, 'poetry', 'NAVY');
+      const classics = await makeTag(session.cookie, 'Classics', 'SAND');
+      return { ...session, book, poetry, classics };
+    };
+
+    const chip = ({ id, name, color }: { id: string; name: string; color: string }) => ({
+      id,
+      name,
+      color,
+    });
+
+    it('answers 401 without a session and 403 without the origin', async () => {
+      const { cookie, book, poetry } = await setup();
+      expectProblem(await put('', book, [poetry.id]), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await request(server)
+          .put(`/api/v1/library/${book}/tags`)
+          .set('Cookie', cookie)
+          .send({ tagIds: [poetry.id] }),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expect(await linksOf(book)).toEqual([]);
+    });
+
+    it('makes the book carry exactly the sent set, and returns it by name', async () => {
+      const { cookie, book, poetry, classics } = await setup();
+
+      const both = await put(cookie, book, [poetry.id, classics.id, poetry.id]);
+      expect(both.status).toBe(200);
+      expect(both.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(bookTagsResponseSchema.parse(both.body)).toEqual({
+        userBookId: book,
+        tags: [chip(classics), chip(poetry)],
+      });
+
+      const again = await put(cookie, book, [classics.id, poetry.id]);
+      expect(again.body).toEqual(both.body);
+
+      await put(cookie, book, [poetry.id]);
+      expect(await linksOf(book)).toEqual([poetry.id]);
+
+      const none = await put(cookie, book, []);
+      expect(none.status).toBe(200);
+      expect(await linksOf(book)).toEqual([]);
+    });
+
+    it("answers 422 for another user's tag or an unknown one and writes nothing", async () => {
+      const { cookie, book, poetry } = await setup();
+      const other = await createSession();
+      const theirs = await makeTag(other.cookie, 'Theirs');
+      await put(cookie, book, [poetry.id]);
+      for (const id of [theirs.id, uuidv7()]) {
+        expectProblem(await put(cookie, book, [id]), 422, 'TAG_NOT_FOUND');
+      }
+      expect(await linksOf(book)).toEqual([poetry.id]);
+    });
+
+    it("answers 404 for another user's, an archived or an unknown book", async () => {
+      const { cookie, id, poetry } = await setup();
+      const other = await createSession();
+      const theirs = await seedBook(other.id);
+      const archived = await seedBook(id, { archived: true });
+      for (const book of [theirs, archived, uuidv7()]) {
+        expectProblem(await put(cookie, book, [poetry.id]), 404, 'NOT_FOUND');
+        expect(await linksOf(book)).toEqual([]);
+      }
+    });
+
+    it('answers 400 for a malformed id, a bad body or more than 50 ids', async () => {
+      const { cookie, book, poetry } = await setup();
+      expectProblem(await put(cookie, 'nope', []), 400, 'VALIDATION_ERROR');
+      expectProblem(await put(cookie, book, 'nope'), 400, 'VALIDATION_ERROR');
+      expectProblem(
+        await put(
+          cookie,
+          book,
+          Array.from({ length: 51 }, () => poetry.id),
+        ),
+        400,
+        'VALIDATION_ERROR',
+      );
+    });
+
+    it('keeps one of the two sets when two requests overlap', async () => {
+      const { cookie, book, poetry, classics } = await setup();
+
+      const both = await Promise.all([
+        put(cookie, book, [poetry.id]),
+        put(cookie, book, [classics.id]),
+      ]);
+
+      expect(both.map((res) => res.status)).toEqual([200, 200]);
+      const links = await linksOf(book);
+      expect(links).toHaveLength(1);
+      expect([poetry.id, classics.id]).toContain(links[0]);
+    });
+
+    it('never fails with a server error while a tag is being deleted', async () => {
+      const { cookie, book, poetry } = await setup();
+
+      const [saved, deleted] = await Promise.all([
+        put(cookie, book, [poetry.id]),
+        send('delete', `/tags/${poetry.id}`, cookie),
+      ]);
+
+      expect([200, 422]).toContain(saved.status);
+      expect(deleted.status).toBe(204);
+      expect(await linksOf(book)).toEqual([]);
     });
   });
 });
