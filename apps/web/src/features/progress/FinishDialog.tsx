@@ -1,0 +1,93 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { type RefObject, useEffect, useState } from 'react';
+import { focusRing } from '@/components/shell/nav';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { useFinishReading } from './use-finish-reading';
+
+type FinishDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  book: { userBookId: string; title: string };
+  returnFocusRef: RefObject<HTMLElement | null>;
+};
+
+/** How long the brass shimmer stays before the dialog closes. */
+const SHIMMER_MS = 1300;
+
+/** "Did you finish it?" (DESIGN S9). Yes finishes the book, then a brass shimmer plays once. */
+export function FinishDialog(props: FinishDialogProps) {
+  return props.open ? <FinishContent {...props} /> : null;
+}
+
+function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps) {
+  const t = useTranslations('logProgress');
+  const tCommon = useTranslations('common');
+  const finish = useFinishReading();
+  const [done, setDone] = useState(false);
+  const pending = finish.isPending;
+
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => onOpenChange(false), SHIMMER_MS);
+    return () => clearTimeout(timer);
+  }, [done, onOpenChange]);
+
+  const close = () => {
+    if (!pending) onOpenChange(false);
+  };
+  const busy = { 'aria-disabled': pending, className: cn(focusRing, pending && 'opacity-50') };
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && close()}>
+      <DialogContent
+        closeLabel={tCommon('close')}
+        aria-busy={pending}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          // The book may have left this list: the focus then stays where the page puts it.
+          returnFocusRef.current?.focus({ preventScroll: true });
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{done ? t('finishDone') : t('finishTitle')}</DialogTitle>
+          <DialogDescription className="break-words">
+            {done ? t('finished') : t('finishBody', { title: book.title })}
+          </DialogDescription>
+        </DialogHeader>
+        {done ? (
+          <div
+            aria-hidden="true"
+            data-testid="finish-shimmer"
+            className="brass-shimmer h-1.5 rounded-full"
+          />
+        ) : (
+          <DialogFooter>
+            <Button variant="ghost" {...busy} onClick={close}>
+              {t('finishNo')}
+            </Button>
+            <Button
+              {...busy}
+              onClick={() => {
+                if (pending) return;
+                finish.mutate(book.userBookId, { onSuccess: () => setDone(true) });
+              }}
+            >
+              {t('finishYes')}
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

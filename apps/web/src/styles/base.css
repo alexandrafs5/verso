@@ -125,3 +125,25 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The sweep when a book is finished (SPEC 27). It plays once; under reduced motion it ends at once. */
+@keyframes brass-shimmer {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+.brass-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    var(--brass) 35%,
+    color-mix(in srgb, var(--brass) 45%, var(--surface-raised)) 50%,
+    var(--brass) 65%
+  );
+  background-size: 250% 100%;
+  background-position: -30% 0;
+  animation: brass-shimmer 1.1s var(--ease-out) 1;
+}

@@ -21,6 +21,7 @@ import { MoreIcon } from '@/components/ui/icons';
 import { BOOK_STATUS_ORDER, TagDot } from '@/components/verso';
 import { cn } from '@/lib/utils';
 import { TAGS_HREF } from './LibraryFilters';
+import { LogProgress } from '../progress/LogProgress';
 import { RemoveBookDialog } from './RemoveBookDialog';
 import { useBookTags } from './use-book-tags';
 import { useChangeStatus } from './use-change-status';
@@ -40,6 +41,7 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
   const change = useChangeStatus();
   const trigger = useRef<HTMLButtonElement>(null);
   const [removing, setRemoving] = useState(false);
+  const [logging, setLogging] = useState(false);
   const bookTags = useBookTags({ book, tags, onReloadStart: onChangeStart });
 
   // The trigger is disabled while pending, which drops the focus to the page. Bring it back,
@@ -78,6 +80,15 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
           // Scrolls when the tags do not fit on the screen.
           className="max-h-(--radix-dropdown-menu-content-available-height) max-w-64 overflow-y-auto"
         >
+          {book.status === 'READING' && book.progress ? (
+            <>
+              {/* Aligned with the text of the items that have a check or a dot. */}
+              <DropdownMenuItem className="pl-8" onSelect={() => setLogging(true)}>
+                {t('logProgress.action')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          ) : null}
           <DropdownMenuRadioGroup
             value={book.status}
             onValueChange={(next) => onChange(next as BookStatus)}
@@ -119,6 +130,7 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <LogProgress open={logging} onOpenChange={setLogging} book={book} returnFocusRef={trigger} />
       <RemoveBookDialog
         open={removing}
         onOpenChange={setRemoving}
