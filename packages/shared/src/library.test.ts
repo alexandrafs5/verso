@@ -7,6 +7,8 @@ import {
   libraryStatusSchema,
   tagColorSchema,
   updateLibraryBodySchema,
+  archivedQuerySchema,
+  archivedResponseSchema,
 } from './library.js';
 
 describe('bookStatusSchema', () => {
@@ -168,5 +170,28 @@ describe('addToLibraryBodySchema', () => {
     expect(addToLibraryBodySchema.safeParse({ workRef: 'ol:OL1W' }).success).toBe(false);
     expect(parse({ workRef: 'OL1W' }).success).toBe(false);
     expect(parse({ editionRef: 'ol:OL1W' }).success).toBe(false);
+  });
+});
+
+describe('archived books schemas', () => {
+  it('defaults and bounds the page size', () => {
+    expect(archivedQuerySchema.parse({})).toEqual({ limit: 24 });
+    expect(archivedQuerySchema.parse({ limit: '60' }).limit).toBe(60);
+    for (const limit of ['0', '61', 'x']) {
+      expect(archivedQuerySchema.safeParse({ limit }).success).toBe(false);
+    }
+    expect(archivedQuerySchema.safeParse({ cursor: '' }).success).toBe(false);
+  });
+
+  it('parses a response', () => {
+    const item = {
+      userBookId: '01890a5d-ac96-774b-bcce-b302099a8057',
+      workRef: '01890a5d-ac96-774b-bcce-b302099a8058',
+      title: 'Pedro Páramo',
+      authors: ['Juan Rulfo'],
+      coverUrl: null,
+      archivedAt: '2026-12-08T10:00:00.000Z',
+    };
+    expect(archivedResponseSchema.parse({ items: [item], nextCursor: null }).items).toEqual([item]);
   });
 });

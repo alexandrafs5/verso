@@ -103,6 +103,12 @@ describe('ProblemJsonFilter', () => {
     expect(invalid.detail).toBe('RESERVED');
   });
 
+  it('passes the userBookId of an ApiException through', () => {
+    const userBookId = '01890a5d-ac96-774b-bcce-b302099a8057';
+    const res = run(new ApiException(409, 'BOOK_ARCHIVED', undefined, userBookId));
+    expect(problemSchema.parse(res.body)).toMatchObject({ code: 'BOOK_ARCHIVED', userBookId });
+  });
+
   it('hides message and stack for 5xx HttpException and logs it', () => {
     const res = run(new InternalServerErrorException('db password is hunter2'));
     const problem = problemSchema.parse(res.body);

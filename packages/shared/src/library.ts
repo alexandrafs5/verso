@@ -166,6 +166,31 @@ export const libraryResponseSchema = z.object({
   tags: z.array(libraryTagSchema),
 });
 
+/** Query of `GET /v1/library/archived` (SPEC 24). */
+export const archivedQuerySchema = z.object({
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(LIBRARY_PAGE_MAX).default(LIBRARY_PAGE_SIZE),
+});
+
+export const archivedItemSchema = z.object({
+  userBookId: z.string().uuid(),
+  /** Always the local work id. */
+  workRef: workRefSchema,
+  title: z.string(),
+  /** Names, in author order. */
+  authors: z.array(z.string()),
+  coverUrl: z.string().nullable(),
+  archivedAt: z.iso.datetime(),
+});
+
+export const archivedResponseSchema = z.object({
+  items: z.array(archivedItemSchema),
+  nextCursor: z.string().nullable(),
+});
+
+export type ArchivedQuery = z.infer<typeof archivedQuerySchema>;
+export type ArchivedItem = z.infer<typeof archivedItemSchema>;
+export type ArchivedResponse = z.infer<typeof archivedResponseSchema>;
 export type BookStatus = z.infer<typeof bookStatusSchema>;
 export type LibrarySort = z.infer<typeof librarySortSchema>;
 export type LibraryQuery = z.infer<typeof libraryQuerySchema>;

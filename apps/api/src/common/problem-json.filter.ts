@@ -41,6 +41,7 @@ export class ProblemJsonFilter implements ExceptionFilter {
       return {
         ...this.base(exception.getStatus(), exception.code),
         ...(exception.detail ? { detail: exception.detail } : {}),
+        ...(exception.userBookId ? { userBookId: exception.userBookId } : {}),
       };
     }
 

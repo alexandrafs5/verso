@@ -16,6 +16,7 @@ export const ErrorCode = {
   INVALID_ISBN: 'INVALID_ISBN',
   INVALID_CURSOR: 'INVALID_CURSOR',
   BOOK_ALREADY_IN_LIBRARY: 'BOOK_ALREADY_IN_LIBRARY',
+  BOOK_ARCHIVED: 'BOOK_ARCHIVED',
   NO_EDITION_AVAILABLE: 'NO_EDITION_AVAILABLE',
   EDITION_NOT_IN_WORK: 'EDITION_NOT_IN_WORK',
   READING_DATE_IN_FUTURE: 'READING_DATE_IN_FUTURE',
@@ -37,6 +38,7 @@ export const problemSchema = z.object({
   detail: z.string().optional(),
   code: z.nativeEnum(ErrorCode),
   errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(), // VALIDATION_ERROR only
+  userBookId: z.string().uuid().optional(), // BOOK_ARCHIVED only
 });
 
 export type Problem = z.infer<typeof problemSchema>;
