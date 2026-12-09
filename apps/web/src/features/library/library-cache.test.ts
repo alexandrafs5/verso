@@ -42,6 +42,16 @@ function seeded() {
 }
 
 describe('applyAddedBook', () => {
+  it('marks every library list stale', () => {
+    const client = seeded();
+    const keys = [queryKeys.library(null, [], 'added'), queryKeys.library('READ', [], 'title')];
+    keys.forEach((key) => client.setQueryData(key, { pages: [], pageParams: [] }));
+
+    applyAddedBook(client, ['ol:OL1W'], added);
+
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
   it('fills the status and links list rows to the saved work', () => {
     const client = seeded();
 

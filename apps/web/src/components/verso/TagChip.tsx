@@ -1,3 +1,4 @@
+import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import type { TagColor } from './types';
 
@@ -33,6 +34,8 @@ export function TagChip({ name, color, selected = false, onToggle, className }: 
         )}
       />
       <span className="truncate">{name}</span>
+      {/* A shape, so the selection does not depend on a faint color. */}
+      {selected ? <CheckIcon aria-hidden="true" className="shrink-0" /> : null}
     </>
   );
 

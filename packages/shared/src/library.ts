@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { progressStyleSchema } from './me';
 import { editionRefSchema, workRefSchema } from './refs';
 
 export const BOOK_STATUSES = ['READING', 'READ', 'WANT_TO_READ', 'ABANDONED'] as const;
@@ -77,7 +78,96 @@ export const addToLibraryResponseSchema = libraryStatusSchema.extend({
   workRef: workRefSchema,
 });
 
+/** Sorts of `GET /v1/library`. Each one has a fixed direction (SPEC 22). */
+export const LIBRARY_SORTS = [
+  'added',
+  'title',
+  'author',
+  'rating',
+  'progress',
+  'finished',
+] as const;
+
+export const LIBRARY_PAGE_SIZE = 24;
+export const LIBRARY_PAGE_MAX = 60;
+export const LIBRARY_TAG_FILTER_MAX = 50;
+
+export const librarySortSchema = z.enum(LIBRARY_SORTS);
+
+/** Query of `GET /v1/library`. Without `status` every status is listed. */
+export const libraryQuerySchema = z.object({
+  status: bookStatusSchema.optional(),
+  /** Comma-separated tag ids. A book matches when it has any of them. */
+  tags: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(z.array(z.string().uuid()).max(LIBRARY_TAG_FILTER_MAX))
+    .optional(),
+  sort: librarySortSchema.default('added'),
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(LIBRARY_PAGE_MAX).default(LIBRARY_PAGE_SIZE),
+});
+
+export const libraryTagSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  color: tagColorSchema,
+});
+
+/** Where the open reading is. `unit` is already resolved: PAGES only when both pages are known. */
+export const libraryProgressSchema = z.object({
+  percentBp: z.number().int().min(0).max(10000),
+  unit: progressStyleSchema,
+  currentPage: z.number().int().min(0).nullable(),
+  pageCount: z.number().int().min(0).nullable(),
+});
+
+export const libraryItemSchema = libraryStatusSchema.extend({
+  /** Always the local work id. */
+  workRef: workRefSchema,
+  title: z.string(),
+  /** Names, in author order. */
+  authors: z.array(z.string()),
+  coverUrl: z.string().nullable(),
+  rating: z.number().int().min(0).max(100).nullable(),
+  hiddenFromProfile: z.boolean(),
+  addedAt: z.iso.datetime(),
+  /** The latest date of a FINISHED reading. */
+  finishedOn: z.iso.date().nullable(),
+  /** Only for books being read. */
+  progress: libraryProgressSchema.nullable(),
+  tags: z.array(libraryTagSchema),
+});
+
+const bookCountSchema = z.number().int().min(0);
+
+/** Books per tab. They follow the tag filter and ignore the status filter. */
+export const libraryCountsSchema = z.object({
+  ALL: bookCountSchema,
+  READING: bookCountSchema,
+  READ: bookCountSchema,
+  WANT_TO_READ: bookCountSchema,
+  ABANDONED: bookCountSchema,
+});
+
+export const libraryResponseSchema = z.object({
+  items: z.array(libraryItemSchema),
+  nextCursor: z.string().nullable(),
+  counts: libraryCountsSchema,
+  /** Every book of the library, whatever the filters. */
+  total: bookCountSchema,
+  /** Every tag of the user, by name. */
+  tags: z.array(libraryTagSchema),
+});
+
 export type BookStatus = z.infer<typeof bookStatusSchema>;
+export type LibrarySort = z.infer<typeof librarySortSchema>;
+export type LibraryQuery = z.infer<typeof libraryQuerySchema>;
+export type LibraryTag = z.infer<typeof libraryTagSchema>;
+export type LibraryProgress = z.infer<typeof libraryProgressSchema>;
+export type LibraryItem = z.infer<typeof libraryItemSchema>;
+export type LibraryCounts = z.infer<typeof libraryCountsSchema>;
+export type LibraryResponse = z.infer<typeof libraryResponseSchema>;
 export type TagColor = z.infer<typeof tagColorSchema>;
 export type LibraryStatus = z.infer<typeof libraryStatusSchema>;
 export type UpdateLibraryBody = z.infer<typeof updateLibraryBodySchema>;

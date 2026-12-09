@@ -243,7 +243,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 ### S3. Work page
 
-- **Layout:** classic editorial — large cover left (with soft shadow), info right. A "Back" button (arrow plus label) sits above the content on S2, S3, S5 and S6; it goes back in the browser history, or to Home when the page was opened directly.
+- **Layout:** classic editorial — large cover left (with soft shadow), info right. A "Back" button (arrow plus label) sits above the content on S2, S3, S5, S6 and S7; it goes back in the browser history, or to Home when the page was opened directly.
 - **Info:** title (display serif), subtitle, author(s) linked to S5, series line "Book 2 of {Series}" linked to S6 (when known), genres as clickable chips (→ search filtered by genre; a fixed list of 23 genres in `packages/shared` maps the subjects of a work to translated chips (at most 5), and a work that matches none shows its first raw subjects, SPEC 18), first published year, page count of the selected edition, synopsis (collapsed to 5 lines with "Read more").
 - **User block:** Add-to-library control, above the edition line; it adds the edition shown. If in library (M5): progress, your rating, link "Go to my book" (S8). Edition line: "Edition: Spanish · Penguin · 2019 · 320 pages · Change" (opens S4). Choosing an edition changes the page only; changing the saved edition ships in M5. A book in the library opens on its saved edition. Otherwise the default edition is the first one in the original language of the book, then the first one in the interface language, then the first one (SPEC 18). The cover is the one search shows until the user chooses an edition, or the saved edition is not the default one; adding a book never changes the cover by itself.
 - **Reviews:** public reviews from public profiles only, newest first. Each: avatar, name, rating in the viewer's scale, date, text (collapsed if long). Reviews marked with spoilers show "This review contains spoilers · Show". Empty: "No reviews yet". Added with reviews in M6; not shown before.
@@ -267,13 +267,18 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 ### S7. My library
 
-- Header: "Library" + total count; view toggle (grid / list); sort menu: date added, title, author, rating, progress, date finished; "Add book" button.
-- **Status tabs:** Reading · Read · Want to read · Abandoned · All (each with count).
-- **Tag chips** row under the tabs (colored dot + name), multi-select to filter, "Manage tags" link (→ Settings).
-- **Grid card:** cover only. Thin progress bar on Reading books; small "×2" mark on rereads. On hover: overlay with title, author, rating, and quick menu (change status, tags, hide from profile).
-- **List row:** cover, title, author, status, progress, rating, tags, date.
+- A "Back" button above the header (see S3), also while loading.
+- Header: "Library" + total count; view toggle (grid / list, icon plus text label); sort menu: date added, title, author, rating, progress, date finished; "Add book" button (→ search).
+- **Status tabs:** Reading · Read · Want to read · Abandoned · All (each with count). The screen opens on All, sorted by date added. Each sort has one direction: newest, A to Z or highest first, with books without the value last. Author sorts by the last word of the first author's name.
+- **Tag chips** row under the tabs (colored dot + name), multi-select to filter; a book with any selected tag shows. The row is hidden for a user without tags. The "Manage tags" link (→ Settings) arrives with M4.5.
+- **Grid card:** cover only. Thin progress bar on Reading books; small "×2" mark on rereads. On hover or keyboard focus: overlay with title, author, rating, and a "more" button with the quick menu. Without hover (touch) there is no overlay and the "more" button is always visible. The quick menu changes the status; tags join it in M4.5 and hide from profile in M6.3.
+- **List row:** cover, title, author, status, progress, rating, tags, date (the finish date when sorted by date finished, else the date added). Phones show cover, title, author, status, progress and the lock. The alt text of a cover also names the authors ("Cover of {title}, by {authors}"), because it names the link.
+- A card or row opens the work page until S8 exists (M5.4).
+- Progress shows only for Reading books.
 - Hidden-from-profile books show a small lock.
-- Empty per tab: e.g. "No books in Abandoned". Whole-library empty → same as Home empty state.
+- The URL keeps the tab, tags and sort; the grid / list choice is remembered on the device.
+- Pages load with "Load more".
+- Empty per tab: e.g. "No books in Abandoned". With a tag filter: "No books match these tags" + "Clear tags". Whole-library empty: "Your library is empty" + "Add book" (the Home empty state arrives with M5.5).
 - No bulk actions in F1.
 
 ### S8. My book detail

@@ -8,6 +8,7 @@ import type {
   WorkDetail,
   WorkSummary,
 } from '@verso/shared';
+import { queryKeys } from '@/lib/query-keys';
 
 type Added = AddToLibraryResponse;
 
@@ -105,19 +106,30 @@ function patchCatalogViews(client: QueryClient, edit: Edit): void {
 }
 
 /**
+ * A library list is filtered, sorted and counted by the server, so it reloads instead of being
+ * patched (SPEC 22): the one on screen now, the others on their next visit.
+ */
+function reloadLibrary(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: queryKeys.libraryAll });
+}
+
+/**
  * Shows an added book everywhere (SPEC 20). `requestedRefs` are the refs the book was shown under
  * before the add.
  */
 export function applyAddedBook(client: QueryClient, requestedRefs: string[], added: Added): void {
   patchCatalogViews(client, addedEdit(new Set([...requestedRefs, added.workRef]), added));
+  reloadLibrary(client);
 }
 
 /** Shows the new status of a saved book everywhere (SPEC 21). */
 export function applyChangedStatus(client: QueryClient, changed: LibraryStatus): void {
   patchCatalogViews(client, changedEdit(changed));
+  reloadLibrary(client);
 }
 
-/** The server knows a status the cache does not: load the catalog views again. */
+/** The server knows a status the cache does not: load the catalog views and the library again. */
 export function refetchCatalogViews(client: QueryClient): void {
   void client.invalidateQueries({ predicate: isCatalogView });
+  reloadLibrary(client);
 }

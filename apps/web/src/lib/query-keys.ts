@@ -7,4 +7,8 @@ export const queryKeys = {
   workEditions: (ref: string) => ['catalog', 'work', ref, 'editions'] as const,
   author: (ref: string) => ['catalog', 'author', ref] as const,
   series: (id: string) => ['catalog', 'series', id] as const,
+  /** Every library list starts with this. */
+  libraryAll: ['library'] as const,
+  library: (status: string | null, tags: string[], sort: string) =>
+    ['library', status, tags.join(','), sort] as const,
 };

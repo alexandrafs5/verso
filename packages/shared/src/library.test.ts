@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addToLibraryBodySchema,
   bookStatusSchema,
+  libraryItemSchema,
+  libraryQuerySchema,
   libraryStatusSchema,
   tagColorSchema,
   updateLibraryBodySchema,
@@ -46,6 +48,68 @@ describe('libraryStatusSchema', () => {
     expect(libraryStatusSchema.safeParse({ ...status, userBookId: 'x' }).success).toBe(false);
     expect(libraryStatusSchema.safeParse({ ...status, readCount: -1 }).success).toBe(false);
     expect(libraryStatusSchema.safeParse({ ...status, editionRef: 'ol:OL1W' }).success).toBe(false);
+  });
+});
+
+describe('libraryQuerySchema', () => {
+  it('fills the defaults', () => {
+    expect(libraryQuerySchema.parse({})).toEqual({ sort: 'added', limit: 24 });
+  });
+
+  it('splits the tag ids and reads the limit as a number', () => {
+    const query = libraryQuerySchema.parse({ tags: `${UUID},${UUID}`, limit: '60' });
+    expect(query.tags).toEqual([UUID, UUID]);
+    expect(query.limit).toBe(60);
+  });
+
+  it.each(['added', 'title', 'author', 'rating', 'progress', 'finished'])(
+    'accepts the sort %s',
+    (sort) => {
+      expect(libraryQuerySchema.parse({ sort }).sort).toBe(sort);
+    },
+  );
+
+  it.each([
+    { status: 'PAUSED' },
+    { sort: 'year' },
+    { tags: '' },
+    { tags: 'not-a-uuid' },
+    { tags: `${UUID},` },
+    { tags: [UUID, UUID] },
+    { tags: Array.from({ length: 51 }, () => UUID).join(',') },
+    { cursor: '' },
+    { limit: '0' },
+    { limit: '61' },
+    { limit: 'ten' },
+  ])('rejects %j', (query) => {
+    expect(libraryQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('libraryItemSchema', () => {
+  const item = {
+    ...status,
+    status: 'READING',
+    workRef: UUID,
+    title: 'Pedro Páramo',
+    authors: ['Juan Rulfo'],
+    coverUrl: null,
+    rating: null,
+    hiddenFromProfile: false,
+    addedAt: '2026-12-08T10:00:00.000Z',
+    finishedOn: null,
+    progress: { percentBp: 5000, unit: 'PERCENT', currentPage: null, pageCount: null },
+    tags: [],
+  };
+
+  it('accepts a book being read', () => {
+    expect(libraryItemSchema.parse(item)).toEqual(item);
+  });
+
+  it('rejects a rating or a percentage out of range', () => {
+    expect(libraryItemSchema.safeParse({ ...item, rating: 101 }).success).toBe(false);
+    const progress = { ...item.progress, percentBp: 10001 };
+    expect(libraryItemSchema.safeParse({ ...item, progress }).success).toBe(false);
   });
 });
 

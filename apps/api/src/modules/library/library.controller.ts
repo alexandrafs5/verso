@@ -1,18 +1,23 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Inject,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   type AddToLibraryBody,
   addToLibraryBodySchema,
   type AddToLibraryResponse,
+  type LibraryQuery,
+  libraryQuerySchema,
+  type LibraryResponse,
   type LibraryStatus,
   type UpdateLibraryBody,
   updateLibraryBodySchema,
@@ -21,13 +26,26 @@ import {
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentUser, SessionGuard, type AuthUser } from '../auth/index.js';
+import { LibraryListService } from './library-list.service.js';
 import { LibraryService } from './library.service.js';
 
 /** HTTP and validation only. Writes count against the `writes` rate limit bucket. */
 @Controller('v1/library')
 @UseGuards(SessionGuard, UserThrottlerGuard)
 export class LibraryController {
-  constructor(@Inject(LibraryService) private readonly library: LibraryService) {}
+  constructor(
+    @Inject(LibraryService) private readonly library: LibraryService,
+    @Inject(LibraryListService) private readonly libraryList: LibraryListService,
+  ) {}
+
+  /** Reads have no rate limit bucket. */
+  @Get()
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(libraryQuerySchema)) query: LibraryQuery,
+  ): Promise<LibraryResponse> {
+    return this.libraryList.list(user, query);
+  }
 
   @Post()
   add(
