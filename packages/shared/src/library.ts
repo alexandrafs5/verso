@@ -64,6 +64,11 @@ export const addToLibraryBodySchema = z
     }
   });
 
+/** Body of `PATCH /v1/library/{id}`. Later tasks add the other fields. */
+export const updateLibraryBodySchema = z.object({
+  status: bookStatusSchema,
+});
+
 export const addToLibraryResponseSchema = libraryStatusSchema.extend({
   /** Always the local work id. */
   workRef: workRefSchema,
@@ -72,5 +77,6 @@ export const addToLibraryResponseSchema = libraryStatusSchema.extend({
 export type BookStatus = z.infer<typeof bookStatusSchema>;
 export type TagColor = z.infer<typeof tagColorSchema>;
 export type LibraryStatus = z.infer<typeof libraryStatusSchema>;
+export type UpdateLibraryBody = z.infer<typeof updateLibraryBodySchema>;
 export type AddToLibraryBody = z.infer<typeof addToLibraryBodySchema>;
 export type AddToLibraryResponse = z.infer<typeof addToLibraryResponseSchema>;
