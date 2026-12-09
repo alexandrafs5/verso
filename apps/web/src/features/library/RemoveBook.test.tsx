@@ -187,6 +187,17 @@ describe('remove from library (card menu)', () => {
     expect(screen.getByRole('dialog')).toBeVisible();
   });
 
+  it('keeps the confirmation open when the delete fails', async () => {
+    open({ remove: () => problem(500, 'INTERNAL_ERROR') });
+    await openDialog();
+    await press(t.delete);
+
+    await press(t.delete);
+
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(t.errors.delete));
+    expect(screen.getByRole('dialog', { name: t.confirmTitle })).toBeVisible();
+  });
+
   it('closes when the book is already gone', async () => {
     open({ remove: () => problem(404, 'NOT_FOUND') });
     await openDialog();
