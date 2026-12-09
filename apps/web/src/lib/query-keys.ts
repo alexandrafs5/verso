@@ -11,6 +11,11 @@ export const queryKeys = {
   tags: ['tags'] as const,
   /** The archived books (Settings → Data). */
   archived: ['archived'] as const,
+  /** Every book detail query (S8) starts with this. */
+  bookAll: ['book'] as const,
+  book: (id: string) => ['book', id, 'detail'] as const,
+  bookReadings: (id: string) => ['book', id, 'readings'] as const,
+  bookSessions: (id: string) => ['book', id, 'sessions'] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>

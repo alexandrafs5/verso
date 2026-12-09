@@ -8,7 +8,7 @@ import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { LockIcon } from '@/components/ui/icons';
 import { BookCover, TagChip } from '@/components/verso';
-import { workHref } from '@/features/catalog/hrefs';
+import { bookHref } from '@/features/book-detail/book-detail-layout';
 import { LogProgress } from '@/features/progress/LogProgress';
 import { cn } from '@/lib/utils';
 import { useLibraryFormat } from './library-format';
@@ -30,7 +30,7 @@ export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySor
   return (
     <div className="flex items-start gap-2 min-[1200px]:items-center">
       <Link
-        href={workHref(book.workRef)}
+        href={bookHref(book.userBookId)}
         className={cn(
           'flex min-w-0 flex-1 items-start gap-4 rounded-(--radius-card) px-2 py-3 hover:bg-surface min-[1200px]:items-center',
           focusRing,
