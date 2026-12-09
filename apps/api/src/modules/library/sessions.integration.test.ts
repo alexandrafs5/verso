@@ -393,7 +393,13 @@ describe('reading sessions (HTTP, real Postgres, fake provider)', () => {
       const id = await sessionId(book, { page: 100 });
       await send('post', `/v1/library/${book.userBookId}/finish`, book.cookie).expect(200);
 
-      await send('patch', `/v1/sessions/${id}`, book.cookie).send({ page: 50 }).expect(200);
+      const res = await send('patch', `/v1/sessions/${id}`, book.cookie)
+        .send({ page: 50 })
+        .expect(200);
+      expect(sessionWriteSchema.parse(res.body)).toMatchObject({
+        suggestFinish: false,
+        reading: { number: 1, percentBp: 10_000 },
+      });
 
       expect(
         await prisma.reading.findFirstOrThrow({ where: { userBookId: book.userBookId } }),
@@ -423,6 +429,49 @@ describe('reading sessions (HTTP, real Postgres, fake provider)', () => {
         422,
         'PROGRESS_OUT_OF_RANGE',
       );
+    });
+
+    it('answers 400 for a future date and 422 for a page on a session logged without pages', async () => {
+      const book = await saved();
+      const id = await sessionId(book, { page: 10 });
+      expectProblem(
+        await send('patch', `/v1/sessions/${id}`, book.cookie).send({
+          localDate: addDays(localToday('UTC'), 1),
+        }),
+        400,
+        'READING_DATE_IN_FUTURE',
+      );
+      const noPages = await saved('READING', null);
+      const percentOnly = await sessionId(noPages, { percentBp: 2500 });
+      expectProblem(
+        await send('patch', `/v1/sessions/${percentOnly}`, noPages.cookie).send({ page: 5 }),
+        422,
+        'PAGE_COUNT_UNKNOWN',
+      );
+      expect(
+        await prisma.readingSession.findUniqueOrThrow({ where: { id: percentOnly } }),
+      ).toMatchObject({ toPercentBp: 2500, toPage: null });
+    });
+
+    it('deletes a session for good: it leaves the list', async () => {
+      const book = await saved();
+      const id = await sessionId(book, { page: 10 });
+      await send('delete', `/v1/sessions/${id}`, book.cookie).expect(204);
+      const list = await send('get', `/v1/library/${book.userBookId}/sessions`, book.cookie);
+      expect(list.body).toEqual({ items: [], nextCursor: null });
+      expectProblem(await send('delete', `/v1/sessions/${id}`, book.cookie), 404, 'NOT_FOUND');
+    });
+
+    it('leaves an abandoned reading alone and never suggests finishing', async () => {
+      const book = await saved();
+      const id = await sessionId(book, { page: 280 });
+      await send('post', `/v1/library/${book.userBookId}/abandon`, book.cookie).expect(200);
+      const res = await send('patch', `/v1/sessions/${id}`, book.cookie).send({ page: 300 });
+      expect(res.status).toBe(200);
+      expect(sessionWriteSchema.parse(res.body)).toMatchObject({
+        suggestFinish: false,
+        reading: { number: 1, percentBp: 9333, currentPage: 280, pageCount: 300 },
+      });
     });
 
     it('answers 401, and 404 for another user session or a missing one, writing nothing', async () => {
@@ -541,6 +590,14 @@ describe('reading sessions (HTTP, real Postgres, fake provider)', () => {
       });
     });
 
+    it('leaves a reading without progress with no page', async () => {
+      const book = await saved();
+
+      await change(book, withOtherEdition(book.work, 400)).expect(200);
+
+      expect(await readingOf(book.userBookId)).toMatchObject({ currentPage: null, percentBp: 0 });
+    });
+
     it('changes nothing when the edition does not belong to the work', async () => {
       const book = await saved();
       await log(book, { page: 150 }).expect(201);
@@ -549,6 +606,37 @@ describe('reading sessions (HTTP, real Postgres, fake provider)', () => {
       expectProblem(await change(book, stranger.editionRef), 422, 'EDITION_NOT_IN_WORK');
 
       expect(await readingOf(book.userBookId)).toMatchObject({ currentPage: 150, percentBp: 5000 });
+    });
+  });
+
+  describe('streak and limits', () => {
+    it('counts the sessions of an archived book in the streak', async () => {
+      const first = await saved();
+      const today = localToday('UTC');
+      await log(first, { page: 10, localDate: addDays(today, -1) }).expect(201);
+      await prisma.userBook.update({
+        where: { id: first.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      const second = await send('post', '/v1/library', first.cookie)
+        .send({ workRef: olWork().ref, status: 'READING' })
+        .expect(201);
+      const { userBookId } = addToLibraryResponseSchema.parse(second.body);
+      const res = await log({ cookie: first.cookie, userBookId }, { percentBp: 100 });
+      expect(sessionWriteSchema.parse(res.body).streak.current).toBe(2);
+    });
+
+    it('limits writes to 120 a minute and never limits the list', async () => {
+      const book = await saved();
+      const missing = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+      const statuses: number[] = [];
+      for (let i = 0; i < 122; i += 1) {
+        statuses.push((await send('delete', `/v1/sessions/${missing}`, book.cookie)).status);
+      }
+      expect(statuses.filter((status) => status === 429).length).toBeGreaterThan(0);
+      expect(statuses.slice(0, 100).every((status) => status === 404)).toBe(true);
+      const list = await send('get', `/v1/library/${book.userBookId}/sessions`, book.cookie);
+      expect(list.status).toBe(200);
     });
   });
 

@@ -57,6 +57,14 @@ describe('SessionLedger', () => {
     expect(rows[1]).toMatchObject({ fromPage: 40, pagesRead: 160 });
   });
 
+  it('takes the position of the later session when two share a date', () => {
+    const first = session('2026-12-01', { page: 100 });
+    const second = session('2026-12-01', { page: 60 });
+    const { rows, position } = SessionLedger.apply([second, first]);
+    expect(rows.map((row) => row.id)).toEqual([first.id, second.id]);
+    expect(position?.currentPage).toBe(60);
+  });
+
   it('counts 0 pages when progress went backward', () => {
     const { rows } = SessionLedger.apply([
       session('2026-12-01', { page: 100 }),
