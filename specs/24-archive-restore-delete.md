@@ -1,6 +1,6 @@
 # SPEC 24 — Archive, restore and delete books (M4.6)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 03, SPEC 06, SPEC 12, SPEC 18, SPEC 19, SPEC 20, SPEC 21, SPEC 22, SPEC 23
 > **Date:** 2026-12-08
 > **Objective:** Let a signed-in user archive a book, restore it, or delete it permanently from their library.
@@ -248,76 +248,76 @@ Integration tests need Postgres (`docker compose up -d`). Manual checks need `pn
 
 Endpoints:
 
-- [ ] All four routes return `401` without a session, and the three writes return `403` without a correct `Origin`.
-- [ ] Archive, restore and delete of another user's book or an unknown id return `404` and change nothing.
-- [ ] A malformed `{id}` returns `400`.
-- [ ] An archived book is absent from `GET /v1/library`, its counts and its total, and from `libraryStatus` in catalog responses.
-- [ ] A second archive returns `200` and keeps the first `archivedAt`.
-- [ ] A restore of an active book returns `200` and changes no row.
-- [ ] A restored book has the same status, edition, rating, readings, tags and `addedAt` as before.
-- [ ] A delete removes the book, its readings and its tag links, and keeps the tags, work, edition and authors.
-- [ ] A delete works on an active and on an archived book, and a second delete returns `404`.
-- [ ] After a delete, the same work can be added again.
-- [ ] All three writes count against the `writes` bucket.
-- [ ] An add of an archived work returns `409 BOOK_ARCHIVED` with the right `userBookId` and writes nothing.
-- [ ] An add of an active work still returns `409 BOOK_ALREADY_IN_LIBRARY`, without `userBookId`.
-- [ ] The archived list returns only the session user's archived books, newest first.
-- [ ] Two pages of the archived list have no repeated or missing book, and a bad cursor returns `400 INVALID_CURSOR`.
+- [x] All four routes return `401` without a session, and the three writes return `403` without a correct `Origin`.
+- [x] Archive, restore and delete of another user's book or an unknown id return `404` and change nothing.
+- [x] A malformed `{id}` returns `400`.
+- [x] An archived book is absent from `GET /v1/library`, its counts and its total, and from `libraryStatus` in catalog responses.
+- [x] A second archive returns `200` and keeps the first `archivedAt`.
+- [x] A restore of an active book returns `200` and changes no row.
+- [x] A restored book has the same status, edition, rating, readings, tags and `addedAt` as before.
+- [x] A delete removes the book, its readings and its tag links, and keeps the tags, work, edition and authors.
+- [x] A delete works on an active and on an archived book, and a second delete returns `404`.
+- [x] After a delete, the same work can be added again.
+- [x] All three writes count against the `writes` bucket.
+- [x] An add of an archived work returns `409 BOOK_ARCHIVED` with the right `userBookId` and writes nothing.
+- [x] An add of an active work still returns `409 BOOK_ALREADY_IN_LIBRARY`, without `userBookId`.
+- [x] The archived list returns only the session user's archived books, newest first.
+- [x] Two pages of the archived list have no repeated or missing book, and a bad cursor returns `400 INVALID_CURSOR`.
 
 Web:
 
-- [ ] The card menu and the work page of a saved book open the dialog.
-- [ ] "Delete permanently" in step 1 sends no request until the second confirmation.
-- [ ] Escape and "Cancel" change nothing and return the focus to the opener.
-- [ ] Undo in the toast brings the book back without a page reload.
-- [ ] An add of an archived book opens the "Restore" dialog, and restore shows the stored status.
-- [ ] `/settings/data` restores and deletes a book, and the row leaves without a lost focus.
-- [ ] Each failure in this spec shows its message in EN and ES.
-- [ ] Dialogs, menu item, button and list work with the keyboard only, with a visible focus ring.
-- [ ] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
+- [x] The card menu and the work page of a saved book open the dialog.
+- [x] "Delete permanently" in step 1 sends no request until the second confirmation.
+- [x] Escape and "Cancel" change nothing and return the focus to the opener.
+- [x] Undo in the toast brings the book back without a page reload.
+- [x] An add of an archived book opens the "Restore" dialog, and restore shows the stored status.
+- [x] `/settings/data` restores and deletes a book, and the row leaves without a lost focus.
+- [x] Each failure in this spec shows its message in EN and ES.
+- [x] Dialogs, menu item, button and list work with the keyboard only, with a visible focus ring.
+- [x] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
 
 Docs and checks:
 
-- [ ] `ARCHITECTURE.md` §8 describes the four routes and `BOOK_ARCHIVED`, and §7 records the wider exception.
-- [ ] `CLAUDE.md` records the wider exception.
-- [ ] `docs/DESIGN.md` S3, S7, S8 and S13 match this spec.
-- [ ] `ROADMAP.md` ticks M4.6.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `ARCHITECTURE.md` §8 describes the four routes and `BOOK_ARCHIVED`, and §7 records the wider exception.
+- [x] `CLAUDE.md` records the wider exception.
+- [x] `docs/DESIGN.md` S3, S7, S8 and S13 match this spec.
+- [x] `ROADMAP.md` ticks M4.6.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states: "Remove from library" and "Restore" dialogs
 
-- [ ] **Normal:** title, text and actions as described.
-- [ ] **Loading:** buttons do nothing and `aria-busy` is set while the request runs.
-- [ ] **Empty:** N/A, a dialog always has a book.
-- [ ] **Error:** a toast shows, and the dialog stays open except on `NOT_FOUND`.
-- [ ] **Light theme:** all text and buttons are legible and use tokens.
-- [ ] **Dark theme:** all text and buttons are legible and use tokens.
-- [ ] **Mobile:** the dialog fits, with 44px targets and a long title that wraps.
-- [ ] **Tablet:** the dialog is centered with no horizontal scroll.
-- [ ] **Desktop:** the dialog is centered with no horizontal scroll.
+- [x] **Normal:** title, text and actions as described.
+- [x] **Loading:** buttons do nothing and `aria-busy` is set while the request runs.
+- [x] **Empty:** N/A, a dialog always has a book.
+- [x] **Error:** a toast shows, and the dialog stays open except on `NOT_FOUND`.
+- [x] **Light theme:** all text and buttons are legible and use tokens.
+- [x] **Dark theme:** all text and buttons are legible and use tokens.
+- [x] **Mobile:** the dialog fits, with 44px targets and a long title that wraps.
+- [x] **Tablet:** the dialog is centered with no horizontal scroll.
+- [x] **Desktop:** the dialog is centered with no horizontal scroll.
 
 ### UI states: S7 card menu and S3 button
 
-- [ ] **Normal:** the menu item and the button show for a saved book.
-- [ ] **Loading:** N/A, both appear only with loaded book data.
-- [ ] **Empty:** N/A, no saved book means no menu item and no button.
-- [ ] **Error:** failures show in the dialog flow.
-- [ ] **Light theme:** both are legible and use tokens.
-- [ ] **Dark theme:** both are legible and use tokens.
-- [ ] **Mobile:** the item and the button have 44px targets, with no horizontal scroll.
-- [ ] **Desktop:** the card overlay behaves as before.
+- [x] **Normal:** the menu item and the button show for a saved book.
+- [x] **Loading:** N/A, both appear only with loaded book data.
+- [x] **Empty:** N/A, no saved book means no menu item and no button.
+- [x] **Error:** failures show in the dialog flow.
+- [x] **Light theme:** both are legible and use tokens.
+- [x] **Dark theme:** both are legible and use tokens.
+- [x] **Mobile:** the item and the button have 44px targets, with no horizontal scroll.
+- [x] **Desktop:** the card overlay behaves as before.
 
 ### UI states: Settings → Data
 
-- [ ] **Normal:** headings, rows with cover, title, authors, date and two actions, and "Load more".
-- [ ] **Loading:** row-shaped skeletons, with no layout jump.
-- [ ] **Empty:** "No archived books", its text and "Go to library".
-- [ ] **Error:** a load failure can be retried, and each write failure shows its message.
-- [ ] **Light theme:** all states are legible and use tokens.
-- [ ] **Dark theme:** all states are legible and use tokens.
-- [ ] **Mobile:** top tabs, actions wrap under the book, and no horizontal scroll with a long title in EN and ES.
-- [ ] **Tablet:** left sub-navigation, no horizontal scroll.
-- [ ] **Desktop:** left sub-navigation, content within 1200px.
+- [x] **Normal:** headings, rows with cover, title, authors, date and two actions, and "Load more".
+- [x] **Loading:** row-shaped skeletons, with no layout jump.
+- [x] **Empty:** "No archived books", its text and "Go to library".
+- [x] **Error:** a load failure can be retried, and each write failure shows its message.
+- [x] **Light theme:** all states are legible and use tokens.
+- [x] **Dark theme:** all states are legible and use tokens.
+- [x] **Mobile:** top tabs, actions wrap under the book, and no horizontal scroll with a long title in EN and ES.
+- [x] **Tablet:** left sub-navigation, no horizontal scroll.
+- [x] **Desktop:** left sub-navigation, content within 1200px.
 
 ## Decisions
 
