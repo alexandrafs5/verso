@@ -11,6 +11,7 @@ import { LIBRARY_PAGE } from './library-layout';
 import { type LibraryParams, libraryHref, parseLibraryParams } from './library-params';
 import { type LibraryTab, StatusTabs, TagFilter } from './LibraryFilters';
 import { LibraryGrid } from './LibraryGrid';
+import { LogProgressHost } from '@/features/progress/LogProgressHost';
 import { LibraryHeader } from './LibraryHeader';
 import { LibraryList } from './LibraryList';
 import { LibraryLoading } from './LibraryLoading';
@@ -47,31 +48,33 @@ export function LibraryPage() {
   const tab: LibraryTab = params.status ?? 'ALL';
 
   return (
-    <div ref={focus.root} className={LIBRARY_PAGE}>
-      <BackButton className="mb-4" />
-      <LibraryHeader
-        total={meta?.total}
-        sort={params.sort}
-        onSortChange={(sort) => update({ sort })}
-      />
-      <Tabs
-        value={tab}
-        onValueChange={(next) =>
-          update({ status: next === 'ALL' ? null : (next as LibraryParams['status']) })
-        }
-        className="mt-6"
-      >
-        <StatusTabs counts={meta?.counts} active={tab} />
-        <TagFilter
-          tags={meta?.tags ?? []}
-          selected={params.tags}
-          onChange={(tags) => update({ tags })}
+    <LogProgressHost>
+      <div ref={focus.root} className={LIBRARY_PAGE}>
+        <BackButton className="mb-4" />
+        <LibraryHeader
+          total={meta?.total}
+          sort={params.sort}
+          onSortChange={(sort) => update({ sort })}
         />
-        <TabsContent value={tab} className="mt-2">
-          {renderBooks()}
-        </TabsContent>
-      </Tabs>
-    </div>
+        <Tabs
+          value={tab}
+          onValueChange={(next) =>
+            update({ status: next === 'ALL' ? null : (next as LibraryParams['status']) })
+          }
+          className="mt-6"
+        >
+          <StatusTabs counts={meta?.counts} active={tab} />
+          <TagFilter
+            tags={meta?.tags ?? []}
+            selected={params.tags}
+            onChange={(tags) => update({ tags })}
+          />
+          <TabsContent value={tab} className="mt-2">
+            {renderBooks()}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </LogProgressHost>
   );
 
   function renderBooks() {

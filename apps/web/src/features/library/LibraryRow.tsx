@@ -3,13 +3,13 @@
 import { type LibraryItem, type LibrarySort, pickCoverTone } from '@verso/shared';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { LockIcon } from '@/components/ui/icons';
 import { BookCover, TagChip } from '@/components/verso';
 import { bookHref } from '@/features/book-detail/book-detail-layout';
-import { LogProgress } from '@/features/progress/LogProgress';
+import { useOpenLogProgress } from '@/features/progress/LogProgressHost';
 import { cn } from '@/lib/utils';
 import { useLibraryFormat } from './library-format';
 import { ROW_COLUMNS } from './library-layout';
@@ -24,7 +24,7 @@ export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySor
   const t = useTranslations();
   const format = useLibraryFormat();
   const coverAlt = useCoverAlt();
-  const [logging, setLogging] = useState(false);
+  const openLog = useOpenLogProgress();
   const logButton = useRef<HTMLButtonElement>(null);
 
   return (
@@ -98,16 +98,10 @@ export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySor
             size="sm"
             className="mt-3 shrink-0 min-[1200px]:mt-0"
             aria-label={t('logProgress.actionFor', { title: book.title })}
-            onClick={() => setLogging(true)}
+            onClick={() => openLog(book, logButton)}
           >
             {t('logProgress.action')}
           </Button>
-          <LogProgress
-            open={logging}
-            onOpenChange={setLogging}
-            book={book}
-            returnFocusRef={logButton}
-          />
         </>
       ) : null}
     </div>

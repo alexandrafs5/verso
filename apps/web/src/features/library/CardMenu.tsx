@@ -21,7 +21,7 @@ import { MoreIcon } from '@/components/ui/icons';
 import { BOOK_STATUS_ORDER, TagDot } from '@/components/verso';
 import { cn } from '@/lib/utils';
 import { TAGS_HREF } from './LibraryFilters';
-import { LogProgress } from '@/features/progress/LogProgress';
+import { useOpenLogProgress } from '@/features/progress/LogProgressHost';
 import { RemoveBookDialog } from './RemoveBookDialog';
 import { useBookTags } from './use-book-tags';
 import { useChangeStatus } from './use-change-status';
@@ -41,7 +41,7 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
   const change = useChangeStatus();
   const trigger = useRef<HTMLButtonElement>(null);
   const [removing, setRemoving] = useState(false);
-  const [logging, setLogging] = useState(false);
+  const openLog = useOpenLogProgress();
   const bookTags = useBookTags({ book, tags, onReloadStart: onChangeStart });
 
   // The trigger is disabled while pending, which drops the focus to the page. Bring it back,
@@ -83,7 +83,7 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
           {book.status === 'READING' && book.progress ? (
             <>
               {/* Aligned with the text of the items that have a check or a dot. */}
-              <DropdownMenuItem className="pl-8" onSelect={() => setLogging(true)}>
+              <DropdownMenuItem className="pl-8" onSelect={() => openLog(book, trigger)}>
                 {t('logProgress.action')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -130,7 +130,6 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <LogProgress open={logging} onOpenChange={setLogging} book={book} returnFocusRef={trigger} />
       <RemoveBookDialog
         open={removing}
         onOpenChange={setRemoving}

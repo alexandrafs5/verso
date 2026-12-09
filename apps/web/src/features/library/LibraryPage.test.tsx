@@ -301,7 +301,13 @@ describe('LibraryPage', () => {
       status: 'READING',
       rating: 70,
       hiddenFromProfile: true,
-      progress: { percentBp: 5000, unit: 'PAGES', style: 'PAGES', currentPage: 150, pageCount: 300 },
+      progress: {
+        percentBp: 5000,
+        unit: 'PAGES',
+        style: 'PAGES',
+        currentPage: 150,
+        pageCount: 300,
+      },
       tags: [{ id: id(7), name: 'Favorites', color: 'WINE' }],
     });
     open(library({ items: [item] }));
@@ -333,7 +339,12 @@ describe('LibraryPage', () => {
   });
 
   it('marks rereads, hidden books and progress on the cards', async () => {
-    const progress = { percentBp: 5000, unit: 'PERCENT' as const, style: 'PERCENT' as const, currentPage: null };
+    const progress = {
+      percentBp: 5000,
+      unit: 'PERCENT' as const,
+      style: 'PERCENT' as const,
+      currentPage: null,
+    };
     const reading = book(1, {
       status: 'READING',
       readCount: 2,
