@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import type { AddToLibraryResponse, WorkSummary } from '@verso/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/lib/query-keys';
-import { applyAddedBook, refetchCatalogViews } from './library-cache';
+import { applyAddedBook, applyChangedStatus, refetchCatalogViews } from './library-cache';
 
 const UUID = '0190f0f0-1234-7abc-8def-0123456789ab';
 const WORK = '0190f0f0-1234-7abc-8def-0123456789ac';
@@ -127,5 +127,47 @@ describe('applyAddedBook', () => {
 
     expect(client.getQueryState(queryKeys.series('ol:Saga'))?.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.me)?.isInvalidated).toBe(false);
+  });
+});
+
+describe('applyChangedStatus', () => {
+  const changed = { ...status, status: 'READING' as const, readCount: 2 };
+  const other = { ...added, userBookId: WORK };
+  const saved = (ref: string, libraryStatus: WorkSummary['libraryStatus'] = { ...added }) => ({
+    ...row(ref),
+    libraryStatus,
+  });
+
+  it('updates the book in every view, under any ref, and leaves the others', () => {
+    const client = new QueryClient();
+    const before = { ...status, status: 'READ' as const };
+    client.setQueryData(queryKeys.searchBooks('q'), {
+      pages: [
+        {
+          items: [saved(WORK, before), saved('ol:OL2W', other), row('ol:OL3W')],
+          moreMatches: [saved('ol:OL1W', before)],
+        },
+      ],
+      pageParams: [undefined],
+    });
+    client.setQueryData(queryKeys.work('ol:OL1W'), { ref: WORK, libraryStatus: before });
+    client.setQueryData(queryKeys.author('ol:OL1A'), { works: [saved(WORK, before)] });
+    client.setQueryData(queryKeys.series('ol:Saga'), { works: [saved(WORK, before)] });
+
+    applyChangedStatus(client, changed);
+
+    const patched = { libraryStatus: changed };
+    expect(client.getQueryData(queryKeys.searchBooks('q'))).toMatchObject({
+      pages: [
+        {
+          items: [patched, { libraryStatus: other }, { libraryStatus: null }],
+          moreMatches: [{ ref: 'ol:OL1W', ...patched }],
+        },
+      ],
+    });
+    expect(client.getQueryData(queryKeys.work('ol:OL1W'))).toEqual({ ref: WORK, ...patched });
+    expect(client.getQueryData(queryKeys.author('ol:OL1A'))).toMatchObject({ works: [patched] });
+    expect(client.getQueryData(queryKeys.series('ol:Saga'))).toMatchObject({ works: [patched] });
+    expect(client.getQueryState(queryKeys.series('ol:Saga'))?.isInvalidated).toBe(true);
   });
 });

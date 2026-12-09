@@ -2,6 +2,7 @@ import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
 import type {
   AddToLibraryResponse,
   AuthorDetail,
+  LibraryStatus,
   SearchBooksResponse,
   SeriesDetail,
   WorkDetail,
@@ -10,6 +11,12 @@ import type {
 
 type Added = AddToLibraryResponse;
 
+/** How one write changes the books of a cached view. Books it does not concern stay as they are. */
+type Edit = {
+  row: <T extends WorkSummary>(row: T) => T;
+  work: (work: WorkDetail, routeRef: string) => WorkDetail;
+};
+
 const toStatus = ({ userBookId, status, readCount, editionRef }: Added) => ({
   userBookId,
   status,
@@ -17,11 +24,25 @@ const toStatus = ({ userBookId, status, readCount, editionRef }: Added) => ({
   editionRef,
 });
 
-/** The rows of a list, with the added book linked to its saved work. */
-function patchRows<T extends WorkSummary>(rows: T[], refs: Set<string>, added: Added): T[] {
-  return rows.map((row) =>
-    refs.has(row.ref) ? { ...row, ref: added.workRef, libraryStatus: toStatus(added) } : row,
-  );
+/** An added book is found by the refs it was shown under, and linked to its saved work. */
+function addedEdit(refs: Set<string>, added: Added): Edit {
+  return {
+    row: (row) =>
+      refs.has(row.ref) ? { ...row, ref: added.workRef, libraryStatus: toStatus(added) } : row,
+    work: (work, routeRef) =>
+      refs.has(work.ref) || refs.has(routeRef)
+        ? { ...work, libraryStatus: toStatus(added) }
+        : work,
+  };
+}
+
+/** A saved book is found by its id: one book can appear under several refs. */
+function changedEdit(changed: LibraryStatus): Edit {
+  const patch = <T extends { libraryStatus: LibraryStatus | null }>(book: T): T =>
+    book.libraryStatus?.userBookId === changed.userBookId
+      ? { ...book, libraryStatus: changed }
+      : book;
+  return { row: patch, work: patch };
 }
 
 /**
@@ -34,7 +55,7 @@ function isCatalogView({ queryKey: [scope, kind, , extra] }: Query): boolean {
   return kind === 'author' || kind === 'series' || (kind === 'work' && extra === undefined);
 }
 
-function patchData(query: Query, data: unknown, refs: Set<string>, added: Added): unknown {
+function patchData(query: Query, data: unknown, edit: Edit): unknown {
   const [scope, kind, id] = query.queryKey;
   if (scope === 'search') {
     const search = data as InfiniteData<SearchBooksResponse>;
@@ -42,34 +63,29 @@ function patchData(query: Query, data: unknown, refs: Set<string>, added: Added)
       ...search,
       pages: search.pages.map((page) => ({
         ...page,
-        items: patchRows(page.items, refs, added),
-        moreMatches: patchRows(page.moreMatches, refs, added),
+        items: page.items.map(edit.row),
+        moreMatches: page.moreMatches.map(edit.row),
       })),
     };
   }
-  if (kind === 'work') {
-    const work = data as WorkDetail;
-    return refs.has(work.ref) || refs.has(String(id))
-      ? { ...work, libraryStatus: toStatus(added) }
-      : work;
-  }
+  if (kind === 'work') return edit.work(data as WorkDetail, String(id));
   const list = data as AuthorDetail | SeriesDetail;
-  return { ...list, works: patchRows(list.works, refs, added) };
+  return { ...list, works: list.works.map(edit.row) };
 }
 
 /** Writes the book into one cached view and leaves it stale for the next visit. */
-function patchQuery(client: QueryClient, query: Query, refs: Set<string>, added: Added): void {
+function patchQuery(client: QueryClient, query: Query, edit: Edit): void {
   if (query.state.data === undefined) return;
   client.setQueryData(query.queryKey, (data: unknown) =>
-    data === undefined ? data : patchData(query, data, refs, added),
+    data === undefined ? data : patchData(query, data, edit),
   );
   // Writing data marks it fresh, so invalidate after, without a request now.
   void client.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: 'none' });
 }
 
 /**
- * A request already on its way (for example "Load more") rebuilds its data from before the add
- * and would drop the status. Writes it again when each of those requests ends.
+ * A request already on its way (for example "Load more") rebuilds its data from before the write
+ * and would drop it. Writes it again when each of those requests ends.
  */
 function patchAfterFetch(client: QueryClient, views: Query[], patch: (query: Query) => void): void {
   const pending = new Set(views.filter((query) => query.state.fetchStatus !== 'idle'));
@@ -82,16 +98,25 @@ function patchAfterFetch(client: QueryClient, views: Query[], patch: (query: Que
   });
 }
 
-/**
- * Writes an added book into every cached catalog view, so each screen shows its status without a
- * new request (SPEC 20). `requestedRefs` are the refs the book was shown under before the add.
- */
-export function applyAddedBook(client: QueryClient, requestedRefs: string[], added: Added): void {
-  const refs = new Set([...requestedRefs, added.workRef]);
-  const patch = (query: Query) => patchQuery(client, query, refs, added);
+/** Writes into every cached catalog view, so each screen shows it without a new request. */
+function patchCatalogViews(client: QueryClient, edit: Edit): void {
+  const patch = (query: Query) => patchQuery(client, query, edit);
   const views = client.getQueryCache().findAll({ predicate: isCatalogView });
   views.forEach(patch);
   patchAfterFetch(client, views, patch);
+}
+
+/**
+ * Shows an added book everywhere (SPEC 20). `requestedRefs` are the refs the book was shown under
+ * before the add.
+ */
+export function applyAddedBook(client: QueryClient, requestedRefs: string[], added: Added): void {
+  patchCatalogViews(client, addedEdit(new Set([...requestedRefs, added.workRef]), added));
+}
+
+/** Shows the new status of a saved book everywhere (SPEC 21). */
+export function applyChangedStatus(client: QueryClient, changed: LibraryStatus): void {
+  patchCatalogViews(client, changedEdit(changed));
 }
 
 /** The server knows a status the cache does not: load the catalog views again. */
