@@ -11,7 +11,7 @@ export type NewUserBook = Pick<
 
 export type LockedBook = {
   status: BookStatus;
-  edition: { id: string; olEditionKey: string | null };
+  edition: { id: string; olEditionKey: string | null; pageCount: number | null };
 };
 
 export type OwnedBook = LockedBook & { archivedAt: Date | null };
@@ -58,7 +58,7 @@ export class LibraryRepository {
   ): Promise<LockedBook['edition']> {
     const book = await tx.userBook.findUniqueOrThrow({
       where: { id, userId },
-      select: { edition: { select: { id: true, olEditionKey: true } } },
+      select: { edition: { select: { id: true, olEditionKey: true, pageCount: true } } },
     });
     return book.edition;
   }
@@ -80,7 +80,10 @@ export class LibraryRepository {
     if (locked.length === 0) return null;
     return tx.userBook.findUniqueOrThrow({
       where: { id, userId },
-      select: { status: true, edition: { select: { id: true, olEditionKey: true } } },
+      select: {
+        status: true,
+        edition: { select: { id: true, olEditionKey: true, pageCount: true } },
+      },
     });
   }
 
@@ -96,7 +99,7 @@ export class LibraryRepository {
       select: {
         status: true,
         archivedAt: true,
-        edition: { select: { id: true, olEditionKey: true } },
+        edition: { select: { id: true, olEditionKey: true, pageCount: true } },
       },
     });
   }

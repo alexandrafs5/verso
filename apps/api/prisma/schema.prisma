@@ -136,6 +136,7 @@ model User {
   createdEditions             Edition[]            @relation("EditionCreatedBy")
   userBooks                   UserBook[]
   tags                        Tag[]
+  readingSessions             ReadingSession[]
 }
 
 model Session {
@@ -346,20 +347,43 @@ model UserBook {
 // Careful: because of that index the client accepts `userBookId` alone as a unique key, but a book
 // has many readings. Never use findUnique/update/delete by `userBookId`; filter by `state` instead.
 model Reading {
-  id          String       @id
+  id          String           @id
   userBookId  String
-  userBook    UserBook     @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBook    UserBook         @relation(fields: [userBookId], references: [id], onDelete: Cascade)
   number      Int
   state       ReadingState
-  startedOn   DateTime?    @db.Date
-  finishedOn  DateTime?    @db.Date
+  startedOn   DateTime?        @db.Date
+  finishedOn  DateTime?        @db.Date
   currentPage Int?
-  percentBp   Int          @default(0)
-  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  percentBp   Int              @default(0)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  sessions    ReadingSession[]
 
   @@unique([userBookId, number])
   @@unique([userBookId], where: raw("state = 'IN_PROGRESS'"))
+}
+
+// A manual progress log (SPEC 26). from* and pagesRead are derived by SessionLedger from the other
+// sessions of the reading; the CHECKs are in the migration.
+model ReadingSession {
+  id            String   @id
+  readingId     String
+  reading       Reading  @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  localDate     DateTime @db.Date // the date in the user's time zone when it was logged
+  pageCount     Int? // page count of the edition when logged
+  fromPage      Int?
+  toPage        Int?
+  fromPercentBp Int
+  toPercentBp   Int
+  pagesRead     Int?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([readingId, localDate])
+  @@index([userId, localDate])
 }
 
 model Tag {

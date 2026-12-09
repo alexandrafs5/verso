@@ -36,8 +36,8 @@ export class LibraryService {
 
   /**
    * `PATCH`: another status, another edition of the same work, or both. The edition's catalog rows
-   * are saved first, as in an add; the book then changes in one transaction. The progress of the
-   * readings is not converted yet: nothing records progress until M5.2.
+   * are saved first, as in an add; the book then changes in one transaction, and the progress of
+   * its open and abandoned readings is converted to the new edition (SPEC 26).
    */
   async update(user: AuthUser, id: string, body: UpdateLibraryBody): Promise<LibraryStatus> {
     const command: StatusCommand | undefined = body.status
@@ -128,6 +128,8 @@ export class LibraryService {
       if (editionId !== undefined && editionId !== edition.id) {
         await this.repo.setEdition(tx, user.id, userBookId, editionId);
         edition = await this.repo.findEdition(tx, user.id, userBookId);
+        // The readings keep their place in the book on the new page count (SPEC 26).
+        await this.readings.convertForEdition(tx, userBookId, edition.pageCount);
       }
       // Counted under the lock, so the status and the count belong to the same moment.
       const finished = await this.readings.countFinished([userBookId], tx);

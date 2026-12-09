@@ -48,3 +48,34 @@ export async function setBookTags(
 export async function archiveBook(request: APIRequestContext, userBookId: string): Promise<void> {
   await mutate(request, 'POST', `/api/v1/library/${userBookId}/archive`);
 }
+
+/** Fake-catalog editions with known page counts (see fake-open-library.mjs). */
+export const EDITIONS = {
+  /** Frankenstein: 280 pages. */
+  frankenstein280: 'ol:OL9200001M',
+  /** Frankenstein: 166 pages. */
+  frankenstein166: 'ol:OL9200002M',
+  /** Pride and Prejudice: 480 pages. */
+  pride480: 'ol:OL9100001M',
+  /** Pride and Prejudice: ebook without a page count. */
+  prideNoPages: 'ol:OL9100002M',
+} as const;
+
+/** Logs a session on a book of the signed-in user and returns the parsed answer. */
+export async function logSession(
+  request: APIRequestContext,
+  userBookId: string,
+  body: Json,
+): Promise<Json> {
+  return mutate(request, 'POST', `/api/v1/library/${userBookId}/sessions`, body);
+}
+
+/** The progress the library list reports for a book of the signed-in user. */
+export async function libraryProgress(
+  request: APIRequestContext,
+  userBookId: string,
+): Promise<Json | null> {
+  const res = await request.get('/api/v1/library?limit=60');
+  const body = (await res.json()) as { items: { userBookId: string; progress: Json | null }[] };
+  return body.items.find((item) => item.userBookId === userBookId)?.progress ?? null;
+}
