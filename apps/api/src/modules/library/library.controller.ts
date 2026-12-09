@@ -61,7 +61,7 @@ export class LibraryController {
     @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
     @Body(new ZodValidationPipe(updateLibraryBodySchema)) body: UpdateLibraryBody,
   ): Promise<LibraryStatus> {
-    return this.library.changeStatus(user, id, { type: 'change', target: body.status });
+    return this.library.update(user, id, body);
   }
 
   // Named actions change an existing book, so they answer 200 and not the 201 of a POST.

@@ -48,7 +48,9 @@
       "notFound": "We could not find this book",
       "unavailable": "Open Library is not responding. Try again.",
       "generic": "We could not add the book. Try again."
-    }
+    },
+    "editionSaved": "Edition saved",
+    "editionError": "We could not save the edition. Try again."
   },
   "libraryPage": {
     "title": "Library",
@@ -208,7 +210,8 @@
       "HARDCOVER": "Hardcover",
       "EBOOK": "Ebook",
       "OTHER": "Other format"
-    }
+    },
+    "descriptionSaved": "The edition you pick is saved to your library."
   },
   "author": {
     "photoAlt": "Photo of {name}",

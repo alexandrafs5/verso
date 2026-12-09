@@ -5,6 +5,7 @@
 > **Date:** 2026-11-26
 > **Objective:** Let a signed-in user add a book to their library from the search, work, author and series pages, saving the work lazily and showing the library status of each book.
 > **Amended by SPEC 21:** the status dropdown of a saved book is enabled and changes the status.
+> **Amended by M4.4b:** a saved book always shows its edition's cover on S3, and picking another edition saves it.
 
 ## Why this spec exists
 

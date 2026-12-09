@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BackButton } from '@/components/shell/BackButton';
 import { isCatalogNotFound, isRateLimited } from '@/features/catalog/catalog-errors';
 import { LibraryControl } from '@/features/library/LibraryControl';
+import { useChangeEdition } from '@/features/library/use-change-edition';
 import { EditionLine } from './EditionLine';
 import { EditionSelectorDialog } from './EditionSelectorDialog';
 import { pickDescription } from './edition-utils';
@@ -48,10 +49,11 @@ function WorkView({ workRef }: { workRef: string }) {
   const router = useRouter();
   const work = useWork(workRef);
   const editions = useWorkEditions(workRef);
-  // Local UI state: picking an edition is not persisted and resets with the page (SPEC 18).
+  // The edition on screen. For a book in the library the choice is also saved.
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(false);
   const changeRef = useRef<HTMLButtonElement>(null);
+  const changeEdition = useChangeEdition();
 
   if (work.isPending) return <WorkSkeleton />;
 
@@ -88,9 +90,21 @@ function WorkView({ workRef }: { workRef: string }) {
   const picked = editionList.find((item) => item.ref === selectedRef);
   const saved = editionList.find((item) => item.ref === data.libraryStatus?.editionRef);
   const edition = picked ?? saved ?? defaultEdition;
-  // The work cover is what search shows, so it stays until the user picks an edition. Saving the
-  // default edition is not a pick: adding a book must not change its cover.
-  const coverEdition = picked ?? (saved?.ref === defaultEdition?.ref ? undefined : saved);
+  // The work cover is what search shows, so it stays until the user picks an edition. A book in
+  // the library shows its saved edition, as the library screen does. An edition without a cover
+  // gets the generated one, never the cover of something else.
+  const coverEdition = picked ?? saved;
+
+  const selectEdition = (ref: string) => {
+    setSelectedRef(ref);
+    const status = data.libraryStatus;
+    if (!status || ref === status.editionRef) return;
+    changeEdition.mutate(
+      { userBookId: status.userBookId, editionRef: ref },
+      // Back to the saved edition, so the page never shows one that was not kept.
+      { onError: () => setSelectedRef(null) },
+    );
+  };
   const authors = data.authors.map((author) => author.name).join(', ');
 
   return (
@@ -101,7 +115,7 @@ function WorkView({ workRef }: { workRef: string }) {
           size="lg"
           title={data.title}
           author={authors || undefined}
-          coverUrl={coverEdition?.coverUrl ?? data.coverUrl}
+          coverUrl={coverEdition ? coverEdition.coverUrl : data.coverUrl}
           coverAlt={t('coverAlt', { title: data.title })}
           tone={pickCoverTone(data.title)}
           className="mx-auto w-48 md:mx-0 md:w-64 [&_img]:shadow-(--shadow-high)"
@@ -123,7 +137,10 @@ function WorkView({ workRef }: { workRef: string }) {
             edition ? (
               <EditionLine
                 edition={edition}
-                onChange={() => setSelectorOpen(true)}
+                // One change at a time.
+                onChange={() => {
+                  if (!changeEdition.isPending) setSelectorOpen(true);
+                }}
                 changeRef={changeRef}
               />
             ) : editions.isPending ? (
@@ -149,7 +166,8 @@ function WorkView({ workRef }: { workRef: string }) {
           onOpenChange={setSelectorOpen}
           editions={editionList}
           selectedRef={edition.ref}
-          onSelect={setSelectedRef}
+          onSelect={selectEdition}
+          saves={data.libraryStatus !== null}
           returnFocusRef={changeRef}
         />
       ) : null}

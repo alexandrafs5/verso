@@ -28,6 +28,37 @@ export class LibraryRepository {
     return book !== null;
   }
 
+  /** The work of one active book of the user, or null for a missing, foreign or archived one. */
+  async findActiveWorkId(userId: string, id: string): Promise<string | null> {
+    const book = await this.prisma.userBook.findFirst({
+      where: { id, userId, archivedAt: null },
+      select: { workId: true },
+    });
+    return book?.workId ?? null;
+  }
+
+  async setEdition(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    editionId: string,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { editionId } });
+  }
+
+  /** The saved edition of a book the transaction holds. */
+  async findEdition(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+  ): Promise<LockedBook['edition']> {
+    const book = await tx.userBook.findUniqueOrThrow({
+      where: { id, userId },
+      select: { edition: { select: { id: true, olEditionKey: true } } },
+    });
+    return book.edition;
+  }
+
   async create(tx: PrismaTransaction, data: NewUserBook): Promise<void> {
     await tx.userBook.create({ data });
   }

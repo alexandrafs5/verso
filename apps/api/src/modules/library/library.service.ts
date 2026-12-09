@@ -4,6 +4,7 @@ import {
   type AddToLibraryResponse,
   ErrorCode,
   type LibraryStatus,
+  type UpdateLibraryBody,
 } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
@@ -14,6 +15,8 @@ import { CatalogService } from '../catalog/catalog.service.js';
 import { ReadingService, type StatusCommand } from '../reading/reading.service.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { LibraryRepository } from './library.repository.js';
+
+const bookNotFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 
 const alreadyInLibrary = () =>
   new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ALREADY_IN_LIBRARY);
@@ -29,33 +32,67 @@ export class LibraryService {
   ) {}
 
   /**
+   * `PATCH`: another status, another edition of the same work, or both. The edition's catalog rows
+   * are saved first, as in an add; the book then changes in one transaction. The progress of the
+   * readings is not converted yet: nothing records progress until M5.2.
+   */
+  async update(user: AuthUser, id: string, body: UpdateLibraryBody): Promise<LibraryStatus> {
+    const command: StatusCommand | undefined = body.status
+      ? { type: 'change', target: body.status }
+      : undefined;
+    if (body.editionRef === undefined) return this.write(user, id, { command });
+
+    // Before saving anything: a missing or foreign book must not write catalog rows.
+    const workId = await this.repo.findActiveWorkId(user.id, id);
+    if (workId === null) throw bookNotFound();
+    const target = await this.catalog.findWorkForLibrary(user.id, workId);
+    const { editionId } = await this.catalog.saveForLibrary(target, {
+      editionRef: body.editionRef,
+      locale: user.locale,
+    });
+    return this.write(user, id, { command, editionId });
+  }
+
+  /**
    * Changes the status of a saved book, or runs a named action on it (SPEC 21). The row lock,
    * the readings and the status share one transaction. 404 for a missing, foreign or archived
    * book, so the answer never says that another user's book exists.
    */
-  async changeStatus(
+  changeStatus(user: AuthUser, userBookId: string, command: StatusCommand): Promise<LibraryStatus> {
+    return this.write(user, userBookId, { command });
+  }
+
+  private write(
     user: AuthUser,
     userBookId: string,
-    command: StatusCommand,
+    change: { command?: StatusCommand; editionId?: string },
   ): Promise<LibraryStatus> {
+    const { command, editionId } = change;
     const today = this.readings.today(user.timeZone);
     return this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockActive(tx, user.id, userBookId);
-      if (!locked) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
-      const next = await this.readings.transition(tx, {
-        userBookId,
-        status: locked.status,
-        command,
-        today,
-      });
+      if (!locked) throw bookNotFound();
+      const next = command
+        ? await this.readings.transition(tx, {
+            userBookId,
+            status: locked.status,
+            command,
+            today,
+          })
+        : null;
       if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
+      let edition = locked.edition;
+      if (editionId !== undefined && editionId !== edition.id) {
+        await this.repo.setEdition(tx, user.id, userBookId, editionId);
+        edition = await this.repo.findEdition(tx, user.id, userBookId);
+      }
       // Counted under the lock, so the status and the count belong to the same moment.
       const finished = await this.readings.countFinished([userBookId], tx);
       return {
         userBookId,
         status: next ?? locked.status,
         readCount: finished.get(userBookId) ?? 0,
-        editionRef: editionRefOf(locked.edition),
+        editionRef: editionRefOf(edition),
       };
     });
   }

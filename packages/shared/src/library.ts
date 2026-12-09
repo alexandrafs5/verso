@@ -68,10 +68,16 @@ export const addToLibraryBodySchema = z
 /** The `{id}` of the `/v1/library/{id}` routes. */
 export const userBookIdSchema = z.string().uuid();
 
-/** Body of `PATCH /v1/library/{id}`. Later tasks add the other fields. */
-export const updateLibraryBodySchema = z.object({
-  status: bookStatusSchema,
-});
+/** Body of `PATCH /v1/library/{id}`: at least one field. Later tasks add the other ones. */
+export const updateLibraryBodySchema = z
+  .object({
+    status: bookStatusSchema.optional(),
+    /** Another edition of the same work. */
+    editionRef: editionRefSchema.optional(),
+  })
+  .refine((body) => body.status !== undefined || body.editionRef !== undefined, {
+    message: 'Nothing to change',
+  });
 
 export const addToLibraryResponseSchema = libraryStatusSchema.extend({
   /** Always the local work id. */

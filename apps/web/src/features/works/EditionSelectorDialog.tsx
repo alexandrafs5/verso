@@ -24,6 +24,8 @@ type EditionSelectorDialogProps = {
   onSelect: (ref: string) => void;
   /** Focus goes back here on close. The opener sits outside the dialog, so Radix cannot do it. */
   returnFocusRef: RefObject<HTMLElement | null>;
+  /** The book is in the library, so the choice is saved. */
+  saves?: boolean;
 };
 
 /** Distinct non-null languages, in order of first appearance. */
@@ -127,7 +129,7 @@ function EditionList({
   );
 }
 
-/** S4. Choosing an edition is local UI state: nothing is persisted (SPEC 18). */
+/** S4. The page decides what a choice does: show the edition, and save it for a library book. */
 export function EditionSelectorDialog({
   open,
   onOpenChange,
@@ -135,6 +137,7 @@ export function EditionSelectorDialog({
   selectedRef,
   onSelect,
   returnFocusRef,
+  saves = false,
 }: EditionSelectorDialogProps) {
   const t = useTranslations('editions');
 
@@ -150,7 +153,7 @@ export function EditionSelectorDialog({
       >
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogDescription>{t(saves ? 'descriptionSaved' : 'description')}</DialogDescription>
         </DialogHeader>
         <EditionList
           editions={editions}

@@ -48,7 +48,9 @@
       "notFound": "No encontramos este libro",
       "unavailable": "Open Library no responde. Inténtalo de nuevo.",
       "generic": "No pudimos añadir el libro. Inténtalo de nuevo."
-    }
+    },
+    "editionSaved": "Edición guardada",
+    "editionError": "No pudimos guardar la edición. Inténtalo de nuevo."
   },
   "libraryPage": {
     "title": "Biblioteca",
@@ -208,7 +210,8 @@
       "HARDCOVER": "Tapa dura",
       "EBOOK": "Libro electrónico",
       "OTHER": "Otro formato"
-    }
+    },
+    "descriptionSaved": "La edición que elijas se guarda en tu biblioteca."
   },
   "author": {
     "photoAlt": "Foto de {name}",
