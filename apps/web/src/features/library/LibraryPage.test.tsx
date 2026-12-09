@@ -235,6 +235,89 @@ describe('LibraryPage', () => {
     expect(undated).toHaveTextContent(t.dateUnknown);
   });
 
+  it('marks rereads, hidden books and progress on the cards', async () => {
+    const progress = { percentBp: 5000, unit: 'PERCENT' as const, currentPage: null };
+    const reading = book(1, {
+      status: 'READING',
+      readCount: 2,
+      hiddenFromProfile: true,
+      rating: 70,
+      progress: { ...progress, pageCount: null },
+    });
+    open(library({ items: [reading, book(2, { readCount: 1 })] }));
+
+    const list = await screen.findByRole('list', { name: t.booksLabel });
+    const [first, second] = within(list).getAllByRole('link');
+    expect(first).toHaveAccessibleName(/Read 2 times/);
+    expect(first).toHaveAccessibleName(new RegExp(t.hidden));
+    expect(second).not.toHaveAccessibleName(/Read 1 time/);
+    await waitFor(() => expect(first).toHaveTextContent('3.5'));
+    expect(second).not.toHaveTextContent(messages.en.rating.empty);
+    expect(screen.getByRole('progressbar', { name: 'Progress in Book 1' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
+    expect(list.querySelector('a button')).toBeNull();
+  });
+
+  /** A library whose first book leaves the Reading tab once its status changes. */
+  function openReading(patch: () => Response) {
+    let changed = false;
+    const books = [book(1, { status: 'READING' }), book(2, { status: 'READING' })];
+    nav.search = 'status=READING';
+    const fetchMock = mockApi({
+      'GET /api/v1/library': () => json(library({ items: changed ? books.slice(1) : books })),
+      'GET /api/v1/me': () => json(baseMe),
+      [`PATCH /api/v1/library/${id(1)}`]: () => {
+        changed = true;
+        return patch();
+      },
+    });
+    renderWithProviders(<LibraryPage />);
+    const sent = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    return { sent };
+  }
+
+  const pick = async (title: string, status: string) => {
+    (await screen.findByRole('button', { name: `More actions for ${title}` })).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: status }));
+  };
+
+  it('changes a status from a card, then the book leaves and the focus moves on', async () => {
+    const { sent } = openReading(() =>
+      json({ userBookId: id(1), status: 'READ', readCount: 1, editionRef: 'ol:OL1M' }),
+    );
+
+    await pick('Book 1', 'Read');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'More actions for Book 1' })).toBeNull(),
+    );
+    expect(sent()).toHaveLength(1);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'More actions for Book 2' })).toHaveFocus(),
+    );
+  });
+
+  it('reloads the library when the changed book is already gone', async () => {
+    openReading(() => problem(404, 'NOT_FOUND'));
+
+    await pick('Book 1', 'Read');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'More actions for Book 1' })).toBeNull(),
+    );
+  });
+
+  it('sends nothing for the current status', async () => {
+    const { sent } = openReading(() => problem(500, 'INTERNAL_ERROR'));
+
+    await pick('Book 1', 'Reading');
+
+    expect(sent()).toHaveLength(0);
+  });
+
   it('shows an error with a retry that loads the books', async () => {
     let fail = true;
     open(() => (fail ? problem(500, 'INTERNAL_ERROR') : json(library())));

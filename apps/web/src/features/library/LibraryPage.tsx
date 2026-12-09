@@ -13,6 +13,7 @@ import { LibraryList } from './LibraryList';
 import { LoadMore } from './LoadMore';
 import { BooksSkeleton, LibrarySkeleton } from './LibrarySkeleton';
 import { useLibraryView } from './library-view';
+import { useFocusAfterLeave } from './use-focus-after-leave';
 import { uniqueBooks, useLibrary } from './use-library';
 
 /** S7 My library (SPEC 22). The URL holds the tab, the tags and the sort. */
@@ -23,6 +24,8 @@ export function LibraryPage() {
   const params = parseLibraryParams(new URLSearchParams(useSearchParams().toString()));
   const library = useLibrary(params);
   const view = useLibraryView();
+  const books = uniqueBooks(library.data?.pages ?? []);
+  const focus = useFocusAfterLeave(books);
 
   // A filter change replaces the history entry: Back leaves the library.
   const update = (change: Partial<LibraryParams>) =>
@@ -40,11 +43,10 @@ export function LibraryPage() {
   }
 
   const latest = library.data?.pages.at(-1);
-  const books = uniqueBooks(library.data?.pages ?? []);
   const tab: LibraryTab = params.status ?? 'ALL';
 
   return (
-    <div className={LIBRARY_PAGE}>
+    <div ref={focus.root} className={LIBRARY_PAGE}>
       <LibraryHeader
         total={latest?.total}
         sort={params.sort}
@@ -89,7 +91,7 @@ export function LibraryPage() {
         {view === 'list' ? (
           <LibraryList books={books} sort={params.sort} />
         ) : (
-          <LibraryGrid books={books} />
+          <LibraryGrid books={books} onChangeStart={focus.remember} />
         )}
         <LoadMore
           count={books.length}
