@@ -5,6 +5,7 @@ import {
   type Tag,
   type TagListResponse,
   TAGS_PER_USER_MAX,
+  type UpdateTagBody,
 } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
@@ -14,6 +15,9 @@ import type { AuthUser } from '../auth/index.js';
 import { type TagRow, TagsRepository } from './tags.repository.js';
 
 const nameTaken = () => new ApiException(HttpStatus.CONFLICT, ErrorCode.TAG_NAME_TAKEN);
+
+// The same answer for a foreign tag, so it never says that the tag exists.
+const tagNotFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 
 const toTag = ({ _count, ...tag }: TagRow): Tag => ({ ...tag, bookCount: _count.books });
 
@@ -44,5 +48,22 @@ export class TagsService {
       if (isUniqueViolation(error)) throw nameTaken();
       throw error;
     }
+  }
+
+  /** Renames or recolors. A change of case alone is allowed: the row keeps its own name. */
+  async update(user: AuthUser, id: string, body: UpdateTagBody): Promise<Tag> {
+    let row: TagRow | null;
+    try {
+      row = await this.repo.update(user.id, id, body);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw nameTaken();
+      throw error;
+    }
+    if (!row) throw tagNotFound();
+    return toTag(row);
+  }
+
+  async delete(user: AuthUser, id: string): Promise<void> {
+    if (!(await this.repo.delete(user.id, id))) throw tagNotFound();
   }
 }

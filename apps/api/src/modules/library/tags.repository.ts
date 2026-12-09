@@ -15,6 +15,8 @@ export type TagRow = Prisma.TagGetPayload<{ select: typeof tagSelect }>;
 
 export type NewTag = Pick<Prisma.TagUncheckedCreateInput, 'id' | 'userId' | 'name' | 'color'>;
 
+export type TagChange = Partial<Pick<NewTag, 'name' | 'color'>>;
+
 /** Prisma only. Every query is scoped to one user. */
 @Injectable()
 export class TagsRepository {
@@ -42,5 +44,19 @@ export class TagsRepository {
 
   create(tx: PrismaTransaction, data: NewTag): Promise<TagRow> {
     return tx.tag.create({ data, select: tagSelect });
+  }
+
+  /** The changed tag, or null for a missing or foreign one. */
+  update(userId: string, id: string, data: TagChange): Promise<TagRow | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.tag.updateMany({ where: { id, userId }, data });
+      return count === 0 ? null : tx.tag.findUnique({ where: { id }, select: tagSelect });
+    });
+  }
+
+  /** Deletes the tag and, by cascade, its links. False for a missing or foreign one. */
+  async delete(userId: string, id: string): Promise<boolean> {
+    const { count } = await this.prisma.tag.deleteMany({ where: { id, userId } });
+    return count > 0;
   }
 }

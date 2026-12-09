@@ -210,4 +210,82 @@ describe('tags (HTTP, real Postgres)', () => {
       expect(await listTags(cookie)).toHaveLength(50);
     });
   });
+
+  describe('PATCH and DELETE /v1/tags/{id}', () => {
+    const patch = (cookie: string, id: string, body: object) =>
+      send('patch', `/tags/${id}`, cookie).send(body);
+    const remove = (cookie: string, id: string) => send('delete', `/tags/${id}`, cookie);
+
+    it('answers 401 without a session and 403 without the origin', async () => {
+      const { cookie } = await createSession();
+      const tag = await makeTag(cookie, 'Favorites');
+      expectProblem(await patch('', tag.id, { name: 'x' }), 401, 'UNAUTHENTICATED');
+      expectProblem(await remove('', tag.id), 401, 'UNAUTHENTICATED');
+      const path = `/api/v1/tags/${tag.id}`;
+      expectProblem(
+        await request(server).patch(path).set('Cookie', cookie).send({ name: 'x' }),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expectProblem(
+        await request(server).delete(path).set('Cookie', cookie),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expect(await listTags(cookie)).toEqual([tag]);
+    });
+
+    it('renames and recolors, also a change of case alone', async () => {
+      const { cookie } = await createSession();
+      const tag = await makeTag(cookie, 'favorites');
+
+      const renamed = await patch(cookie, tag.id, { name: ' Favorites ' });
+      expect(renamed.status).toBe(200);
+      expect(renamed.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(tagSchema.parse(renamed.body)).toEqual({ ...tag, name: 'Favorites' });
+
+      const recolored = await patch(cookie, tag.id, { color: 'SLATE' });
+      expect(tagSchema.parse(recolored.body)).toEqual({
+        ...tag,
+        name: 'Favorites',
+        color: 'SLATE',
+      });
+    });
+
+    it('rejects a taken name, an empty change and a malformed id', async () => {
+      const { cookie } = await createSession();
+      await makeTag(cookie, 'Favorites');
+      const tag = await makeTag(cookie, 'Poetry');
+      expectProblem(await patch(cookie, tag.id, { name: 'FAVORITES' }), 409, 'TAG_NAME_TAKEN');
+      expectProblem(await patch(cookie, tag.id, {}), 400, 'VALIDATION_ERROR');
+      expectProblem(await patch(cookie, 'nope', { name: 'x' }), 400, 'VALIDATION_ERROR');
+      expectProblem(await remove(cookie, 'nope'), 400, 'VALIDATION_ERROR');
+    });
+
+    it("answers 404 for another user's tag or an unknown id and changes nothing", async () => {
+      const mine = await createSession();
+      const other = await createSession();
+      const theirs = await makeTag(other.cookie, 'Theirs');
+      for (const id of [theirs.id, uuidv7()]) {
+        expectProblem(await patch(mine.cookie, id, { name: 'Mine' }), 404, 'NOT_FOUND');
+        expectProblem(await remove(mine.cookie, id), 404, 'NOT_FOUND');
+      }
+      expect(await listTags(other.cookie)).toEqual([theirs]);
+    });
+
+    it('deletes the tag and its links and keeps the books', async () => {
+      const { cookie, id } = await createSession();
+      const tag = await makeTag(cookie, 'Favorites');
+      const book = await seedBook(id);
+      await link(book, tag.id);
+
+      const res = await remove(cookie, tag.id);
+
+      expect(res.status).toBe(204);
+      expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(await listTags(cookie)).toEqual([]);
+      expect(await prisma.userBookTag.count({ where: { userBookId: book } })).toBe(0);
+      expect(await prisma.userBook.count({ where: { id: book } })).toBe(1);
+    });
+  });
 });
