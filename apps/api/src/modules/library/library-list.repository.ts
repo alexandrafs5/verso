@@ -33,6 +33,15 @@ const bookSelect = {
   },
 } satisfies Prisma.UserBookSelect;
 
+const archivedSelect = {
+  id: true,
+  archivedAt: true,
+  edition: { select: { coverUrl: true } },
+  work: bookSelect.work,
+} satisfies Prisma.UserBookSelect;
+
+export type ArchivedBookRow = Prisma.UserBookGetPayload<{ select: typeof archivedSelect }>;
+
 const tagSelect = { id: true, name: true, color: true } satisfies Prisma.TagSelect;
 
 export type LibraryTagRow = Prisma.TagGetPayload<{ select: typeof tagSelect }>;
@@ -76,9 +85,10 @@ const ORDER_BY: Record<LibrarySort, Prisma.Sql> = {
 };
 
 /**
- * The read side of the library list (SPEC 22). It reads catalog and reading tables directly,
- * because filtering, sorting and paging happen in the database (ARCHITECTURE §7). It never writes,
- * and every query is scoped to one user and leaves archived books out.
+ * The read side of the library list (SPEC 22) and of the archived list (SPEC 24). It reads catalog
+ * and reading tables directly, because filtering, sorting and paging happen in the database
+ * (ARCHITECTURE §7). It never writes, and every query is scoped to one user. Only
+ * `findArchived` returns archived books; every other query leaves them out.
  */
 @Injectable()
 export class LibraryListRepository {
@@ -130,6 +140,31 @@ export class LibraryListRepository {
       _count: { _all: true },
     });
     return new Map(groups.map((group) => [group.status, group._count._all]));
+  }
+
+  /** Archived books, newest first, after the given one. */
+  findArchived(
+    userId: string,
+    page: { after: { archivedAt: Date; id: string } | null; limit: number },
+  ): Promise<ArchivedBookRow[]> {
+    const { after } = page;
+    return this.prisma.userBook.findMany({
+      where: {
+        userId,
+        archivedAt: { not: null },
+        ...(after
+          ? {
+              OR: [
+                { archivedAt: { lt: after.archivedAt } },
+                { archivedAt: after.archivedAt, id: { lt: after.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
+      take: page.limit,
+      select: archivedSelect,
+    });
   }
 
   /** Every tag of the user, by name, also the ones on no book. */

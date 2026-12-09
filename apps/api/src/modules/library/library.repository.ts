@@ -14,18 +14,22 @@ export type LockedBook = {
   edition: { id: string; olEditionKey: string | null };
 };
 
+export type OwnedBook = LockedBook & { archivedAt: Date | null };
+
 /** Prisma only. Every query is scoped to one user. */
 @Injectable()
 export class LibraryRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** True when the user has the work, archived or not. */
-  async hasWork(userId: string, workId: string): Promise<boolean> {
-    const book = await this.prisma.userBook.findUnique({
+  /** The user's book of a work, archived or not, or null. */
+  findByWork(
+    userId: string,
+    workId: string,
+  ): Promise<{ id: string; archivedAt: Date | null } | null> {
+    return this.prisma.userBook.findUnique({
       where: { userId_workId: { userId, workId } },
-      select: { id: true },
+      select: { id: true, archivedAt: true },
     });
-    return book !== null;
   }
 
   /** The work of one active book of the user, or null for a missing, foreign or archived one. */
@@ -78,6 +82,37 @@ export class LibraryRepository {
       where: { id, userId },
       select: { status: true, edition: { select: { id: true, olEditionKey: true } } },
     });
+  }
+
+  /** As `lockActive`, but also for an archived book (SPEC 24). Null for a missing or foreign one. */
+  async lockOwned(tx: PrismaTransaction, userId: string, id: string): Promise<OwnedBook | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "UserBook"
+      WHERE "id" = ${id} AND "userId" = ${userId}
+      FOR UPDATE`;
+    if (locked.length === 0) return null;
+    return tx.userBook.findUniqueOrThrow({
+      where: { id, userId },
+      select: {
+        status: true,
+        archivedAt: true,
+        edition: { select: { id: true, olEditionKey: true } },
+      },
+    });
+  }
+
+  async setArchivedAt(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    archivedAt: Date | null,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { archivedAt } });
+  }
+
+  /** The database removes the readings and the tag links with the book (cascade). */
+  async delete(tx: PrismaTransaction, userId: string, id: string): Promise<void> {
+    await tx.userBook.delete({ where: { id, userId } });
   }
 
   async setStatus(

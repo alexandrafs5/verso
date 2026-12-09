@@ -538,5 +538,42 @@
     "cancel": "Cancel",
     "deleted": "Tag deleted",
     "loading": "Loading your tags"
+  },
+  "removeBook": {
+    "title": "Remove from library",
+    "body": "Archive hides the book everywhere. You can restore it in Settings → Data.",
+    "archive": "Archive",
+    "delete": "Delete permanently",
+    "cancel": "Cancel",
+    "back": "Back",
+    "confirmTitle": "Delete permanently?",
+    "confirmBody": "This removes “{title}” with its reading history, rating and tags. You cannot undo it.",
+    "archived": "Book archived",
+    "undo": "Undo",
+    "deleted": "Book deleted",
+    "restored": "Book restored",
+    "errors": {
+      "archive": "We could not archive the book. Try again.",
+      "delete": "We could not delete the book. Try again.",
+      "restore": "We could not restore the book. Try again."
+    },
+    "restoreTitle": "You archived this book",
+    "restoreBody": "Restore “{title}” with its status, history and tags.",
+    "restore": "Restore"
+  },
+  "dataPage": {
+    "title": "Data",
+    "archivedHeading": "Archived books",
+    "intro": "Hidden from your library. Restore a book to bring it back.",
+    "listLabel": "Archived books",
+    "loading": "Loading your archived books",
+    "archivedOn": "Archived {date}",
+    "restoreNamed": "Restore {title}",
+    "deleteNamed": "Delete permanently: {title}",
+    "emptyHeading": "No archived books",
+    "emptyBody": "Books you archive show here.",
+    "goToLibrary": "Go to library",
+    "errorHeading": "We couldn’t load your archived books",
+    "errorBody": "Check your connection and try again."
   }
 }

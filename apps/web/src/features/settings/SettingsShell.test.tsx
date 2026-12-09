@@ -21,6 +21,9 @@ describe('SettingsShell', () => {
     const link = screen.getByRole('link', { name: messages.en.tagsPage.title });
     expect(link).toHaveAttribute('href', '/settings/tags');
     expect(link).toHaveAttribute('aria-current', 'page');
+    const data = screen.getByRole('link', { name: messages.en.dataPage.title });
+    expect(data).toHaveAttribute('href', '/settings/data');
+    expect(data).not.toHaveAttribute('aria-current');
     await userEvent.click(screen.getByRole('button', { name: messages.en.common.back }));
     // The test window has no history behind it.
     expect(push).toHaveBeenCalledWith('/home');

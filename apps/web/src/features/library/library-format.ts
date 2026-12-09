@@ -32,6 +32,8 @@ export function useLibraryFormat() {
           ),
     /** The day the book was added, in the user's time zone. */
     addedDay: ({ addedAt }: LibraryItem) => day(new Date(addedAt), settings?.timeZone ?? 'UTC'),
+    /** The day of a moment, in the user's time zone. */
+    day: (moment: string) => day(new Date(moment), settings?.timeZone ?? 'UTC'),
     /** A date without a time must not move with the time zone. */
     calendarDay: (date: string) => day(new Date(`${date}T00:00:00Z`), 'UTC'),
   };

@@ -538,5 +538,42 @@
     "cancel": "Cancelar",
     "deleted": "Etiqueta eliminada",
     "loading": "Cargando tus etiquetas"
+  },
+  "removeBook": {
+    "title": "Quitar de la biblioteca",
+    "body": "Al archivar, el libro se oculta en todas partes. Puedes restaurarlo en Ajustes → Datos.",
+    "archive": "Archivar",
+    "delete": "Eliminar definitivamente",
+    "cancel": "Cancelar",
+    "back": "Atrás",
+    "confirmTitle": "¿Eliminar definitivamente?",
+    "confirmBody": "Se eliminará «{title}» con su historial de lectura, valoración y etiquetas. No se puede deshacer.",
+    "archived": "Libro archivado",
+    "undo": "Deshacer",
+    "deleted": "Libro eliminado",
+    "restored": "Libro restaurado",
+    "errors": {
+      "archive": "No pudimos archivar el libro. Inténtalo de nuevo.",
+      "delete": "No pudimos eliminar el libro. Inténtalo de nuevo.",
+      "restore": "No pudimos restaurar el libro. Inténtalo de nuevo."
+    },
+    "restoreTitle": "Archivaste este libro",
+    "restoreBody": "Restaura «{title}» con su estado, historial y etiquetas.",
+    "restore": "Restaurar"
+  },
+  "dataPage": {
+    "title": "Datos",
+    "archivedHeading": "Libros archivados",
+    "intro": "Ocultos de tu biblioteca. Restaura un libro para recuperarlo.",
+    "listLabel": "Libros archivados",
+    "loading": "Cargando tus libros archivados",
+    "archivedOn": "Archivado el {date}",
+    "restoreNamed": "Restaurar {title}",
+    "deleteNamed": "Eliminar definitivamente: {title}",
+    "emptyHeading": "No hay libros archivados",
+    "emptyBody": "Los libros que archives aparecen aquí.",
+    "goToLibrary": "Ir a la biblioteca",
+    "errorHeading": "No pudimos cargar tus libros archivados",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   }
 }

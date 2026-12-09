@@ -128,6 +128,14 @@ export function applyChangedStatus(client: QueryClient, changed: LibraryStatus):
   reloadLibrary(client);
 }
 
+/** Takes an archived or deleted book out of every cached view (SPEC 24). */
+export function applyRemovedBook(client: QueryClient, userBookId: string): void {
+  const patch = <T extends { libraryStatus: LibraryStatus | null }>(book: T): T =>
+    book.libraryStatus?.userBookId === userBookId ? { ...book, libraryStatus: null } : book;
+  patchCatalogViews(client, { row: patch, work: patch });
+  reloadLibrary(client);
+}
+
 /** The server knows a status the cache does not: load the catalog views and the library again. */
 export function refetchCatalogViews(client: QueryClient): void {
   void client.invalidateQueries({ predicate: isCatalogView });

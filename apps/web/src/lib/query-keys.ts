@@ -9,6 +9,8 @@ export const queryKeys = {
   series: (id: string) => ['catalog', 'series', id] as const,
   /** The user's tags with their book counts (Settings). */
   tags: ['tags'] as const,
+  /** The archived books (Settings → Data). */
+  archived: ['archived'] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>

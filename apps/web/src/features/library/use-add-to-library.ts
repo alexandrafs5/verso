@@ -24,6 +24,12 @@ const ERROR_KEYS = {
   CATALOG_UNAVAILABLE: 'unavailable',
 } as const satisfies Partial<Record<ErrorCode, string>>;
 
+/** The id of the archived book that blocked an add, or null for any other failure. */
+export function archivedBookId(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== 'BOOK_ARCHIVED') return null;
+  return error.problem?.userBookId ?? null;
+}
+
 /**
  * Adds a book (SPEC 20). No optimistic update: a cold server could roll it back a minute later.
  * The callbacks live here, so the toast and the cache update happen even if the control unmounts.
@@ -47,6 +53,8 @@ export function useAddToLibrary() {
       toast.success(t('library.added', { status: t(`status.${added.status}`) }));
     },
     onError: (error) => {
+      // The control offers to restore it instead (SPEC 24).
+      if (archivedBookId(error)) return;
       if (error instanceof ApiError && error.code === 'BOOK_ALREADY_IN_LIBRARY') {
         refetchCatalogViews(queryClient);
       }

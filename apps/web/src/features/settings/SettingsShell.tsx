@@ -9,7 +9,10 @@ import { focusRing, isActive } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 
 /** Only the sections that exist. Later tasks of S13 add theirs here. */
-const SECTIONS = [{ href: '/settings/tags', label: 'tagsPage.title' }] as const;
+const SECTIONS = [
+  { href: '/settings/tags', label: 'tagsPage.title' },
+  { href: '/settings/data', label: 'dataPage.title' },
+] as const;
 
 /** S13: sub-navigation on the left, as top tabs on phones. */
 export function SettingsShell({ children }: { children: ReactNode }) {

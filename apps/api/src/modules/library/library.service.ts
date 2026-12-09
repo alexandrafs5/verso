@@ -18,8 +18,11 @@ import { LibraryRepository } from './library.repository.js';
 
 const bookNotFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 
-const alreadyInLibrary = () =>
-  new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ALREADY_IN_LIBRARY);
+/** An archived book answers with its id, so the client can offer to restore it (SPEC 24). */
+const alreadyInLibrary = (book?: { id: string; archivedAt: Date | null } | null) =>
+  book?.archivedAt
+    ? new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ARCHIVED, undefined, book.id)
+    : new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ALREADY_IN_LIBRARY);
 
 /** Every method acts on the session user and never takes a user id from the client. */
 @Injectable()
@@ -60,6 +63,46 @@ export class LibraryService {
    */
   changeStatus(user: AuthUser, userBookId: string, command: StatusCommand): Promise<LibraryStatus> {
     return this.write(user, userBookId, { command });
+  }
+
+  /** Hides the book (SPEC 24). An archived book keeps its first date. */
+  archive(user: AuthUser, userBookId: string): Promise<LibraryStatus> {
+    return this.setArchived(user, userBookId, true);
+  }
+
+  /** Brings an archived book back as it was. */
+  restore(user: AuthUser, userBookId: string): Promise<LibraryStatus> {
+    return this.setArchived(user, userBookId, false);
+  }
+
+  /** Deletes the book for good, archived or not. The catalog rows and the tags stay. */
+  remove(user: AuthUser, userBookId: string): Promise<void> {
+    return this.prisma.$transaction(async (tx) => {
+      if (!(await this.repo.lockOwned(tx, user.id, userBookId))) throw bookNotFound();
+      await this.repo.delete(tx, user.id, userBookId);
+    });
+  }
+
+  private setArchived(
+    user: AuthUser,
+    userBookId: string,
+    archived: boolean,
+  ): Promise<LibraryStatus> {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await this.repo.lockOwned(tx, user.id, userBookId);
+      if (!locked) throw bookNotFound();
+      // Nothing to write when the book is already as asked: a repeated call is not an error.
+      if ((locked.archivedAt !== null) !== archived) {
+        await this.repo.setArchivedAt(tx, user.id, userBookId, archived ? new Date() : null);
+      }
+      const finished = await this.readings.countFinished([userBookId], tx);
+      return {
+        userBookId,
+        status: locked.status,
+        readCount: finished.get(userBookId) ?? 0,
+        editionRef: editionRefOf(locked.edition),
+      };
+    });
   }
 
   private write(
@@ -108,8 +151,9 @@ export class LibraryService {
 
     const target = await this.catalog.findWorkForLibrary(user.id, workRef);
     // Before saving anything, so a repeated add writes nothing.
-    if (target.workId !== null && (await this.repo.hasWork(user.id, target.workId))) {
-      throw alreadyInLibrary();
+    if (target.workId !== null) {
+      const existing = await this.repo.findByWork(user.id, target.workId);
+      if (existing) throw alreadyInLibrary(existing);
     }
     const saved = await this.catalog.saveForLibrary(target, { editionRef, locale: user.locale });
 
@@ -132,7 +176,9 @@ export class LibraryService {
       });
     } catch (error) {
       // A concurrent add of the same book won: (userId, workId) is unique.
-      if (isUniqueViolation(error)) throw alreadyInLibrary();
+      if (isUniqueViolation(error)) {
+        throw alreadyInLibrary(await this.repo.findByWork(user.id, saved.workId));
+      }
       throw error;
     }
 

@@ -7,6 +7,8 @@ export class ApiException extends HttpException {
     status: number,
     readonly code: ErrorCode,
     readonly detail?: string,
+    /** Extra problem+json member, sent with BOOK_ARCHIVED only. */
+    readonly userBookId?: string,
   ) {
     super(detail ?? code, status);
   }

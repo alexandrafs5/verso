@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -16,6 +17,9 @@ import {
   type AddToLibraryBody,
   addToLibraryBodySchema,
   type AddToLibraryResponse,
+  type ArchivedQuery,
+  archivedQuerySchema,
+  type ArchivedResponse,
   type BookTagsResponse,
   type LibraryQuery,
   libraryQuerySchema,
@@ -53,6 +57,15 @@ export class LibraryController {
     return this.libraryList.list(user, query);
   }
 
+  /** Declared before any future `GET :id`, or "archived" would be read as an id. */
+  @Get('archived')
+  archived(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(archivedQuerySchema)) query: ArchivedQuery,
+  ): Promise<ArchivedResponse> {
+    return this.libraryList.listArchived(user, query);
+  }
+
   @Post()
   add(
     @CurrentUser() user: AuthUser,
@@ -80,6 +93,33 @@ export class LibraryController {
   }
 
   // Named actions change an existing book, so they answer 200 and not the 201 of a POST.
+
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  archive(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.archive(user, id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.restore(user, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<void> {
+    return this.library.remove(user, id);
+  }
 
   @Post(':id/finish')
   @HttpCode(HttpStatus.OK)

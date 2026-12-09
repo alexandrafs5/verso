@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { libraryResponseSchema, problemSchema } from '@verso/shared';
+import { archivedResponseSchema, libraryResponseSchema, problemSchema } from '@verso/shared';
 import pg from 'pg';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
@@ -177,6 +177,77 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
   afterAll(async () => {
     await clean();
     await app.close();
+  });
+
+  describe('GET /v1/library/archived', () => {
+    const getArchived = (cookie: string, query = '') => get(cookie, `/archived${query}`);
+    const archivedPage = async (cookie: string, query = '') => {
+      const res = await getArchived(cookie, query);
+      expect(res.status).toBe(200);
+      return archivedResponseSchema.parse(res.body);
+    };
+    const archive = (id: string, at: string) =>
+      prisma.userBook.update({ where: { id }, data: { archivedAt: new Date(at) } });
+
+    it('answers 401 without a session', async () => {
+      expectProblem(await getArchived(''), 401, 'UNAUTHENTICATED');
+    });
+
+    it("lists only the user's archived books, newest first", async () => {
+      const mine = await createSession();
+      const other = await createSession();
+      const older = await seed(mine.id, { title: 'older', authors: ['B', 'A'], coverUrl: 'c' });
+      const newer = await seed(mine.id, { title: 'newer' });
+      await seed(mine.id);
+      await archive(older.id, '2026-01-01T00:00:00Z');
+      await archive(newer.id, '2026-02-01T00:00:00Z');
+      await seed(other.id, { archived: true });
+
+      const res = await getArchived(mine.cookie);
+      const body = archivedResponseSchema.parse(res.body);
+
+      expect(res.headers['x-ratelimit-limit-writes']).toBeUndefined();
+      expect(body.nextCursor).toBeNull();
+      expect(body.items.map((item) => item.userBookId)).toEqual([newer.id, older.id]);
+      expect(body.items[1]).toEqual({
+        userBookId: older.id,
+        workRef: older.workId,
+        title: older.title,
+        authors: ['B', 'A'],
+        coverUrl: 'c',
+        archivedAt: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('pages without repeating or missing a book, also with equal dates', async () => {
+      const { cookie, id } = await createSession();
+      const ids: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const book = await seed(id);
+        await archive(book.id, i < 3 ? '2026-03-01T00:00:00Z' : '2026-02-01T00:00:00Z');
+        ids.push(book.id);
+      }
+
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: Awaited<ReturnType<typeof archivedPage>> = await archivedPage(
+          cookie,
+          `?limit=2${cursor ? `&cursor=${cursor}` : ''}`,
+        );
+        seen.push(...page.items.map((item) => item.userBookId));
+        cursor = page.nextCursor;
+      } while (cursor);
+
+      expect([...seen].sort()).toEqual([...ids].sort());
+      expect(seen).toHaveLength(5);
+    });
+
+    it('answers 400 for a bad cursor or limit', async () => {
+      const { cookie } = await createSession();
+      expectProblem(await getArchived(cookie, '?cursor=nope'), 400, 'INVALID_CURSOR');
+      expectProblem(await getArchived(cookie, '?limit=61'), 400, 'VALIDATION_ERROR');
+    });
   });
 
   it('answers 401 without a session', async () => {
