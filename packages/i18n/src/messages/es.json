@@ -487,5 +487,29 @@
       "body": "Trae tu biblioteca de Goodreads a Verso: tus estantes, puntuaciones y reseñas, desde el archivo de exportación que te da Goodreads.",
       "soon": "La importación todavía no está disponible. Omítelo por ahora. Al omitir, termina la configuración y vas a Inicio."
     }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "navLabel": "Secciones de ajustes",
+    "loading": "Cargando tus etiquetas"
+  },
+  "tagsPage": {
+    "title": "Etiquetas",
+    "intro": "Tus propias estanterías. Un libro puede tener varias.",
+    "listLabel": "Tus etiquetas",
+    "newLabel": "Nombre de la nueva etiqueta",
+    "create": "Crear etiqueta",
+    "created": "Etiqueta creada",
+    "limit": "Tienes el máximo de {max} etiquetas",
+    "emptyHeading": "Aún no tienes etiquetas",
+    "emptyBody": "Crea una etiqueta para agrupar tus libros.",
+    "errorHeading": "No pudimos cargar tus etiquetas",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "errors": {
+      "nameRequired": "Ponle nombre a la etiqueta",
+      "nameTooLong": "Usa como máximo {max} caracteres",
+      "nameTaken": "Ya existe una etiqueta con este nombre",
+      "save": "No pudimos guardar la etiqueta. Inténtalo de nuevo."
+    }
   }
 }

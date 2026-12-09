@@ -1,0 +1,122 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { messages } from '@verso/i18n';
+import type { Tag } from '@verso/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bodyOf, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
+import { TagsSettings } from './TagsSettings';
+
+const t = messages.en.tagsPage;
+const id = (n: number) => `0190f0f0-1234-7abc-8def-${String(n).padStart(12, '0')}`;
+
+const tag = (n: number, change: Partial<Tag> = {}): Tag => ({
+  id: id(n),
+  name: `Tag ${n}`,
+  color: 'WINE',
+  bookCount: 0,
+  ...change,
+});
+
+type Routes = Parameters<typeof mockApi>[0];
+
+/** The page over an in-memory list that the routes of a test may change. */
+function open(initial: Tag[] = [], routes: (store: { tags: Tag[] }) => Routes = () => ({})) {
+  const store = { tags: initial };
+  const fetchMock = mockApi({
+    'GET /api/v1/tags': () => json({ items: store.tags }),
+    ...routes(store),
+  });
+  renderWithProviders(<TagsSettings />);
+  const sent = (method: string) =>
+    fetchMock.mock.calls.filter(([, init]) => init?.method === method);
+  return { store, sent };
+}
+
+const nameField = () => screen.getByRole('textbox', { name: t.newLabel });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('TagsSettings: list and create', () => {
+  it('shows each tag with its book count', async () => {
+    open([tag(1, { bookCount: 1 }), tag(2, { bookCount: 3 })]);
+
+    const list = await screen.findByRole('list', { name: t.listLabel });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('1 book');
+    expect(rows[1]).toHaveTextContent('3 books');
+  });
+
+  it('shows the empty state with the create field', async () => {
+    open();
+
+    expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
+    expect(nameField()).toBeEnabled();
+    expect(screen.queryByRole('list', { name: t.listLabel })).not.toBeInTheDocument();
+  });
+
+  it('retries after a failed load', async () => {
+    let calls = 0;
+    mockApi({
+      'GET /api/v1/tags': () =>
+        calls++ === 0 ? problem(500, 'INTERNAL_ERROR') : json({ items: [tag(1)] }),
+    });
+    renderWithProviders(<TagsSettings />);
+
+    await userEvent.click(await screen.findByRole('button', { name: messages.en.common.retry }));
+
+    expect(await screen.findByText('Tag 1')).toBeVisible();
+  });
+
+  it('creates with Enter, takes the least used color and keeps the focus', async () => {
+    const { sent } = open([tag(1)], (store) => ({
+      'POST /api/v1/tags': (init) => {
+        const body = bodyOf(init) as Pick<Tag, 'name' | 'color'>;
+        const created = tag(2, body);
+        store.tags = [...store.tags, created];
+        return json(created, 201);
+      },
+    }));
+    await screen.findByText('Tag 1');
+
+    await userEvent.type(nameField(), '  Latin   America {Enter}');
+
+    expect(await screen.findByText('Latin America')).toBeVisible();
+    expect(bodyOf(sent('POST')[0]?.[1])).toEqual({ name: 'Latin America', color: 'TOBACCO' });
+    await waitFor(() => expect(nameField()).toHaveValue(''));
+    expect(nameField()).toHaveFocus();
+  });
+
+  it.each([
+    ['   ', t.errors.nameRequired],
+    ['a'.repeat(31), 'Use at most 30 characters'],
+  ])('sends nothing for the name %j', async (name, message) => {
+    const { sent } = open();
+    await screen.findByRole('heading', { name: t.emptyHeading });
+
+    await userEvent.type(nameField(), `${name}{Enter}`);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(nameField()).toHaveValue(name);
+    expect(sent('POST')).toHaveLength(0);
+  });
+
+  it('says that a name is taken and keeps the typed text', async () => {
+    open([], () => ({ 'POST /api/v1/tags': () => problem(409, 'TAG_NAME_TAKEN') }));
+    await screen.findByRole('heading', { name: t.emptyHeading });
+
+    await userEvent.type(nameField(), 'Poetry{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.nameTaken);
+    expect(nameField()).toHaveValue('Poetry');
+    expect(nameField()).toBeInvalid();
+  });
+
+  it('stops creating at 50 tags and says why', async () => {
+    open(Array.from({ length: 50 }, (_, index) => tag(index + 1)));
+
+    expect(await screen.findByText('You have the maximum of 50 tags')).toBeVisible();
+    expect(nameField()).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.create })).toBeDisabled();
+  });
+});

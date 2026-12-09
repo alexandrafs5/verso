@@ -487,5 +487,29 @@
       "body": "Bring your Goodreads library into Verso: your shelves, ratings and reviews, from the export file Goodreads gives you.",
       "soon": "Importing is not available yet. Skip for now. Skipping finishes the setup and takes you to Home."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "navLabel": "Settings sections",
+    "loading": "Loading your tags"
+  },
+  "tagsPage": {
+    "title": "Tags",
+    "intro": "Your own shelves. A book can have many.",
+    "listLabel": "Your tags",
+    "newLabel": "New tag name",
+    "create": "Create tag",
+    "created": "Tag created",
+    "limit": "You have the maximum of {max} tags",
+    "emptyHeading": "No tags yet",
+    "emptyBody": "Create a tag to group your books.",
+    "errorHeading": "We couldn’t load your tags",
+    "errorBody": "Check your connection and try again.",
+    "errors": {
+      "nameRequired": "Name the tag",
+      "nameTooLong": "Use at most {max} characters",
+      "nameTaken": "A tag with this name already exists",
+      "save": "We could not save the tag. Try again."
+    }
   }
 }
