@@ -101,6 +101,7 @@ export const goalSchema = z.object({
   targetBooks: z.number().int(),
 });
 
+export type ProgressStyle = z.infer<typeof progressStyleSchema>;
 export type Me = z.infer<typeof meSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;

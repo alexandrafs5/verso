@@ -74,10 +74,16 @@ export const updateLibraryBodySchema = z
     status: bookStatusSchema.optional(),
     /** Another edition of the same work. */
     editionRef: editionRefSchema.optional(),
+    /** The pages/percent toggle of the Log progress modal, saved for this book (SPEC 27). */
+    progressStyle: progressStyleSchema.optional(),
   })
-  .refine((body) => body.status !== undefined || body.editionRef !== undefined, {
-    message: 'Nothing to change',
-  });
+  .refine(
+    (body) =>
+      body.status !== undefined ||
+      body.editionRef !== undefined ||
+      body.progressStyle !== undefined,
+    { message: 'Nothing to change' },
+  );
 
 export const addToLibraryResponseSchema = libraryStatusSchema.extend({
   /** Always the local work id. */
@@ -120,10 +126,14 @@ export const libraryTagSchema = z.object({
   color: tagColorSchema,
 });
 
-/** Where the open reading is. `unit` is already resolved: PAGES only when both pages are known. */
+/**
+ * Where the open reading is. `unit` is already resolved: PAGES only when both pages are known.
+ * `style` is the preference alone (the book's saved one, else the user's), for the modal (SPEC 27).
+ */
 export const libraryProgressSchema = z.object({
   percentBp: z.number().int().min(0).max(10000),
   unit: progressStyleSchema,
+  style: progressStyleSchema,
   currentPage: z.number().int().min(0).nullable(),
   pageCount: z.number().int().min(0).nullable(),
 });

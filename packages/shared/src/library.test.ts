@@ -100,7 +100,13 @@ describe('libraryItemSchema', () => {
     hiddenFromProfile: false,
     addedAt: '2026-12-08T10:00:00.000Z',
     finishedOn: null,
-    progress: { percentBp: 5000, unit: 'PERCENT', currentPage: null, pageCount: null },
+    progress: {
+      percentBp: 5000,
+      unit: 'PERCENT',
+      style: 'PERCENT',
+      currentPage: null,
+      pageCount: null,
+    },
     tags: [],
   };
 
@@ -125,6 +131,16 @@ describe('updateLibraryBodySchema', () => {
     const both = { status: 'READ', editionRef: UUID };
     expect(updateLibraryBodySchema.parse(both)).toEqual(both);
     expect(updateLibraryBodySchema.safeParse({ editionRef: 'ol:OL1W' }).success).toBe(false);
+  });
+
+  it('accepts a progress style, alone or with a status', () => {
+    expect(updateLibraryBodySchema.parse({ progressStyle: 'PERCENT' })).toEqual({
+      progressStyle: 'PERCENT',
+    });
+    expect(
+      updateLibraryBodySchema.safeParse({ status: 'READING', progressStyle: 'PAGES' }).success,
+    ).toBe(true);
+    expect(updateLibraryBodySchema.safeParse({ progressStyle: 'WORDS' }).success).toBe(false);
   });
 
   it('rejects a missing or unknown status', () => {

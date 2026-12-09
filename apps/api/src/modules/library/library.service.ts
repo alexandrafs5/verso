@@ -4,6 +4,7 @@ import {
   type AddToLibraryResponse,
   ErrorCode,
   type LibraryStatus,
+  type ProgressStyle,
   type UpdateLibraryBody,
 } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
@@ -43,7 +44,8 @@ export class LibraryService {
     const command: StatusCommand | undefined = body.status
       ? { type: 'change', target: body.status }
       : undefined;
-    if (body.editionRef === undefined) return this.write(user, id, { command });
+    const { progressStyle } = body;
+    if (body.editionRef === undefined) return this.write(user, id, { command, progressStyle });
 
     // Before saving anything: a missing or foreign book must not write catalog rows.
     const workId = await this.repo.findActiveWorkId(user.id, id);
@@ -53,7 +55,7 @@ export class LibraryService {
       editionRef: body.editionRef,
       locale: user.locale,
     });
-    return this.write(user, id, { command, editionId });
+    return this.write(user, id, { command, editionId, progressStyle });
   }
 
   /**
@@ -108,9 +110,9 @@ export class LibraryService {
   private write(
     user: AuthUser,
     userBookId: string,
-    change: { command?: StatusCommand; editionId?: string },
+    change: { command?: StatusCommand; editionId?: string; progressStyle?: ProgressStyle },
   ): Promise<LibraryStatus> {
-    const { command, editionId } = change;
+    const { command, editionId, progressStyle } = change;
     const today = this.readings.today(user.timeZone);
     return this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockActive(tx, user.id, userBookId);
@@ -124,6 +126,9 @@ export class LibraryService {
           })
         : null;
       if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
+      if (progressStyle !== undefined) {
+        await this.repo.setProgressStyle(tx, user.id, userBookId, progressStyle);
+      }
       let edition = locked.edition;
       if (editionId !== undefined && editionId !== edition.id) {
         await this.repo.setEdition(tx, user.id, userBookId, editionId);
