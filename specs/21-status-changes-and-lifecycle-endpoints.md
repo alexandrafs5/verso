@@ -138,56 +138,56 @@ Integration tests need Postgres (`docker compose up -d`). Manual checks need `pn
 
 Status change:
 
-- [ ] `PATCH` returns `200` for each of the 16 pairs of current and target status.
-- [ ] After a `PATCH`, the stored status and readings match what `ReadingLifecycle.changeStatus` returns, including a created, an updated and a deleted reading.
-- [ ] A `PATCH` to the current status changes no row, including `updatedAt`.
-- [ ] A `PATCH` without `status`, or with an unknown status, returns `400`.
-- [ ] A finish date or start date set by a change is today in the user's time zone, also when it differs from the UTC date.
+- [x] `PATCH` returns `200` for each of the 16 pairs of current and target status.
+- [x] After a `PATCH`, the stored status and readings match what `ReadingLifecycle.changeStatus` returns, including a created, an updated and a deleted reading.
+- [x] A `PATCH` to the current status changes no row, including `updatedAt`.
+- [x] A `PATCH` without `status`, or with an unknown status, returns `400`.
+- [x] A finish date or start date set by a change is today in the user's time zone, also when it differs from the UTC date.
 
 Actions:
 
-- [ ] Each of the five actions succeeds from its allowed status and stores the SPEC 19 reading changes.
-- [ ] Each action returns `409 INVALID_TRANSITION` from each of the other three statuses and writes nothing.
-- [ ] `resume` continues the latest reading. `start-over` creates a new one and keeps the old one `ABANDONED`.
-- [ ] `reread` then `finish` raises `readCount` by one.
+- [x] Each of the five actions succeeds from its allowed status and stores the SPEC 19 reading changes.
+- [x] Each action returns `409 INVALID_TRANSITION` from each of the other three statuses and writes nothing.
+- [x] `resume` continues the latest reading. `start-over` creates a new one and keeps the old one `ABANDONED`.
+- [x] `reread` then `finish` raises `readCount` by one.
 
 Access and errors:
 
-- [ ] All six routes return `401` without a session and `403` without a correct `Origin`.
-- [ ] All six routes return `404` for another user's book, an archived book and an unknown id, and write nothing.
-- [ ] A malformed `{id}` returns `400`.
-- [ ] An inconsistent stored state returns `500` and writes nothing.
-- [ ] All six routes count against the `writes` bucket.
+- [x] All six routes return `401` without a session and `403` without a correct `Origin`.
+- [x] All six routes return `404` for another user's book, an archived book and an unknown id, and write nothing.
+- [x] A malformed `{id}` returns `400`.
+- [x] An inconsistent stored state returns `500` and writes nothing.
+- [x] All six routes count against the `writes` bucket.
 
 Concurrency:
 
-- [ ] Two concurrent `finish` calls on one book give one `200` and one `409`.
-- [ ] Two concurrent `PATCH` calls with the same target both return `200` and create at most one reading.
+- [x] Two concurrent `finish` calls on one book give one `200` and one `409`.
+- [x] Two concurrent `PATCH` calls with the same target both return `200` and create at most one reading.
 
 Web:
 
-- [ ] The dropdown of a saved book is enabled and lists the four statuses, with the current one checked.
-- [ ] Picking the current status sends no request.
-- [ ] A change updates the control, the S5 badge and the S6 count from the cache, without a new request.
-- [ ] Each failure in the table shows its toast in EN and ES, and the dropdown works again.
-- [ ] The dropdown works with the keyboard only, and focus returns to it after a change.
-- [ ] No button is nested inside a link.
-- [ ] New UI strings come from `packages/i18n`, and no component uses a raw hex color.
+- [x] The dropdown of a saved book is enabled and lists the four statuses, with the current one checked.
+- [x] Picking the current status sends no request.
+- [x] A change updates the control, the S5 badge and the S6 count from the cache, without a new request.
+- [x] Each failure in the table shows its toast in EN and ES, and the dropdown works again.
+- [x] The dropdown works with the keyboard only, and focus returns to it after a change.
+- [x] No button is nested inside a link.
+- [x] New UI strings come from `packages/i18n`, and no component uses a raw hex color.
 
 Docs and checks:
 
-- [ ] `ARCHITECTURE.md` §7 describes the six routes and their errors.
-- [ ] `docs/DESIGN.md` no longer says that the dropdown is disabled.
-- [ ] SPEC 20 points to this spec.
-- [ ] M4.3 is ticked in `ROADMAP.md`.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `ARCHITECTURE.md` §7 describes the six routes and their errors.
+- [x] `docs/DESIGN.md` no longer says that the dropdown is disabled.
+- [x] SPEC 20 points to this spec.
+- [x] M4.3 is ticked in `ROADMAP.md`.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states: status dropdown on S2, S3 and S6
 
-- [ ] **Normal:** a saved book shows its status, and "×N" from 2 finished readings.
-- [ ] **Loading:** a pending change disables only that dropdown. The page skeletons do not change.
-- [ ] **Empty:** N/A, the control has no empty state of its own.
-- [ ] **Error:** a failed change shows a toast and keeps the old status.
+- [x] **Normal:** a saved book shows its status, and "×N" from 2 finished readings.
+- [x] **Loading:** a pending change disables only that dropdown. The page skeletons do not change.
+- [x] **Empty:** N/A, the control has no empty state of its own.
+- [x] **Error:** a failed change shows a toast and keeps the old status.
 - [ ] **Light theme:** the dropdown, its menu and "×N" are legible and use tokens.
 - [ ] **Dark theme:** the dropdown, its menu and "×N" are legible and use tokens.
 - [ ] **Mobile:** 44px target and no horizontal scroll in EN and ES, with the longest status label.

@@ -239,7 +239,7 @@ End: lands on Home in its empty state.
 
 ### Add-to-library control (reusable)
 
-A split button: the large part adds the book to **Want to read**; a small chevron tab opens a menu with all statuses (Reading, Read, Want to read, Abandoned). Once added, it becomes a status dropdown showing the current status, followed by "×N" when the book was read twice or more ("Read ×2"). The dropdown is disabled until status changes ship (M4.3). Adding shows the toast "Book added to {status}"; a failure shows a toast and the button works again.
+A split button: the large part adds the book to **Want to read**; a small chevron tab opens a menu with all statuses (Reading, Read, Want to read, Abandoned). Once added, it becomes a status dropdown showing the current status, followed by "×N" when the book was read twice or more ("Read ×2"). Picking another status changes it at once, with no confirm dialog; the dropdown is disabled while the change is pending. Adding shows the toast "Book added to {status}" and changing shows "Status changed to {status}"; a failure shows a toast and the control works again.
 
 ### S3. Work page
 

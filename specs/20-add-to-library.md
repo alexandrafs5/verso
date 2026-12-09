@@ -4,6 +4,7 @@
 > **Depends on:** SPEC 03, SPEC 06, SPEC 12, SPEC 14, SPEC 15, SPEC 16, SPEC 17, SPEC 18, SPEC 19
 > **Date:** 2026-11-26
 > **Objective:** Let a signed-in user add a book to their library from the search, work, author and series pages, saving the work lazily and showing the library status of each book.
+> **Amended by SPEC 21:** the status dropdown of a saved book is enabled and changes the status.
 
 ## Why this spec exists
 

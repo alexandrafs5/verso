@@ -176,12 +176,13 @@ describe('LibraryControl', () => {
       ]);
     });
 
-    it('sends the new status, with a toast, and returns the focus', async () => {
+    it('changes the status by keyboard, with a toast, and returns the focus', async () => {
+      const user = userEvent.setup();
       const fetchMock = mockApi({ [PATCH]: () => json(status({ status: 'READING' })) });
       renderControl(status());
 
-      await userEvent.click(dropdown());
-      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Reading' }));
+      await user.tab();
+      await user.keyboard('{Enter}{ArrowDown}{Enter}');
 
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Status changed to Reading'));
       expect(bodyOf(fetchMock.mock.calls[0]?.[1])).toEqual({ status: 'READING' });
