@@ -1,5 +1,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  type ArchivedItem,
+  type ArchivedQuery,
+  type ArchivedResponse,
   BOOK_STATUSES,
   ErrorCode,
   type LibraryCounts,
@@ -9,11 +12,16 @@ import {
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import type { AuthUser } from '../auth/index.js';
+import { decodeArchivedCursor, encodeArchivedCursor } from './domain/archived-cursor.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { decodeLibraryCursor, encodeLibraryCursor } from './domain/library-cursor.js';
 import { libraryProgress } from './domain/library-progress.js';
 import { readingSummary } from './domain/reading-summary.js';
-import { type LibraryBookRow, LibraryListRepository } from './library-list.repository.js';
+import {
+  type ArchivedBookRow,
+  type LibraryBookRow,
+  LibraryListRepository,
+} from './library-list.repository.js';
 
 const invalidCursor = () => new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_CURSOR);
 
@@ -44,10 +52,43 @@ function toItem(row: LibraryBookRow, user: AuthUser): LibraryItem {
   };
 }
 
+function toArchivedItem(row: ArchivedBookRow & { archivedAt: Date }): ArchivedItem {
+  return {
+    userBookId: row.id,
+    workRef: row.work.id,
+    title: row.work.title,
+    authors: row.work.authors.map(({ author }) => author.name),
+    coverUrl: row.edition.coverUrl,
+    archivedAt: row.archivedAt.toISOString(),
+  };
+}
+
 /** The library list of the session user (SPEC 22). It never takes a user id from the client. */
 @Injectable()
 export class LibraryListService {
   constructor(@Inject(LibraryListRepository) private readonly repo: LibraryListRepository) {}
+
+  /** The archived books of the session user (SPEC 24). */
+  async listArchived(user: AuthUser, query: ArchivedQuery): Promise<ArchivedResponse> {
+    const after = query.cursor === undefined ? null : decodeArchivedCursor(query.cursor);
+    if (query.cursor !== undefined && after === null) throw invalidCursor();
+
+    // One more than the page, to know whether another page follows.
+    const found = await this.repo.findArchived(user.id, { after, limit: query.limit + 1 });
+    // The query only returns archived books; this narrows the type.
+    const rows = found.flatMap((row) =>
+      row.archivedAt ? [{ ...row, archivedAt: row.archivedAt }] : [],
+    );
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map(toArchivedItem),
+      nextCursor:
+        rows.length > query.limit && last
+          ? encodeArchivedCursor({ archivedAt: last.archivedAt, id: last.id })
+          : null,
+    };
+  }
 
   async list(user: AuthUser, query: LibraryQuery): Promise<LibraryResponse> {
     const offset = query.cursor === undefined ? 0 : decodeLibraryCursor(query.cursor);
