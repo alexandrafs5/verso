@@ -40,6 +40,28 @@ describe('loadCatalogEnv', () => {
   });
 });
 
+describe('loadCatalogEnv base URL override', () => {
+  it('passes a base URL outside production', () => {
+    expect(loadCatalogEnv({ OPEN_LIBRARY_BASE_URL: 'http://localhost:4100' })).toEqual({
+      OPEN_LIBRARY_CONTACT: 'dev@verso.local',
+      OPEN_LIBRARY_BASE_URL: 'http://localhost:4100',
+    });
+  });
+
+  it('rejects an invalid base URL and any base URL in production', () => {
+    expect(() => loadCatalogEnv({ OPEN_LIBRARY_BASE_URL: 'not a url' })).toThrow(
+      /OPEN_LIBRARY_BASE_URL/,
+    );
+    expect(() =>
+      loadCatalogEnv({
+        NODE_ENV: 'production',
+        OPEN_LIBRARY_CONTACT: 'a@b.c',
+        OPEN_LIBRARY_BASE_URL: 'http://localhost:4100',
+      }),
+    ).toThrow(/OPEN_LIBRARY_BASE_URL/);
+  });
+});
+
 describe('buildUserAgent', () => {
   it('formats the Open Library User-Agent', () => {
     expect(buildUserAgent('me@example.org')).toBe('Verso/1.0 (me@example.org)');
