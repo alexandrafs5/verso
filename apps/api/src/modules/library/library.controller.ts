@@ -21,6 +21,7 @@ import {
   archivedQuerySchema,
   type ArchivedResponse,
   type BookTagsResponse,
+  type LibraryDetail,
   type LibraryQuery,
   libraryQuerySchema,
   type LibraryResponse,
@@ -57,13 +58,21 @@ export class LibraryController {
     return this.libraryList.list(user, query);
   }
 
-  /** Declared before any future `GET :id`, or "archived" would be read as an id. */
+  /** Declared before `GET :id`, or "archived" would be read as an id. */
   @Get('archived')
   archived(
     @CurrentUser() user: AuthUser,
     @Query(new ZodValidationPipe(archivedQuerySchema)) query: ArchivedQuery,
   ): Promise<ArchivedResponse> {
     return this.libraryList.listArchived(user, query);
+  }
+
+  @Get(':id')
+  detail(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryDetail> {
+    return this.libraryList.detail(user, id);
   }
 
   @Post()

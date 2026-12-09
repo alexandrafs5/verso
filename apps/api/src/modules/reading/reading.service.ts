@@ -3,15 +3,18 @@ import {
   type BookStatus,
   ErrorCode,
   type LogSessionBody,
+  type Reading,
   type SessionItem,
   type SessionList,
   type Streak,
+  type UpdateReadingBody,
   type UpdateSessionBody,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import { localToday } from './domain/local-date.js';
 import { Progress } from './domain/progress.js';
+import { ReadingDateEdit, ReadingDateError } from './domain/reading-date-edit.js';
 import {
   type LibraryState,
   type LifecycleChange,
@@ -231,6 +234,51 @@ export class ReadingService {
     const userBookId = await this.repo.findSessionBookId(userId, sessionId);
     if (userBookId === null) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
     return userBookId;
+  }
+
+  // ---- Reading history (SPEC 28).
+
+  /** Every reading of a book, highest number first. The caller checks that the book is the user's. */
+  async listReadings(userBookId: string): Promise<Reading[]> {
+    return this.repo.readingsOf(userBookId);
+  }
+
+  /** The id of the book a reading of the user belongs to. 404 for a missing or foreign one. */
+  async bookOfReading(userId: string, readingId: string): Promise<string> {
+    const userBookId = await this.repo.findReadingBookId(userId, readingId);
+    if (userBookId === null) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    return userBookId;
+  }
+
+  /**
+   * Edits the dates of a reading, in the caller's transaction with the UserBook locked. 400
+   * READING_DATE_IN_FUTURE / READING_DATES_ORDER, 422 FINISHED_DATE_NOT_ALLOWED.
+   */
+  async updateReadingDates(
+    tx: PrismaTransaction,
+    input: { userId: string; readingId: string; body: UpdateReadingBody; today: LocalDate },
+  ): Promise<Reading> {
+    const { userId, readingId, body, today } = input;
+    const reading = await this.repo.findReadingOf(tx, userId, readingId);
+    if (!reading) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    let dates;
+    try {
+      dates = ReadingDateEdit.apply({ reading, patch: body, today });
+    } catch (error) {
+      if (!(error instanceof ReadingDateError)) throw error;
+      switch (error.code) {
+        case 'READING_DATE_IN_FUTURE':
+          throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.READING_DATE_IN_FUTURE);
+        case 'READING_DATES_ORDER':
+          throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.READING_DATES_ORDER);
+        case 'FINISHED_DATE_NOT_ALLOWED':
+          throw new ApiException(
+            HttpStatus.UNPROCESSABLE_ENTITY,
+            ErrorCode.FINISHED_DATE_NOT_ALLOWED,
+          );
+      }
+    }
+    return this.repo.setDates(tx, readingId, dates);
   }
 
   /** One page of the sessions of a book, newest first. 400 INVALID_CURSOR for a bad cursor. */

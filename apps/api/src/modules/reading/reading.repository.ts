@@ -247,10 +247,80 @@ export class ReadingRepository {
     return rows.map((row) => toLocalDate(row.localDate) as LocalDate);
   }
 
+  /** Every reading of a book with its id, highest number first (SPEC 28). */
+  async readingsOf(userBookId: string): Promise<ReadingRow[]> {
+    const rows = await this.prisma.reading.findMany({
+      where: { userBookId },
+      orderBy: { number: 'desc' },
+    });
+    return rows.map(toReadingRow);
+  }
+
+  /** The book a reading of the user belongs to, or null. Read before the book is locked. */
+  async findReadingBookId(userId: string, id: string): Promise<string | null> {
+    const row = await this.prisma.reading.findFirst({
+      where: { id, userBook: { userId } },
+      select: { userBookId: true },
+    });
+    return row?.userBookId ?? null;
+  }
+
+  /** A reading of the user, or null for a missing or foreign one. */
+  async findReadingOf(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+  ): Promise<ReadingRow | null> {
+    const row = await tx.reading.findFirst({ where: { id, userBook: { userId } } });
+    return row && toReadingRow(row);
+  }
+
+  async setDates(
+    tx: PrismaTransaction,
+    id: string,
+    dates: { startedOn: LocalDate | null; finishedOn: LocalDate | null },
+  ): Promise<ReadingRow> {
+    const row = await tx.reading.update({
+      where: { id },
+      data: { startedOn: toDate(dates.startedOn), finishedOn: toDate(dates.finishedOn) },
+    });
+    return toReadingRow(row);
+  }
+
   /** A reading by id, inside a transaction. */
   async findReading(tx: PrismaTransaction, id: string): Promise<ReadingRef> {
     return toRef(await tx.reading.findUniqueOrThrow({ where: { id } }));
   }
+}
+
+export type ReadingRow = {
+  id: string;
+  number: number;
+  state: 'IN_PROGRESS' | 'FINISHED' | 'ABANDONED';
+  startedOn: LocalDate | null;
+  finishedOn: LocalDate | null;
+  currentPage: number | null;
+  percentBp: number;
+};
+
+function toReadingRow(row: {
+  id: string;
+  number: number;
+  state: ReadingRow['state'];
+  startedOn: Date | null;
+  finishedOn: Date | null;
+  currentPage: number | null;
+  percentBp: number;
+}): ReadingRow {
+  return {
+    id: row.id,
+    number: row.number,
+    state: row.state,
+    startedOn: toLocalDate(row.startedOn),
+    finishedOn: toLocalDate(row.finishedOn),
+    currentPage: row.currentPage,
+    percentBp: row.percentBp,
+  };
 }
 
 export type ReadingRef = {

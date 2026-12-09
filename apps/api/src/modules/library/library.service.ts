@@ -44,8 +44,10 @@ export class LibraryService {
     const command: StatusCommand | undefined = body.status
       ? { type: 'change', target: body.status }
       : undefined;
-    const { progressStyle } = body;
-    if (body.editionRef === undefined) return this.write(user, id, { command, progressStyle });
+    const { progressStyle, rating } = body;
+    if (body.editionRef === undefined) {
+      return this.write(user, id, { command, progressStyle, rating });
+    }
 
     // Before saving anything: a missing or foreign book must not write catalog rows.
     const workId = await this.repo.findActiveWorkId(user.id, id);
@@ -55,7 +57,7 @@ export class LibraryService {
       editionRef: body.editionRef,
       locale: user.locale,
     });
-    return this.write(user, id, { command, editionId, progressStyle });
+    return this.write(user, id, { command, editionId, progressStyle, rating });
   }
 
   /**
@@ -110,9 +112,15 @@ export class LibraryService {
   private write(
     user: AuthUser,
     userBookId: string,
-    change: { command?: StatusCommand; editionId?: string; progressStyle?: ProgressStyle },
+    change: {
+      command?: StatusCommand;
+      editionId?: string;
+      progressStyle?: ProgressStyle;
+      /** `null` clears it. */
+      rating?: number | null;
+    },
   ): Promise<LibraryStatus> {
-    const { command, editionId, progressStyle } = change;
+    const { command, editionId, progressStyle, rating } = change;
     const today = this.readings.today(user.timeZone);
     return this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockActive(tx, user.id, userBookId);
@@ -129,6 +137,7 @@ export class LibraryService {
       if (progressStyle !== undefined) {
         await this.repo.setProgressStyle(tx, user.id, userBookId, progressStyle);
       }
+      if (rating !== undefined) await this.repo.setRating(tx, user.id, userBookId, rating);
       let edition = locked.edition;
       if (editionId !== undefined && editionId !== edition.id) {
         await this.repo.setEdition(tx, user.id, userBookId, editionId);
