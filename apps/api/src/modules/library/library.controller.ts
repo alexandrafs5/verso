@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -97,6 +98,15 @@ export class LibraryController {
     @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
   ): Promise<LibraryStatus> {
     return this.library.restore(user, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<void> {
+    return this.library.remove(user, id);
   }
 
   @Post(':id/finish')

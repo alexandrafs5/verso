@@ -108,6 +108,11 @@ export class LibraryRepository {
     await tx.userBook.update({ where: { id, userId }, data: { archivedAt } });
   }
 
+  /** The database removes the readings and the tag links with the book (cascade). */
+  async delete(tx: PrismaTransaction, userId: string, id: string): Promise<void> {
+    await tx.userBook.delete({ where: { id, userId } });
+  }
+
   async setStatus(
     tx: PrismaTransaction,
     userId: string,

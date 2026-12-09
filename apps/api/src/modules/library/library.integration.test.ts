@@ -560,6 +560,85 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('permanent delete', () => {
+    const saved = async () => {
+      const session = await createSession();
+      const work = olWork();
+      const res = await post(session.cookie, { workRef: work.ref, status: 'READ' }).expect(201);
+      return { ...session, work, book: addToLibraryResponseSchema.parse(res.body) };
+    };
+    const remove = (cookie: string, id: string) =>
+      request(server).delete(`/api/v1/library/${id}`).set('Origin', ORIGIN).set('Cookie', cookie);
+    const count = (userBookId: string) =>
+      Promise.all([
+        prisma.userBook.count({ where: { id: userBookId } }),
+        prisma.reading.count({ where: { userBookId } }),
+        prisma.userBookTag.count({ where: { userBookId } }),
+      ]);
+
+    it.each([false, true])(
+      'removes the book, its readings and tag links (archived: %s)',
+      async (archived) => {
+        const { cookie, id, work, book } = await saved();
+        const tag = await prisma.tag.create({
+          data: { id: uuidv7(), userId: id, name: 'kept', color: 'WINE' },
+        });
+        await prisma.userBookTag.create({ data: { userBookId: book.userBookId, tagId: tag.id } });
+        if (archived) {
+          await prisma.userBook.update({
+            where: { id: book.userBookId },
+            data: { archivedAt: new Date() },
+          });
+        }
+
+        const res = await remove(cookie, book.userBookId);
+
+        expect(res.status).toBe(204);
+        expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
+        expect(await count(book.userBookId)).toEqual([0, 0, 0]);
+        expect(await prisma.tag.count({ where: { id: tag.id } })).toBe(1);
+        expect(await prisma.work.count({ where: { id: book.workRef } })).toBe(1);
+        expect(await prisma.edition.count({ where: { workId: book.workRef } })).toBe(1);
+        expectProblem(await remove(cookie, book.userBookId), 404, 'NOT_FOUND');
+        await post(cookie, { workRef: work.ref, status: 'WANT_TO_READ' }).expect(201);
+      },
+    );
+
+    it('guards the delete against other callers', async () => {
+      const { cookie, book } = await saved();
+      const other = await createSession();
+
+      expectProblem(await remove('', book.userBookId), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await request(server).delete(`/api/v1/library/${book.userBookId}`).set('Cookie', cookie),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expectProblem(await remove(other.cookie, book.userBookId), 404, 'NOT_FOUND');
+      expectProblem(await remove(cookie, uuidv7()), 404, 'NOT_FOUND');
+      expectProblem(await remove(cookie, 'nope'), 400, 'VALIDATION_ERROR');
+      expect(await count(book.userBookId)).toEqual([1, 1, 0]);
+    });
+
+    it('leaves nothing behind when a status change runs at the same time', async () => {
+      const { cookie, book } = await saved();
+
+      const [deleted, changed] = await Promise.all([
+        remove(cookie, book.userBookId),
+        request(server)
+          .patch(`/api/v1/library/${book.userBookId}`)
+          .set('Origin', ORIGIN)
+          .set('Cookie', cookie)
+          .send({ status: 'READING' }),
+      ]);
+
+      expect(deleted.status).toBe(204);
+      // Before the delete the change succeeds; after it, the book is gone.
+      expect([200, 404]).toContain(changed.status);
+      expect(await count(book.userBookId)).toEqual([0, 0, 0]);
+    });
+  });
+
   describe('status changes', () => {
     const STATUSES = ['WANT_TO_READ', 'READING', 'READ', 'ABANDONED'] as const;
 

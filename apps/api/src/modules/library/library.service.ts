@@ -72,6 +72,14 @@ export class LibraryService {
     return this.setArchived(user, userBookId, false);
   }
 
+  /** Deletes the book for good, archived or not. The catalog rows and the tags stay. */
+  remove(user: AuthUser, userBookId: string): Promise<void> {
+    return this.prisma.$transaction(async (tx) => {
+      if (!(await this.repo.lockOwned(tx, user.id, userBookId))) throw bookNotFound();
+      await this.repo.delete(tx, user.id, userBookId);
+    });
+  }
+
   private setArchived(
     user: AuthUser,
     userBookId: string,
