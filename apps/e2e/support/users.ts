@@ -9,7 +9,7 @@ export type TestUser = { name: string; email: string; username: string; password
 export function newUser(label = 'reader'): TestUser {
   const id = randomUUID().replace(/-/g, '').slice(0, 10);
   return {
-    name: `E2E ${label}`,
+    name: `E2E ${label} ${id}`,
     email: `${label}-${id}@e2e.verso.local`,
     username: `${label}_${id}`.slice(0, 20),
     password: PASSWORD,

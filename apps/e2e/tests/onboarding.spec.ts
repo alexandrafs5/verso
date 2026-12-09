@@ -71,6 +71,9 @@ test.describe('onboarding', () => {
     await freshOnboardingUser(page);
     await page.goto('/onboarding/1');
     const username = page.getByLabel('Username');
+    // The suggested username (from the unique name) loads after the page and only fills an empty
+    // field. Wait for it so it cannot land after the field is cleared below.
+    await expect(username).not.toHaveValue('');
     await username.fill('');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Choose a username.')).toBeVisible();
