@@ -1,7 +1,7 @@
 'use client';
 
 import type { LibraryDetail, Reading } from '@verso/shared';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +17,7 @@ export function ReadingsTab({ book }: { book: LibraryDetail }) {
   const t = useTranslations('bookDetail.readings');
   const tTop = useTranslations('bookDetail');
   const format = useLibraryFormat();
+  const locale = useLocale();
   const readings = useReadings(book.userBookId);
   const [editing, setEditing] = useState<Editing | null>(null);
 
@@ -58,7 +59,7 @@ export function ReadingsTab({ book }: { book: LibraryDetail }) {
     return reading.currentPage !== null
       ? t('abandonedPages', { page: reading.currentPage })
       : t('abandonedPercent', {
-          percent: new Intl.NumberFormat(undefined, {
+          percent: new Intl.NumberFormat(locale, {
             style: 'percent',
             maximumFractionDigits: 0,
           }).format(reading.percentBp / 10_000),

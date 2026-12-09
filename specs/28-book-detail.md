@@ -1,7 +1,7 @@
 # SPEC 28 — My book detail: header, Sessions and Readings (M5.4)
 
 > **Status:** Implemented
-> **Depends on:** SPEC 19, SPEC 21, SPEC 22, SPEC 23, SPEC 24, SPEC 26, SPEC 27
+> **Depends on:** SPEC 18, SPEC 19, SPEC 20, SPEC 21, SPEC 22, SPEC 23, SPEC 24, SPEC 25, SPEC 26, SPEC 27
 > **Date:** 2026-12-09
 > **Objective:** Add the S8 book detail screen at `/library/[id]` with the header (status, progress, rating, tags, lifecycle menu), a Sessions tab and a Readings tab with editable dates, plus the three endpoints it needs (`GET /v1/library/{id}`, `GET /v1/library/{id}/readings`, `PATCH /v1/readings/{id}`) and `rating` on `PATCH /v1/library/{id}`.
 
@@ -47,10 +47,10 @@ updateLibraryBodySchema = { status?, editionRef?, progressStyle?, rating?: int 0
 
 // GET /v1/library/{id}
 libraryDetailSchema = {
-  userBookId, workRef, title, authors: [{ ref, name }],
+  userBookId, workRef, editionRef, title, authors: [{ ref, name }],
   status, readCount, rating: int | null,
   edition: { ref, language, publisher, year, pageCount, coverUrl },
-  progress: LibraryProgress | null,   // latest reading, same shape as the list item
+  progress: LibraryProgress | null,   // only while Reading, as in the list item
   tags: [{ id, name, color }],
 }
 
@@ -71,6 +71,7 @@ updateReadingBodySchema = { startedOn?: date | null, finishedOn?: date | null }
   - `finishedOn` is only allowed on a `FINISHED` reading: 422 `FINISHED_DATE_NOT_ALLOWED` for `IN_PROGRESS` and `ABANDONED` readings.
   - `finishedOn` is never before `startedOn` when both are set: 400 `READING_DATES_ORDER`. The check uses the stored value of the date not sent.
   - `startedOn` is editable in every state.
+  - Check order: 400 `VALIDATION_ERROR`, then 400 `READING_DATE_IN_FUTURE`, then 422 `FINISHED_DATE_NOT_ALLOWED`, then 400 `READING_DATES_ORDER`. `finishedOn: null` on a reading that is not `FINISHED` is allowed (a clear of nothing). A reading id that is not a UUID is 400 `VALIDATION_ERROR`, as is a book id.
   - 404 `NOT_FOUND` for a missing reading, a foreign one or one of an archived book. Counts against `writes` (429 `RATE_LIMITED`). The `UserBook` row is locked while the change runs. The streak is not affected (streaks use sessions only).
 - **Rating.** `rating` sets `UserBook.rating`; `null` clears it. Works in any status and writes nothing else. The same value leaves the book unchanged. 400 `VALIDATION_ERROR` outside 0–100 or non-integer. The web sends `Rating.fromInput(style, value)` from `packages/shared/src/rating.ts`; it never sends a raw star count.
 - **Status dropdown.** Reuses the existing control and `PATCH` with `status` (SPEC 21). After a change the detail, readings, sessions and library caches refresh.
@@ -95,7 +96,7 @@ updateReadingBodySchema = { startedOn?: date | null, finishedOn?: date | null }
 ## Implementation plan
 
 1. Shared: `rating` in `updateLibraryBodySchema`, `libraryDetailSchema`, `readingSchema`, `readingsResponse`, `updateReadingBodySchema`, with unit tests (bounds, null, at-least-one rule).
-2. Reading domain: pure `ReadingDates` class in `apps/api/src/modules/reading/domain/` (future, order, state rules) with unit tests including time-zone edge days. API: `PATCH` `rating` in `LibraryService.write`; `GET /v1/library/{id}`; `GET /v1/library/{id}/readings`; `PATCH /v1/readings/{id}` in `ReadingService` and a controller. Integration tests for each: happy path, 401, another user 404, archived 404, validation and every error code above, rating set, clear and no-op.
+2. Reading domain: pure `ReadingDateEdit` class in `apps/api/src/modules/reading/domain/` (future, order, state rules) with unit tests including time-zone edge days. API: `PATCH` `rating` in `LibraryService.write`; `GET /v1/library/{id}`; `GET /v1/library/{id}/readings`; `PATCH /v1/readings/{id}` in `ReadingService` and a controller. Integration tests for each: happy path, 401, another user 404, archived 404, validation and every error code above, rating set, clear and no-op.
 3. i18n: EN and ES keys for S8, tabs, rows, dialogs, toasts, the finish rating step and the not-found state. Message parity test passes.
 4. Web data layer in `apps/web/src/features/book-detail/`: `use-library-detail`, `use-readings`, `use-update-reading`, `use-sessions`, `use-update-session`, `use-delete-session`, `use-set-rating`, cache keys in `lib/query-keys.ts`. Unit tests.
 5. Route and header: `BookDetailPage`, `BookHeader` (cover, edition line, status, progress, "Log progress", rating, tags, "Read ×N"), "⋯" menu, Back button, skeleton, error and not-found states. Component tests.
@@ -105,40 +106,40 @@ updateReadingBodySchema = { startedOn?: date | null, finishedOn?: date | null }
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/library/{id}` returns the detail shape for an own book; 401 without a session; 404 for a missing, another user's or an archived book.
-- [ ] `GET /v1/library/{id}/readings` returns every reading, highest number first; 401 and 404 as above.
-- [ ] `PATCH /v1/readings/{id}` with a valid start date returns 200 and stores it; `null` clears it.
-- [ ] `PATCH /v1/readings/{id}` with a date after today in the user's time zone returns 400 `READING_DATE_IN_FUTURE`; `finishedOn` on a non-finished reading returns 422 `FINISHED_DATE_NOT_ALLOWED`; `finishedOn` before `startedOn` returns 400 `READING_DATES_ORDER`; empty body 400 `VALIDATION_ERROR`.
-- [ ] `PATCH /v1/readings/{id}` returns 404 for a missing, another user's or an archived book's reading, and 401 without a session.
-- [ ] `PATCH /v1/library/{id}` with `{ rating: 80 }` stores 80; `{ rating: null }` clears it; `{ rating: 101 }`, `{ rating: 1.5 }` and an empty body return 400; the status and readings stay unchanged.
-- [ ] Opening a Library card or list row goes to `/library/{id}`; "Go to my book" on S3 goes to the same page.
-- [ ] The header shows cover, title, authors, edition line, status, progress, rating, tags and "Read ×2" for a twice-read book.
-- [ ] Choosing 4 stars with `STARS_WHOLE` stores 80; with `DECIMAL_10` the same book shows 8.0; clearing the rating leaves the input empty.
-- [ ] Changing the status from the dropdown updates the header and the Readings tab without a reload.
-- [ ] "⋯" shows Reread only for Read, Abandon only for Reading, Resume and Start over only for Abandoned, and always Remove from library; each action works and the Readings tab shows the new reading after Reread and Start over.
-- [ ] Adding and removing a tag in the header persists after a reload.
-- [ ] "Log progress" appears for a Reading book only; saving a session updates the bar and the Sessions tab.
-- [ ] The Sessions tab lists sessions newest first with "from → to" and pages read; editing a session changes the row; deleting asks for confirmation and removes the row; "Load more" fetches the next page.
-- [ ] The Readings tab shows "Reading 2 · started … · in progress", a finished range and "Abandoned at p. 120"; a missing date shows "Date unknown"; saving new dates updates the row; a finish date before the start date shows the error under the field.
-- [ ] After "Yes" in the finish dialog the rating step appears for an unrated book, "Save rating" stores the rating and "Skip" closes without one; a rated book skips the step.
-- [ ] Remove from library on S8 archives or deletes the book and returns to the Library; the book is gone from the Library.
-- [ ] `/library/{id}` of another user's book, an archived book, a missing id and a non-UUID id show the not-found state.
-- [ ] The Annotations and Review tabs and the Hide and Visibility menu items do not exist.
-- [ ] Spanish copy shows with locale `es`; EN and ES message keys match.
-- [ ] Keyboard only: reach every control, switch tabs with the arrow keys, open and close each dialog with focus returning to its trigger.
-- [ ] `apps/e2e/tests/book-detail.spec.ts` passes (header, rating, status, menu actions, tags, Log progress, sessions edit and delete, readings dates and errors, finish rating step, remove, not found for a foreign book, Spanish); axe scan clean in light and dark; mobile case passes; existing e2e tests changed by the new links pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `GET /v1/library/{id}` returns the detail shape for an own book; 401 without a session; 404 for a missing, another user's or an archived book.
+- [x] `GET /v1/library/{id}/readings` returns every reading, highest number first; 401 and 404 as above.
+- [x] `PATCH /v1/readings/{id}` with a valid start date returns 200 and stores it; `null` clears it.
+- [x] `PATCH /v1/readings/{id}` with a date after today in the user's time zone returns 400 `READING_DATE_IN_FUTURE`; `finishedOn` on a non-finished reading returns 422 `FINISHED_DATE_NOT_ALLOWED`; `finishedOn` before `startedOn` returns 400 `READING_DATES_ORDER`; empty body 400 `VALIDATION_ERROR`.
+- [x] `PATCH /v1/readings/{id}` returns 404 for a missing, another user's or an archived book's reading, and 401 without a session.
+- [x] `PATCH /v1/library/{id}` with `{ rating: 80 }` stores 80; `{ rating: null }` clears it; `{ rating: 101 }`, `{ rating: 1.5 }` and an empty body return 400; the status and readings stay unchanged.
+- [x] Opening a Library card or list row goes to `/library/{id}`; "Go to my book" on S3 goes to the same page.
+- [x] The header shows cover, title, authors, edition line, status, progress, rating, tags and "Read ×2" for a twice-read book.
+- [x] Choosing 4 stars with `STARS_WHOLE` stores 80; with `DECIMAL_10` the same book shows 8.0; clearing the rating leaves the input empty.
+- [x] Changing the status from the dropdown updates the header and the Readings tab without a reload.
+- [x] "⋯" shows Reread only for Read, Abandon only for Reading, Resume and Start over only for Abandoned, and always Remove from library; each action works and the Readings tab shows the new reading after Reread and Start over.
+- [x] Adding and removing a tag in the header persists after a reload.
+- [x] "Log progress" appears for a Reading book only; saving a session updates the bar and the Sessions tab.
+- [x] The Sessions tab lists sessions newest first with "from → to" and pages read; editing a session changes the row; deleting asks for confirmation and removes the row; "Load more" fetches the next page.
+- [x] The Readings tab shows "Reading 2 · started … · in progress", a finished range and "Abandoned at p. 120"; a missing date shows "Date unknown"; saving new dates updates the row; a finish date before the start date shows the error under the field.
+- [x] After "Yes" in the finish dialog the rating step appears for an unrated book, "Save rating" stores the rating and "Skip" closes without one; a rated book skips the step.
+- [x] Remove from library on S8 archives or deletes the book and returns to the Library; the book is gone from the Library.
+- [x] `/library/{id}` of another user's book, an archived book, a missing id and a non-UUID id show the not-found state.
+- [x] The Annotations and Review tabs and the Hide and Visibility menu items do not exist.
+- [x] Spanish copy shows with locale `es`; EN and ES message keys match.
+- [x] Keyboard only: reach every control, switch tabs with the arrow keys, open and close each dialog with focus returning to its trigger.
+- [x] `apps/e2e/tests/book-detail.spec.ts` passes (header, rating, status, menu actions, tags, Log progress, sessions edit and delete, readings dates and errors, finish rating step, remove, not found for a foreign book, Spanish); axe scan clean in light and dark; mobile case passes; existing e2e tests changed by the new links pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: S8 book detail
 
-- [ ] **Normal:** renders with real data and all elements present.
-- [ ] **Loading:** header and tab skeleton, no layout jump.
-- [ ] **Empty:** "No sessions yet" (with "Log progress" for Reading books); "No readings yet" for Want to read.
-- [ ] **Error:** detail error with Retry; a failing tab keeps the header; a failing mutation shows a toast.
-- [ ] **Light theme:** all states legible, tokens only.
-- [ ] **Dark theme:** all states legible, tokens only.
-- [ ] **Mobile:** all states work at phone width, no horizontal scroll.
-- [ ] **Desktop:** all states work at desktop width.
+- [x] **Normal:** renders with real data and all elements present.
+- [x] **Loading:** header and tab skeleton, no layout jump.
+- [x] **Empty:** "No sessions yet" (with "Log progress" for Reading books); "No readings yet" for Want to read.
+- [x] **Error:** detail error with Retry; a failing tab keeps the header; a failing mutation shows a toast.
+- [x] **Light theme:** all states legible, tokens only.
+- [x] **Dark theme:** all states legible, tokens only.
+- [x] **Mobile:** all states work at phone width, no horizontal scroll.
+- [x] **Desktop:** all states work at desktop width.
 
 ## Decisions
 
