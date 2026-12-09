@@ -8,6 +8,9 @@ import type { LocalDate, ReadingData } from './domain/reading-lifecycle.js';
 const toDate = (date: LocalDate | null): Date | null =>
   date === null ? null : new Date(`${date}T00:00:00.000Z`);
 
+const toLocalDate = (date: Date | null): LocalDate | null =>
+  date === null ? null : date.toISOString().slice(0, 10);
+
 /** Prisma only. */
 @Injectable()
 export class ReadingRepository {
@@ -26,6 +29,41 @@ export class ReadingRepository {
         percentBp: reading.percentBp,
       },
     });
+  }
+
+  /** Every reading of one book. */
+  async list(tx: PrismaTransaction, userBookId: string): Promise<ReadingData[]> {
+    const rows = await tx.reading.findMany({ where: { userBookId }, orderBy: { number: 'asc' } });
+    return rows.map((row) => ({
+      number: row.number,
+      state: row.state,
+      startedOn: toLocalDate(row.startedOn),
+      finishedOn: toLocalDate(row.finishedOn),
+      currentPage: row.currentPage,
+      percentBp: row.percentBp,
+    }));
+  }
+
+  /** A reading is identified by its number within the book. */
+  async update(
+    tx: PrismaTransaction,
+    userBookId: string,
+    number: number,
+    patch: Partial<Omit<ReadingData, 'number'>>,
+  ): Promise<void> {
+    const { startedOn, finishedOn, ...rest } = patch;
+    await tx.reading.update({
+      where: { userBookId_number: { userBookId, number } },
+      data: {
+        ...rest,
+        ...(startedOn !== undefined ? { startedOn: toDate(startedOn) } : {}),
+        ...(finishedOn !== undefined ? { finishedOn: toDate(finishedOn) } : {}),
+      },
+    });
+  }
+
+  async delete(tx: PrismaTransaction, userBookId: string, number: number): Promise<void> {
+    await tx.reading.delete({ where: { userBookId_number: { userBookId, number } } });
   }
 
   /** Books without a FINISHED reading have no entry. */

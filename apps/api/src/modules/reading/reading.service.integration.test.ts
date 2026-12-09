@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { ReadingModule } from './reading.module.js';
-import { ReadingService } from './reading.service.js';
+import { ReadingService, type StatusCommand } from './reading.service.js';
 
 const TAG = `rs${Date.now().toString(36)}`;
 const TODAY = '2026-03-01';
@@ -117,6 +117,60 @@ describe('ReadingService (real Postgres)', () => {
         }),
       ).rejects.toThrow('abort');
       expect(await stored(book.id)).toEqual([]);
+    });
+  });
+
+  describe('transition', () => {
+    const LATER = '2026-04-05';
+    const run = (userBookId: string, status: BookStatus, command: StatusCommand) =>
+      prisma.$transaction((tx) =>
+        readings.transition(tx, { userBookId, status, command, today: LATER }),
+      );
+
+    it('updates the open reading on finish', async () => {
+      const id = await add('READING');
+      expect(await run(id, 'READING', { type: 'finish' })).toBe('READ');
+      expect(await stored(id)).toEqual([
+        { number: 1, state: 'FINISHED', startedOn: TODAY, finishedOn: LATER, percentBp: 10_000 },
+      ]);
+    });
+
+    it('creates a reading on reread and keeps the old one', async () => {
+      const id = await add('READ', { finishedOn: '2025-02-10' });
+      expect(await run(id, 'READ', { type: 'reread' })).toBe('READING');
+      expect(await stored(id)).toMatchObject([
+        { number: 1, state: 'FINISHED', finishedOn: '2025-02-10' },
+        { number: 2, state: 'IN_PROGRESS', startedOn: LATER, finishedOn: null },
+      ]);
+    });
+
+    it('deletes an empty open reading on the way to Want to read', async () => {
+      const id = await add('READING');
+      const target = 'WANT_TO_READ';
+      expect(await run(id, 'READING', { type: 'change', target })).toBe(target);
+      expect(await stored(id)).toEqual([]);
+    });
+
+    it('returns null and writes nothing for the current status', async () => {
+      const id = await add('READ');
+      const before = await prisma.reading.findMany({ where: { userBookId: id } });
+      expect(await run(id, 'READ', { type: 'change', target: 'READ' })).toBeNull();
+      expect(await prisma.reading.findMany({ where: { userBookId: id } })).toEqual(before);
+    });
+
+    it('rejects an action from a wrong status', async () => {
+      const id = await add('READ');
+      await expect(run(id, 'READ', { type: 'finish' })).rejects.toMatchObject({
+        code: 'INVALID_TRANSITION',
+      });
+    });
+
+    it('fails on an inconsistent stored state', async () => {
+      // A READING book without a reading in progress.
+      const book = await userBook('READING');
+      await expect(run(book.id, 'READING', { type: 'finish' })).rejects.toMatchObject({
+        code: 'INCONSISTENT_STATE',
+      });
     });
   });
 
