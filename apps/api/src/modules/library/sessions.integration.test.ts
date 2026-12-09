@@ -462,6 +462,96 @@ describe('reading sessions (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('edition change (PATCH /v1/library/{id} with editionRef)', () => {
+    /** A work with a second edition of `pages` pages (null: none). */
+    const withOtherEdition = (work: { key: string }, pages: number | null) => {
+      const otherKey = uniqueKey('M');
+      fake.addEdition({
+        olEditionKey: otherKey,
+        olWorkKey: work.key,
+        title: `${TAG} other edition`,
+        isbn10: null,
+        isbn13: null,
+        publisher: null,
+        publishYear: 1980,
+        language: 'en',
+        pageCount: pages,
+        format: 'HARDCOVER',
+        coverUrl: null,
+        translatedFrom: null,
+      });
+      return `ol:${otherKey}`;
+    };
+    const change = (book: { cookie: string; userBookId: string }, editionRef: string) =>
+      send('patch', `/v1/library/${book.userBookId}`, book.cookie).send({ editionRef });
+    const readingOf = (userBookId: string, number = 1) =>
+      prisma.reading.findFirstOrThrow({ where: { userBookId, number } });
+
+    it('converts 150/300 to 200/400 and leaves the past sessions as logged', async () => {
+      const book = await saved();
+      await log(book, { page: 150 }).expect(201);
+
+      await change(book, withOtherEdition(book.work, 400)).expect(200);
+
+      expect(await readingOf(book.userBookId)).toMatchObject({ currentPage: 200, percentBp: 5000 });
+      expect(
+        await prisma.readingSession.findFirstOrThrow({ where: { userId: book.id } }),
+      ).toMatchObject({ toPage: 150, pageCount: 300, pagesRead: 150 });
+      // The next session is in the new scale and starts at the converted page.
+      const next = sessionWriteSchema.parse((await log(book, { page: 240 }).expect(201)).body);
+      expect(next.session).toMatchObject({ fromPage: 200, pagesRead: 40 });
+    });
+
+    it('drops the page and keeps the percent for an edition without a page count', async () => {
+      const book = await saved();
+      await log(book, { page: 150 }).expect(201);
+
+      await change(book, withOtherEdition(book.work, null)).expect(200);
+
+      expect(await readingOf(book.userBookId)).toMatchObject({
+        currentPage: null,
+        percentBp: 5000,
+      });
+    });
+
+    it('converts an abandoned reading and leaves a finished one', async () => {
+      const book = await saved();
+      await log(book, { page: 150 }).expect(201);
+      await send('post', `/v1/library/${book.userBookId}/abandon`, book.cookie).expect(200);
+      await prisma.reading.create({
+        data: {
+          id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+          userBookId: book.userBookId,
+          number: 2,
+          state: 'FINISHED',
+          percentBp: 10_000,
+          currentPage: 300,
+        },
+      });
+
+      await change(book, withOtherEdition(book.work, 400)).expect(200);
+
+      expect(await readingOf(book.userBookId, 1)).toMatchObject({
+        state: 'ABANDONED',
+        currentPage: 200,
+      });
+      expect(await readingOf(book.userBookId, 2)).toMatchObject({
+        currentPage: 300,
+        percentBp: 10_000,
+      });
+    });
+
+    it('changes nothing when the edition does not belong to the work', async () => {
+      const book = await saved();
+      await log(book, { page: 150 }).expect(201);
+      const stranger = olWork();
+
+      expectProblem(await change(book, stranger.editionRef), 422, 'EDITION_NOT_IN_WORK');
+
+      expect(await readingOf(book.userBookId)).toMatchObject({ currentPage: 150, percentBp: 5000 });
+    });
+  });
+
   describe('book lifecycle', () => {
     it('keeps the sessions when Reading goes back to Want to read, as an abandoned reading', async () => {
       const book = await saved();
