@@ -1,0 +1,138 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { messages } from '@verso/i18n';
+import type { LibraryItem, LibraryResponse } from '@verso/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { baseMe, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
+import { LibraryPage } from './LibraryPage';
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), search: '' }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: nav.push, replace: nav.replace }),
+  useSearchParams: () => new URLSearchParams(nav.search),
+}));
+
+const t = messages.en.libraryPage;
+const id = (n: number) => `0190f0f0-1234-7abc-8def-${String(n).padStart(12, '0')}`;
+
+const book = (n: number, change: Partial<LibraryItem> = {}): LibraryItem => ({
+  userBookId: id(n),
+  status: 'WANT_TO_READ',
+  readCount: 0,
+  editionRef: 'ol:OL1M',
+  workRef: id(100 + n),
+  title: `Book ${n}`,
+  authors: ['Juan Rulfo'],
+  coverUrl: null,
+  rating: null,
+  hiddenFromProfile: false,
+  addedAt: '2026-03-04T05:06:07.000Z',
+  finishedOn: null,
+  progress: null,
+  tags: [],
+  ...change,
+});
+
+const library = (change: Partial<LibraryResponse> = {}): LibraryResponse => {
+  const items = change.items ?? [book(1), book(2)];
+  return {
+    items,
+    nextCursor: null,
+    counts: { ALL: 5, READING: 1, READ: 2, WANT_TO_READ: 2, ABANDONED: 0 },
+    total: 5,
+    tags: [],
+    ...change,
+  };
+};
+
+type Reply = (url: string) => Response;
+
+function open(reply: Reply | LibraryResponse = library(), search = '') {
+  nav.search = search;
+  const fetchMock = mockApi({
+    'GET /api/v1/library': (_init, url) => (typeof reply === 'function' ? reply(url) : json(reply)),
+    'GET /api/v1/me': () => json(baseMe),
+  });
+  renderWithProviders(<LibraryPage />);
+  const requests = () =>
+    fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/library'));
+  return { fetchMock, requests };
+}
+
+beforeEach(() => {
+  nav.push.mockReset();
+  nav.replace.mockReset();
+  window.localStorage.clear();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('LibraryPage', () => {
+  it('shows the total, the tabs with counts and a link per book', async () => {
+    open();
+
+    expect(await screen.findByRole('heading', { level: 1, name: t.title })).toBeVisible();
+    expect(screen.getByText('5 books')).toBeVisible();
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Reading1', 'Read2', 'Want to read2', 'Abandoned0', 'All5']);
+    expect(screen.getByRole('tab', { name: /All/ })).toHaveAttribute('aria-selected', 'true');
+    const list = screen.getByRole('list', { name: t.booksLabel });
+    const links = within(list).getAllByRole('link');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('href', `/works/${id(101)}`);
+    expect(links[0]).toHaveAccessibleName(/Cover of Book 1, by Juan Rulfo/);
+    expect(screen.getByRole('link', { name: t.addBook })).toHaveAttribute('href', '/search');
+  });
+
+  it('requests the tab and sort of the URL', async () => {
+    const { requests } = open(library(), 'status=READ&sort=title');
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    expect(requests()).toEqual(['/api/v1/library?status=READ&sort=title']);
+    expect(screen.getByRole('tab', { name: /^Read2/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('writes a tab change to the URL and keeps the sort', async () => {
+    open(library(), 'sort=title');
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    await userEvent.click(screen.getByRole('tab', { name: /Abandoned/ }));
+
+    expect(nav.replace).toHaveBeenCalledWith('/library?status=ABANDONED&sort=title', {
+      scroll: false,
+    });
+  });
+
+  it('shows the whole-library empty state', async () => {
+    const counts = { ALL: 0, READING: 0, READ: 0, WANT_TO_READ: 0, ABANDONED: 0 };
+    open(library({ items: [], counts, total: 0 }));
+
+    expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: t.addBook }));
+    expect(nav.push).toHaveBeenCalledWith('/search');
+  });
+
+  it('shows the empty state of one tab', async () => {
+    open(library({ items: [] }), 'status=ABANDONED');
+
+    expect(await screen.findByRole('heading', { name: 'No books in Abandoned' })).toBeVisible();
+  });
+
+  it('offers to clear the tags when they match nothing', async () => {
+    open(library({ items: [] }), `status=READ&tags=${id(7)}`);
+
+    await userEvent.click(await screen.findByRole('button', { name: t.clearTags }));
+
+    expect(nav.replace).toHaveBeenCalledWith('/library?status=READ', { scroll: false });
+  });
+
+  it('shows an error with a retry that loads the books', async () => {
+    let fail = true;
+    open(() => (fail ? problem(500, 'INTERNAL_ERROR') : json(library())));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errorHeading);
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: messages.en.common.retry }));
+
+    await waitFor(() => expect(screen.getByRole('list', { name: t.booksLabel })).toBeVisible());
+  });
+});
