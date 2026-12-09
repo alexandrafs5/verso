@@ -93,7 +93,8 @@
     "loadMore": "Cargar más",
     "loadingMore": "Cargando más",
     "loadMoreError": "No pudimos cargar más libros.",
-    "rating": "Valoración:"
+    "rating": "Valoración:",
+    "manageTags": "Gestionar etiquetas"
   },
   "shell": {
     "wordmark": "Verso",

@@ -1,11 +1,14 @@
 'use client';
 
 import type { BookStatus, LibraryCounts, LibraryTag } from '@verso/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TagChip } from '@/components/verso';
+import { linkClass } from '@/features/auth/AuthFormParts';
+import { cn } from '@/lib/utils';
 
 /** Tab order of DESIGN S7. "ALL" stands for no status filter. */
 export const LIBRARY_TABS = ['READING', 'READ', 'WANT_TO_READ', 'ABANDONED', 'ALL'] as const;
@@ -52,26 +55,40 @@ type TagFilterProps = {
   onChange: (tagIds: string[]) => void;
 };
 
-/** Multi-select tag chips. A user without tags sees no row (SPEC 22). */
+export const TAGS_HREF = '/settings/tags';
+
+/**
+ * Multi-select tag chips and the way to manage them. The chips need a tag; the link is always
+ * there, so a user without tags can create the first one (SPEC 23).
+ */
 export function TagFilter({ tags, selected, onChange }: TagFilterProps) {
   const t = useTranslations('libraryPage');
-  if (tags.length === 0) return null;
 
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter((tag) => tag !== id) : [...selected, id]);
 
   return (
-    <div role="group" aria-label={t('tagsLabel')} className="flex flex-wrap gap-2">
-      {tags.map((tag) => (
-        <TagChip
-          key={tag.id}
-          name={tag.name}
-          color={tag.color}
-          selected={selected.includes(tag.id)}
-          onToggle={() => toggle(tag.id)}
-          className={focusRing}
-        />
-      ))}
+    <div className="flex flex-wrap items-center gap-2">
+      {tags.length > 0 ? (
+        <div role="group" aria-label={t('tagsLabel')} className="contents">
+          {tags.map((tag) => (
+            <TagChip
+              key={tag.id}
+              name={tag.name}
+              color={tag.color}
+              selected={selected.includes(tag.id)}
+              onToggle={() => toggle(tag.id)}
+              className={focusRing}
+            />
+          ))}
+        </div>
+      ) : null}
+      <Link
+        href={TAGS_HREF}
+        className={cn(linkClass, 'ml-auto inline-flex min-h-11 items-center text-sm md:min-h-8')}
+      >
+        {t('manageTags')}
+      </Link>
     </div>
   );
 }
