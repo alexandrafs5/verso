@@ -234,7 +234,7 @@ describe('WorkPage', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Want to read: Pedro Páramo' }));
 
-      expect(await screen.findByRole('button', { name: 'Want to read' })).toBeDisabled();
+      expect(await screen.findByRole('button', { name: 'Want to read' })).toBeEnabled();
       const post = fetchMock.mock.calls.find((call) => call[1]?.method === 'POST');
       expect(bodyOf(post?.[1])).toEqual({
         workRef: 'ol:OL1W',
@@ -294,7 +294,7 @@ describe('WorkPage', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Want to read: Pedro Páramo' }));
 
-      expect(await screen.findByRole('button', { name: 'Want to read' })).toBeDisabled();
+      expect(await screen.findByRole('button', { name: 'Want to read' })).toBeEnabled();
       expect(screen.getByText(/Edition: Spanish/)).toBeVisible();
       expect(screen.getByRole('img', { name: 'Cover of Pedro Páramo' })).toHaveAttribute(
         'src',

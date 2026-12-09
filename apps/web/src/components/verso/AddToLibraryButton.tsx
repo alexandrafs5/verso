@@ -28,8 +28,6 @@ type AddToLibraryButtonProps = {
   onAdd: (status: BookStatus) => void;
   onChange: (status: BookStatus) => void;
   pending?: boolean;
-  /** Shows the status of an added book without letting it change. */
-  statusDisabled?: boolean;
   className?: string;
 };
 
@@ -39,7 +37,6 @@ export function AddToLibraryButton({
   onAdd,
   onChange,
   pending = false,
-  statusDisabled = false,
   className,
 }: AddToLibraryButtonProps) {
   if (status !== null) {
@@ -48,9 +45,10 @@ export function AddToLibraryButton({
         status={status}
         options={labels.options}
         onChange={onChange}
-        disabled={pending || statusDisabled}
-        // The status stays readable while the control is disabled.
-        className={cn(statusDisabled && 'disabled:opacity-80', className)}
+        disabled={pending}
+        busy={pending}
+        // The status stays readable while a change is pending.
+        className={cn('disabled:opacity-80', className)}
       />
     );
   }

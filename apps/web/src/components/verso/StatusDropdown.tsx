@@ -17,6 +17,8 @@ type StatusDropdownProps = {
   options: Record<BookStatus, string>;
   onChange: (status: BookStatus) => void;
   disabled?: boolean;
+  /** A change is on its way. */
+  busy?: boolean;
   className?: string;
 };
 
@@ -25,12 +27,13 @@ export function StatusDropdown({
   options,
   onChange,
   disabled = false,
+  busy = false,
   className,
 }: StatusDropdownProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <Button variant="secondary" className={className}>
+        <Button variant="secondary" className={className} aria-busy={busy}>
           {options[status]}
           <ChevronDownIcon />
         </Button>

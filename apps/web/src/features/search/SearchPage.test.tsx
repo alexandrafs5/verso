@@ -106,7 +106,7 @@ describe('SearchPage', () => {
     await userEvent.click(add);
 
     const status = await within(row).findByRole('button', { name: 'Want to read' });
-    expect(status).toBeDisabled();
+    expect(status).toBeEnabled();
     expect(within(row).getByRole('link')).toHaveAttribute('href', `/works/${saved}`);
     // The row keeps the keyboard focus although its ref changed.
     await waitFor(() => expect(row.contains(document.activeElement)).toBe(true));
@@ -134,7 +134,7 @@ describe('SearchPage', () => {
     );
     renderWithProviders(<SearchPage />);
 
-    expect(await screen.findByRole('button', { name: 'Read' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Read' })).toBeEnabled();
     expect(screen.getByText('Read 3 times')).toBeInTheDocument();
   });
 

@@ -135,7 +135,7 @@ describe('SeriesPage', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Read' }));
 
     expect(await screen.findByText('You’ve read 1 of 1')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Read' })).toBeEnabled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

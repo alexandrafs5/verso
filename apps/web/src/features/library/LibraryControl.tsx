@@ -2,11 +2,12 @@
 
 import type { BookStatus, LibraryStatus } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { AddToLibraryButton } from '@/components/verso';
 import { cn } from '@/lib/utils';
 import { useAddToLibrary } from './use-add-to-library';
+import { useChangeStatus } from './use-change-status';
 
 type LibraryControlProps = {
   workRef: string;
@@ -30,6 +31,7 @@ export function LibraryControl({
 }: LibraryControlProps) {
   const t = useTranslations();
   const add = useAddToLibrary();
+  const change = useChangeStatus();
   const wrapper = useRef<HTMLDivElement>(null);
 
   const options: Record<BookStatus, string> = {
@@ -40,23 +42,35 @@ export function LibraryControl({
   };
   const readCount = libraryStatus?.readCount ?? 0;
 
-  // The pressed button is disabled while pending and replaced after a success, which drops the
-  // focus to the page. Keep the keyboard user here, unless they have moved on: on the status
-  // after a success, back on the button after a failure. An effect, so it runs after the render.
-  // Never scrolls: the user may be reading elsewhere by the time a slow add ends.
-  const { isSuccess, isError } = add;
-  useEffect(() => {
-    if (!isSuccess && !isError) return;
+  // The pressed button is disabled while pending, which drops the focus to the page. Keep the
+  // keyboard user here, unless they have moved on. After an add the button is replaced, so the
+  // focus goes to the control; otherwise it goes back to the button. An effect, so it runs after
+  // the render. Never scrolls: the user may be reading elsewhere by the time a slow write ends.
+  const restoreFocus = useCallback((to: 'control' | 'button') => {
     const element = wrapper.current;
     if (!element) return;
     const active = document.activeElement;
     if (active !== document.body && !element.contains(active)) return;
-    const target = isSuccess ? element : element.querySelector<HTMLElement>('button');
+    const target = to === 'control' ? element : element.querySelector<HTMLElement>('button');
     target?.focus({ preventScroll: true });
-  }, [isSuccess, isError]);
+  }, []);
+
+  useEffect(() => {
+    if (add.isSuccess) restoreFocus('control');
+    if (add.isError) restoreFocus('button');
+  }, [add.isSuccess, add.isError, restoreFocus]);
+
+  useEffect(() => {
+    if (change.isSuccess || change.isError) restoreFocus('button');
+  }, [change.isSuccess, change.isError, restoreFocus]);
 
   const onAdd = (status: BookStatus) =>
     add.mutate({ body: { workRef, editionRef, status }, aliases });
+
+  const onChange = (status: BookStatus) => {
+    if (!libraryStatus || status === libraryStatus.status) return;
+    change.mutate({ userBookId: libraryStatus.userBookId, status });
+  };
 
   return (
     <div
@@ -79,10 +93,8 @@ export function LibraryControl({
           options,
         }}
         onAdd={onAdd}
-        // Changing the status arrives in M4.3.
-        onChange={() => {}}
-        statusDisabled
-        pending={add.isPending}
+        onChange={onChange}
+        pending={add.isPending || change.isPending}
       />
       {readCount >= 2 ? (
         <span className="text-sm text-muted">

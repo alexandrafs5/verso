@@ -30,9 +30,7 @@ function addedEdit(refs: Set<string>, added: Added): Edit {
     row: (row) =>
       refs.has(row.ref) ? { ...row, ref: added.workRef, libraryStatus: toStatus(added) } : row,
     work: (work, routeRef) =>
-      refs.has(work.ref) || refs.has(routeRef)
-        ? { ...work, libraryStatus: toStatus(added) }
-        : work,
+      refs.has(work.ref) || refs.has(routeRef) ? { ...work, libraryStatus: toStatus(added) } : work,
   };
 }
 

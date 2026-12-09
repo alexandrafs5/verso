@@ -34,6 +34,11 @@
     "wantToReadFor": "Want to read: {title}",
     "chooseStatusFor": "Choose a status for {title}",
     "added": "Book added to {status}",
+    "statusChanged": "Status changed to {status}",
+    "statusErrors": {
+      "notFound": "This book is no longer in your library",
+      "generic": "We could not change the status. Try again."
+    },
     "readCountShort": "×{count}",
     "readCount": "{count, plural, one {Read # time} other {Read # times}}",
     "errors": {
