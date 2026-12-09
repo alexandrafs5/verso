@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { progressStyleSchema } from './me';
-import { editionRefSchema, workRefSchema } from './refs';
+import { authorRefSchema, editionRefSchema, workRefSchema } from './refs';
 
 export const BOOK_STATUSES = ['READING', 'READ', 'WANT_TO_READ', 'ABANDONED'] as const;
 
@@ -29,7 +29,7 @@ export const libraryStatusSchema = z.object({
 });
 
 /** A real calendar date, year 0001 or later (Postgres has no year 0). */
-const readingDateSchema = z.iso.date().refine((v) => !v.startsWith('0000'), {
+export const readingDateSchema = z.iso.date().refine((v) => !v.startsWith('0000'), {
   message: 'Invalid date',
 });
 
@@ -76,12 +76,15 @@ export const updateLibraryBodySchema = z
     editionRef: editionRefSchema.optional(),
     /** The pages/percent toggle of the Log progress modal, saved for this book (SPEC 27). */
     progressStyle: progressStyleSchema.optional(),
+    /** 0-100; `null` clears it (SPEC 28). */
+    rating: z.number().int().min(0).max(100).nullable().optional(),
   })
   .refine(
     (body) =>
       body.status !== undefined ||
       body.editionRef !== undefined ||
-      body.progressStyle !== undefined,
+      body.progressStyle !== undefined ||
+      body.rating !== undefined,
     { message: 'Nothing to change' },
   );
 
@@ -155,6 +158,25 @@ export const libraryItemSchema = libraryStatusSchema.extend({
   tags: z.array(libraryTagSchema),
 });
 
+/** `GET /v1/library/{id}` (SPEC 28): one book of the user with its saved edition. */
+export const libraryDetailSchema = libraryStatusSchema.extend({
+  workRef: workRefSchema,
+  title: z.string(),
+  authors: z.array(z.object({ ref: authorRefSchema, name: z.string() })),
+  rating: z.number().int().min(0).max(100).nullable(),
+  edition: z.object({
+    ref: editionRefSchema,
+    language: z.string().nullable(),
+    publisher: z.string().nullable(),
+    year: z.number().int().nullable(),
+    pageCount: z.number().int().min(0).nullable(),
+    coverUrl: z.string().nullable(),
+  }),
+  /** Only while the book is being read, as in the list. */
+  progress: libraryProgressSchema.nullable(),
+  tags: z.array(libraryTagSchema),
+});
+
 const bookCountSchema = z.number().int().min(0);
 
 /** Books per tab. They follow the tag filter and ignore the status filter. */
@@ -206,6 +228,7 @@ export type LibrarySort = z.infer<typeof librarySortSchema>;
 export type LibraryQuery = z.infer<typeof libraryQuerySchema>;
 export type LibraryTag = z.infer<typeof libraryTagSchema>;
 export type LibraryProgress = z.infer<typeof libraryProgressSchema>;
+export type LibraryDetail = z.infer<typeof libraryDetailSchema>;
 export type LibraryItem = z.infer<typeof libraryItemSchema>;
 export type LibraryCounts = z.infer<typeof libraryCountsSchema>;
 export type LibraryResponse = z.infer<typeof libraryResponseSchema>;
