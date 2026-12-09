@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
+import type { LedgerRow, LedgerSession } from './domain/session-ledger.js';
 import type { LocalDate, ReadingData } from './domain/reading-lifecycle.js';
 
 /** `@db.Date` columns take a Date at UTC midnight. */
@@ -75,4 +76,250 @@ export class ReadingRepository {
     });
     return new Map(groups.map((group) => [group.userBookId, group._count._all]));
   }
+
+  /** The IN_PROGRESS reading of a book, or null. */
+  async findOpen(tx: PrismaTransaction, userBookId: string): Promise<ReadingRef | null> {
+    const row = await tx.reading.findFirst({ where: { userBookId, state: 'IN_PROGRESS' } });
+    return row && toRef(row);
+  }
+
+  async createSession(
+    tx: PrismaTransaction,
+    data: {
+      readingId: string;
+      userId: string;
+      localDate: LocalDate;
+      pageCount: number | null;
+      toPage: number | null;
+      toPercentBp: number;
+    },
+  ): Promise<string> {
+    const id = uuidv7();
+    await tx.readingSession.create({
+      data: {
+        id,
+        readingId: data.readingId,
+        userId: data.userId,
+        localDate: toDate(data.localDate) as Date,
+        pageCount: data.pageCount,
+        toPage: data.toPage,
+        toPercentBp: data.toPercentBp,
+        // Derived: the ledger overwrites them right after.
+        fromPercentBp: 0,
+      },
+    });
+    return id;
+  }
+
+  async updateSession(
+    tx: PrismaTransaction,
+    id: string,
+    patch: {
+      localDate?: LocalDate;
+      pageCount?: number | null;
+      toPage?: number | null;
+      toPercentBp?: number;
+    },
+  ): Promise<void> {
+    const { localDate, ...rest } = patch;
+    await tx.readingSession.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(localDate !== undefined ? { localDate: toDate(localDate) as Date } : {}),
+      },
+    });
+  }
+
+  async deleteSession(tx: PrismaTransaction, id: string): Promise<void> {
+    await tx.readingSession.delete({ where: { id } });
+  }
+
+  /** A session of the user with its reading, or null for a missing or foreign one. */
+  async findSession(tx: PrismaTransaction, userId: string, id: string): Promise<SessionRef | null> {
+    const row = await tx.readingSession.findFirst({
+      where: { id, userId },
+      include: { reading: true },
+    });
+    return (
+      row && {
+        id: row.id,
+        localDate: toLocalDate(row.localDate) as LocalDate,
+        pageCount: row.pageCount,
+        toPage: row.toPage,
+        toPercentBp: row.toPercentBp,
+        reading: toRef(row.reading),
+      }
+    );
+  }
+
+  /** The book a session of the user belongs to, or null. Read before the book is locked. */
+  async findSessionBookId(userId: string, id: string): Promise<string | null> {
+    const row = await this.prisma.readingSession.findFirst({
+      where: { id, userId },
+      select: { reading: { select: { userBookId: true } } },
+    });
+    return row?.reading.userBookId ?? null;
+  }
+
+  /** Every session of one reading, in the shape the ledger takes. */
+  async sessionsOf(tx: PrismaTransaction, readingId: string): Promise<LedgerSession[]> {
+    const rows = await tx.readingSession.findMany({ where: { readingId } });
+    return rows.map((row) => ({
+      id: row.id,
+      localDate: toLocalDate(row.localDate) as LocalDate,
+      createdAt: row.createdAt.getTime(),
+      pageCount: row.pageCount,
+      toPercentBp: row.toPercentBp,
+      toPage: row.toPage,
+    }));
+  }
+
+  /** Writes the derived columns of the ledger rows. */
+  async writeLedger(tx: PrismaTransaction, rows: readonly LedgerRow[]): Promise<void> {
+    for (const row of rows) {
+      await tx.readingSession.update({
+        where: { id: row.id },
+        data: {
+          fromPercentBp: row.fromPercentBp,
+          fromPage: row.fromPage,
+          pagesRead: row.pagesRead,
+        },
+      });
+    }
+  }
+
+  async setProgress(
+    tx: PrismaTransaction,
+    readingId: string,
+    progress: { percentBp: number; currentPage: number | null },
+  ): Promise<void> {
+    await tx.reading.update({ where: { id: readingId }, data: progress });
+  }
+
+  /** One page of the sessions of a book, newest first. Fetches `limit + 1` to see a next page. */
+  async listForBook(
+    userBookId: string,
+    after: { localDate: LocalDate; createdAt: Date; id: string } | null,
+    limit: number,
+  ): Promise<SessionRow[]> {
+    const rows = await this.prisma.readingSession.findMany({
+      where: {
+        reading: { userBookId },
+        ...(after
+          ? {
+              OR: [
+                { localDate: { lt: toDate(after.localDate) as Date } },
+                {
+                  localDate: toDate(after.localDate) as Date,
+                  OR: [
+                    { createdAt: { lt: after.createdAt } },
+                    { createdAt: after.createdAt, id: { lt: after.id } },
+                  ],
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ localDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      include: { reading: { select: { number: true } } },
+    });
+    return rows.map((row) => toSessionRow(row, row.reading.number));
+  }
+
+  /** One session with its reading number. */
+  async sessionRow(tx: PrismaTransaction, id: string): Promise<SessionRow> {
+    const row = await tx.readingSession.findUniqueOrThrow({
+      where: { id },
+      include: { reading: { select: { number: true } } },
+    });
+    return toSessionRow(row, row.reading.number);
+  }
+
+  /** The distinct local dates with a session, for the streak. */
+  async sessionDates(userId: string, tx?: PrismaTransaction): Promise<LocalDate[]> {
+    const rows = await (tx ?? this.prisma).readingSession.findMany({
+      where: { userId },
+      select: { localDate: true },
+      distinct: ['localDate'],
+    });
+    return rows.map((row) => toLocalDate(row.localDate) as LocalDate);
+  }
+
+  /** A reading by id, inside a transaction. */
+  async findReading(tx: PrismaTransaction, id: string): Promise<ReadingRef> {
+    return toRef(await tx.reading.findUniqueOrThrow({ where: { id } }));
+  }
+}
+
+export type ReadingRef = {
+  id: string;
+  number: number;
+  state: 'IN_PROGRESS' | 'FINISHED' | 'ABANDONED';
+  percentBp: number;
+  currentPage: number | null;
+};
+
+export type SessionRef = {
+  id: string;
+  localDate: LocalDate;
+  pageCount: number | null;
+  toPage: number | null;
+  toPercentBp: number;
+  reading: ReadingRef;
+};
+
+export type SessionRow = {
+  id: string;
+  readingNumber: number;
+  localDate: LocalDate;
+  createdAt: Date;
+  fromPage: number | null;
+  toPage: number | null;
+  fromPercentBp: number;
+  toPercentBp: number;
+  pagesRead: number | null;
+};
+
+function toRef(row: {
+  id: string;
+  number: number;
+  state: ReadingRef['state'];
+  percentBp: number;
+  currentPage: number | null;
+}): ReadingRef {
+  return {
+    id: row.id,
+    number: row.number,
+    state: row.state,
+    percentBp: row.percentBp,
+    currentPage: row.currentPage,
+  };
+}
+
+function toSessionRow(
+  row: {
+    id: string;
+    localDate: Date;
+    createdAt: Date;
+    fromPage: number | null;
+    toPage: number | null;
+    fromPercentBp: number;
+    toPercentBp: number;
+    pagesRead: number | null;
+  },
+  readingNumber: number,
+): SessionRow {
+  return {
+    id: row.id,
+    readingNumber,
+    localDate: toLocalDate(row.localDate) as LocalDate,
+    createdAt: row.createdAt,
+    fromPage: row.fromPage,
+    toPage: row.toPage,
+    fromPercentBp: row.fromPercentBp,
+    toPercentBp: row.toPercentBp,
+    pagesRead: row.pagesRead,
+  };
 }
