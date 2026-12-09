@@ -45,7 +45,7 @@ function toItem(row: LibraryBookRow, user: AuthUser): LibraryItem {
       bookStyle: row.progressStyle,
       userStyle: user.progressStyle,
     }),
-    tags: [],
+    tags: row.tags.map(({ tag }) => tag),
   };
 }
 
@@ -58,12 +58,13 @@ export class LibraryListService {
     const offset = query.cursor === undefined ? 0 : decodeLibraryCursor(query.cursor);
     if (offset === null) throw invalidCursor();
 
-    const { status, sort, limit } = query;
-    const [ids, byStatus, total] = await Promise.all([
+    const { status, tags: tagIds, sort, limit } = query;
+    const [ids, byStatus, total, tags] = await Promise.all([
       // One more than the page, to know whether another page follows.
-      this.repo.pageIds(user.id, { status, sort, offset, limit: limit + 1 }),
-      this.repo.countByStatus(user.id),
+      this.repo.pageIds(user.id, { status, tagIds, sort, offset, limit: limit + 1 }),
+      this.repo.countByStatus(user.id, tagIds),
       this.repo.countAll(user.id),
+      this.repo.findTags(user.id),
     ]);
     const rows = await this.repo.findByIds(user.id, ids.slice(0, limit));
 
@@ -78,7 +79,7 @@ export class LibraryListService {
       nextCursor: ids.length > limit ? encodeLibraryCursor(offset + limit) : null,
       counts,
       total,
-      tags: [],
+      tags,
     };
   }
 }

@@ -373,4 +373,134 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
 
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it('sorts by the last word of the first author, books without authors last', async () => {
+    const { cookie, id } = await createSession();
+    // "Zoe Adams" would be last by full name, and "Aaron Zapata" first.
+    const rulfo = await seed(id, { authors: ['Juan Rulfo'] });
+    const zapata = await seed(id, { authors: ['Aaron Zapata', 'Aaron Abad'] });
+    const unknown = await seed(id);
+    const adams = await seed(id, { authors: ['Zoe Adams'] });
+    const angel = await seed(id, { authors: ['Ángel'] });
+    // Same surname: the full name decides.
+    const ana = await seed(id, { authors: ['Ana Rulfo'] });
+
+    expect(await idsOf(cookie, '?sort=author')).toEqual(
+      [adams, angel, ana, rulfo, zapata, unknown].map((book) => book.id),
+    );
+  });
+
+  it('sorts by rating, highest first, unrated books last', async () => {
+    const { cookie, id } = await createSession();
+    const unrated = await seed(id);
+    const zero = await seed(id, { rating: 0 });
+    const high = await seed(id, { rating: 90 });
+
+    expect(await idsOf(cookie, '?sort=rating')).toEqual([high.id, zero.id, unrated.id]);
+  });
+
+  it('sorts by progress of the books being read, the rest last', async () => {
+    const { cookie, id } = await createSession();
+    const at = (percentBp: number) => ({ state: 'IN_PROGRESS' as const, percentBp });
+    const added = (month: string) => `2026-${month}-01T00:00:00Z`;
+    const low = await seed(id, { status: 'READING', readings: [at(100)] });
+    const high = await seed(id, { status: 'READING', readings: [at(9000)] });
+    const stopped = await seed(id, {
+      status: 'ABANDONED',
+      addedAt: added('01'),
+      readings: [{ state: 'ABANDONED', percentBp: 9999 }],
+    });
+    const wanted = await seed(id, { addedAt: added('02') });
+
+    expect(await idsOf(cookie, '?sort=progress')).toEqual([high.id, low.id, wanted.id, stopped.id]);
+  });
+
+  it('sorts by the latest finish date, books without one last', async () => {
+    const { cookie, id } = await createSession();
+    const done = (day?: string) => ({
+      state: 'FINISHED' as const,
+      finishedOn: day ? asDate(day) : null,
+    });
+    const reread = await seed(id, {
+      status: 'READ',
+      readings: [done('2020-01-01'), done('2026-01-01')],
+    });
+    const once = await seed(id, { status: 'READ', readings: [done('2025-01-01')] });
+    const undated = await seed(id, {
+      status: 'READ',
+      addedAt: '2020-01-01T00:00:00Z',
+      readings: [done()],
+    });
+    const wanted = await seed(id, { addedAt: '2026-01-01T00:00:00Z' });
+
+    expect(await idsOf(cookie, '?sort=finished')).toEqual([
+      reread.id,
+      once.id,
+      wanted.id,
+      undated.id,
+    ]);
+  });
+
+  describe('tags', () => {
+    const tag = async (userId: string, name: string, bookIds: string[] = []) => {
+      const id = uuidv7();
+      await prisma.tag.create({
+        data: {
+          id,
+          userId,
+          name,
+          color: 'WINE',
+          books: { create: bookIds.map((userBookId) => ({ userBookId })) },
+        },
+      });
+      return { id, name, color: 'WINE' as const };
+    };
+
+    it('lists every tag of the user by name, and the tags of each book', async () => {
+      const mine = await createSession();
+      const other = await createSession();
+      const book = await seed(mine.id);
+      const zeta = await tag(mine.id, 'zeta', [book.id]);
+      const alpha = await tag(mine.id, 'Alpha', [book.id]);
+      const unused = await tag(mine.id, 'unused');
+      await tag(other.id, 'private');
+
+      const body = await list(mine.cookie);
+
+      expect(body.tags).toEqual([alpha, unused, zeta]);
+      expect(body.items[0]?.tags).toEqual([alpha, zeta]);
+    });
+
+    it('returns books with any of the tags, once each, and counts them', async () => {
+      const { cookie, id } = await createSession();
+      const both = await seed(id, { status: 'READ', addedAt: '2026-03-01T00:00:00Z' });
+      const first = await seed(id, { status: 'READING', addedAt: '2026-02-01T00:00:00Z' });
+      const second = await seed(id, { status: 'READ', addedAt: '2026-01-01T00:00:00Z' });
+      await seed(id, { status: 'READ' });
+      const a = await tag(id, 'a', [both.id, first.id]);
+      const b = await tag(id, 'b', [both.id, second.id]);
+
+      const body = await list(cookie, `?tags=${a.id},${b.id}&status=READ`);
+
+      expect(body.items.map((item) => item.userBookId)).toEqual([both.id, second.id]);
+      expect(body.counts).toEqual({ ALL: 3, READING: 1, READ: 2, WANT_TO_READ: 0, ABANDONED: 0 });
+      expect(body.total).toBe(4);
+    });
+
+    it("matches nothing for an unknown tag or another user's tag", async () => {
+      const mine = await createSession();
+      const other = await createSession();
+      await seed(mine.id);
+      const theirs = await seed(other.id);
+      const foreign = await tag(other.id, 'theirs', [theirs.id]);
+
+      for (const tagId of [foreign.id, uuidv7()]) {
+        const body = await list(mine.cookie, `?tags=${tagId}`);
+        expect(body.items).toEqual([]);
+        expect(body.counts.ALL).toBe(0);
+        expect(body.total).toBe(1);
+        expect(body.tags).toEqual([]);
+      }
+    });
+  });
 });

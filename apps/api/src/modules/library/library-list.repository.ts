@@ -3,7 +3,8 @@ import type { BookStatus, LibrarySort } from '@verso/shared';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 
-export type LibraryFilter = { status?: BookStatus };
+/** Without a value, a filter lets every book through. `tagIds` matches any of them. */
+export type LibraryFilter = { status?: BookStatus; tagIds?: string[] };
 
 export type LibraryPage = LibraryFilter & { sort: LibrarySort; offset: number; limit: number };
 
@@ -33,15 +34,52 @@ const bookSelect = {
     },
   },
   readings: { select: { state: true, percentBp: true, currentPage: true, finishedOn: true } },
+  tags: {
+    orderBy: { tag: { name: 'asc' } },
+    select: { tag: { select: { id: true, name: true, color: true } } },
+  },
 } satisfies Prisma.UserBookSelect;
+
+const tagSelect = { id: true, name: true, color: true } satisfies Prisma.TagSelect;
+
+export type LibraryTagRow = Prisma.TagGetPayload<{ select: typeof tagSelect }>;
 
 export type LibraryBookRow = Prisma.UserBookGetPayload<{ select: typeof bookSelect }>;
 
 // Ignores case and accents when it orders text.
 const TEXT_ORDER = Prisma.raw('COLLATE "und-x-icu"');
 
-const ORDER_BY: Partial<Record<LibrarySort, Prisma.Sql>> = {
+// The name of the first author, and its last word as a stand-in for the surname.
+const FIRST_AUTHOR = Prisma.sql`(
+  SELECT a."name" FROM "WorkAuthor" wa
+  JOIN "Author" a ON a."id" = wa."authorId"
+  WHERE wa."workId" = w."id"
+  ORDER BY wa."position", wa."authorId"
+  LIMIT 1
+)`;
+const LAST_WORD = Prisma.sql`regexp_replace(btrim(${FIRST_AUTHOR}), '^.*[[:space:]]', '')`;
+
+// Progress counts only for books being read; a book has at most one open reading.
+const OPEN_PERCENT = Prisma.sql`(
+  SELECT r."percentBp" FROM "Reading" r
+  WHERE r."userBookId" = ub."id" AND r."state" = 'IN_PROGRESS' AND ub."status" = 'READING'
+)`;
+
+const LAST_FINISH = Prisma.sql`(
+  SELECT max(r."finishedOn") FROM "Reading" r
+  WHERE r."userBookId" = ub."id" AND r."state" = 'FINISHED'
+)`;
+
+/** What each sort puts before the shared tie-breakers. `added` is the tie-breaker itself. */
+const ORDER_BY: Record<LibrarySort, Prisma.Sql> = {
+  added: Prisma.empty,
   title: Prisma.sql`w."title" ${TEXT_ORDER} ASC,`,
+  author: Prisma.sql`${LAST_WORD} ${TEXT_ORDER} ASC NULLS LAST,
+    ${FIRST_AUTHOR} ${TEXT_ORDER} ASC NULLS LAST,
+    w."title" ${TEXT_ORDER} ASC,`,
+  rating: Prisma.sql`ub."rating" DESC NULLS LAST,`,
+  progress: Prisma.sql`${OPEN_PERCENT} DESC NULLS LAST,`,
+  finished: Prisma.sql`${LAST_FINISH} DESC NULLS LAST,`,
 };
 
 /**
@@ -58,12 +96,21 @@ export class LibraryListRepository {
     const status = page.status
       ? Prisma.sql`AND ub."status" = ${page.status}::"BookStatus"`
       : Prisma.empty;
+    // The owner check keeps another user's tag id from matching anything.
+    const tags = page.tagIds
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "UserBookTag" ubt
+          JOIN "Tag" t ON t."id" = ubt."tagId"
+          WHERE ubt."userBookId" = ub."id" AND t."userId" = ${userId}
+            AND ubt."tagId" IN (${Prisma.join(page.tagIds)})
+        )`
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT ub."id"
       FROM "UserBook" ub
       JOIN "Work" w ON w."id" = ub."workId"
-      WHERE ub."userId" = ${userId} AND ub."archivedAt" IS NULL ${status}
-      ORDER BY ${ORDER_BY[page.sort] ?? Prisma.empty} ub."addedAt" DESC, ub."id" DESC
+      WHERE ub."userId" = ${userId} AND ub."archivedAt" IS NULL ${status} ${tags}
+      ORDER BY ${ORDER_BY[page.sort]} ub."addedAt" DESC, ub."id" DESC
       LIMIT ${page.limit} OFFSET ${page.offset}`;
     return rows.map((row) => row.id);
   }
@@ -79,13 +126,26 @@ export class LibraryListRepository {
     return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
-  async countByStatus(userId: string): Promise<Map<BookStatus, number>> {
+  /** Books per status among the ones the tag filter lets through. */
+  async countByStatus(userId: string, tagIds?: string[]): Promise<Map<BookStatus, number>> {
+    const tagged: Prisma.UserBookWhereInput = tagIds
+      ? { tags: { some: { tagId: { in: tagIds }, tag: { userId } } } }
+      : {};
     const groups = await this.prisma.userBook.groupBy({
       by: ['status'],
-      where: { userId, archivedAt: null },
+      where: { userId, archivedAt: null, ...tagged },
       _count: { _all: true },
     });
     return new Map(groups.map((group) => [group.status, group._count._all]));
+  }
+
+  /** Every tag of the user, by name, also the ones on no book. */
+  findTags(userId: string): Promise<LibraryTagRow[]> {
+    return this.prisma.tag.findMany({
+      where: { userId },
+      orderBy: { name: 'asc' },
+      select: tagSelect,
+    });
   }
 
   countAll(userId: string): Promise<number> {
