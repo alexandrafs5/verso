@@ -538,5 +538,24 @@
     "cancel": "Cancel",
     "deleted": "Tag deleted",
     "loading": "Loading your tags"
+  },
+  "removeBook": {
+    "title": "Remove from library",
+    "body": "Archive hides the book everywhere. You can restore it in Settings → Data.",
+    "archive": "Archive",
+    "delete": "Delete permanently",
+    "cancel": "Cancel",
+    "back": "Back",
+    "confirmTitle": "Delete permanently?",
+    "confirmBody": "This removes “{title}” with its reading history, rating and tags. You cannot undo it.",
+    "archived": "Book archived",
+    "undo": "Undo",
+    "deleted": "Book deleted",
+    "restored": "Book restored",
+    "errors": {
+      "archive": "We could not archive the book. Try again.",
+      "delete": "We could not delete the book. Try again.",
+      "restore": "We could not restore the book. Try again."
+    }
   }
 }
