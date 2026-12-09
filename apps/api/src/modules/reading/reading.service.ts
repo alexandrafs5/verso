@@ -265,7 +265,7 @@ export class ReadingService {
   }
 
   /**
-   * Edition change (SPEC 26): the open and the abandoned readings keep their place in the book
+   * Edition change (SPEC 26): the open and the abandoned readings with progress keep their place in the book
    * (the percent) and take the page of the new page count. Finished readings and sessions stay.
    */
   async convertForEdition(
@@ -275,6 +275,8 @@ export class ReadingService {
   ): Promise<void> {
     for (const reading of await this.repo.list(tx, userBookId)) {
       if (reading.state === 'FINISHED') continue;
+      // No progress yet: nothing to convert, and the page stays empty.
+      if (reading.currentPage === null && reading.percentBp === 0) continue;
       const converted = Progress.fromPercent(reading.percentBp, pageCount);
       await this.repo.update(tx, userBookId, reading.number, { currentPage: converted.page });
     }

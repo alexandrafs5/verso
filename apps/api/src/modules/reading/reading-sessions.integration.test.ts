@@ -267,6 +267,12 @@ describe('ReadingService sessions (real Postgres)', () => {
     expect(await prisma.readingSession.count({ where: { userId: b.userId } })).toBe(1);
   });
 
+  it('leaves a reading without progress alone on an edition change', async () => {
+    const b = await book();
+    await prisma.$transaction((tx) => readings.convertForEdition(tx, b.userBookId, 400));
+    expect(await reading(b.userBookId)).toMatchObject({ currentPage: null, percentBp: 0 });
+  });
+
   it('converts the open and abandoned readings for a new edition, and no finished one', async () => {
     const b = await book();
     await log(b, { page: 150 });
