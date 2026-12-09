@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "pnpm --filter @verso/api db:migrate",
-    "db:seed": "pnpm --filter @verso/api db:seed"
+    "db:seed": "pnpm --filter @verso/api db:seed",
+    "test:e2e": "pnpm --filter @verso/e2e test:e2e"
   },
   "devDependencies": {
     "@verso/config": "workspace:*",

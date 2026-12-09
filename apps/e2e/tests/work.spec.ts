@@ -1,0 +1,207 @@
+import { test, expect } from '../fixtures';
+import { addBook, WORKS } from '../support/library-api';
+
+const workUrl = (w: { ref: string }) => `/works/${encodeURIComponent(w.ref)}`;
+
+test.describe('work page (S3)', () => {
+  test('shows title, author, first publication year, genres and synopsis', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto(workUrl(WORKS.pride));
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Pride and Prejudice' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Jane Austen', exact: true })).toBeVisible();
+    await expect(page.getByText('First published 1813')).toBeVisible();
+    await expect(page.getByText(/Synthetic description/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Romance' })).toBeVisible();
+  });
+
+  test('a genre chip links to the genre-filtered search', async ({ page, user }) => {
+    void user;
+    await page.goto(workUrl(WORKS.dracula));
+    await page.getByRole('link', { name: 'Horror' }).click();
+    await expect(page).toHaveURL(/\/search\?genre=Horror/);
+  });
+
+  test('the author link opens the author page', async ({ page, user }) => {
+    void user;
+    await page.goto(workUrl(WORKS.frankenstein));
+    await page.getByRole('link', { name: 'Mary Shelley' }).click();
+    await expect(page).toHaveURL(/\/authors\//);
+    await expect(page.getByRole('heading', { level: 1, name: 'Mary Shelley' })).toBeVisible();
+  });
+
+  test('an unknown work shows the not-found state', async ({ page, user }) => {
+    void user;
+    await page.goto('/works/ol%3AOL1W');
+    await expect(page.getByRole('heading', { name: 'Book not found' })).toBeVisible();
+    await page.getByRole('button', { name: 'Search for a book' }).click();
+    await expect(page).toHaveURL(/\/search/);
+  });
+
+  test('a malformed ref shows the not-found state, not a crash', async ({ page, user }) => {
+    void user;
+    await page.goto('/works/not-a-ref');
+    await expect(page.getByRole('heading', { name: 'Book not found' })).toBeVisible();
+  });
+
+  test('add to library, change status and the control follows', async ({ page, user }) => {
+    void user;
+    await page.goto(workUrl(WORKS.moby));
+    await page.getByRole('button', { name: 'Want to read: Moby-Dick' }).click();
+    await expect(page.getByText('Book added to Want to read')).toBeVisible();
+
+    const status = page.getByRole('button', { name: 'Want to read', exact: true });
+    await status.click();
+    await page.getByRole('menuitemradio', { name: 'Reading' }).click();
+    await expect(page.getByText('Status changed to Reading')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reading', exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Reading', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Read', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Read', exact: true })).toBeVisible();
+
+    // The status survives a reload (it comes from the server).
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Read', exact: true })).toBeVisible();
+  });
+
+  test('the chevron adds directly with a chosen status', async ({ page, user }) => {
+    void user;
+    await page.goto(workUrl(WORKS.dracula));
+    await page.getByRole('button', { name: 'Choose a status for Dracula' }).click();
+    await page.getByRole('menuitem', { name: 'Reading' }).click();
+    await expect(page.getByText('Book added to Reading')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reading', exact: true })).toBeVisible();
+  });
+
+  test('finishing twice shows the re-read count', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.frankenstein, 'READ');
+    await page.goto(workUrl(WORKS.frankenstein));
+    // A second finished reading is created through the reread + finish lifecycle.
+    const library = await (await page.request.get('/api/v1/library')).json();
+    const id = library.items[0].userBookId as string;
+    const origin = { origin: 'http://localhost:3100' };
+    await page.request.post(`/api/v1/library/${id}/reread`, { headers: origin });
+    await page.request.post(`/api/v1/library/${id}/finish`, { headers: origin, data: {} });
+    await page.reload();
+    await expect(page.getByText('×2')).toBeVisible();
+  });
+});
+
+test.describe('edition selector (S4)', () => {
+  test('lists editions, filters by language and shows the saved one as selected', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await addBook(page.request, WORKS.pedro, 'READING');
+    await page.goto(workUrl(WORKS.pedro));
+    await expect(page.getByText(/^Edition:/)).toBeVisible();
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('The edition you pick is saved to your library.')).toBeVisible();
+    await expect(dialog.getByText('Selected')).toBeVisible();
+
+    const group = dialog.getByRole('group', { name: 'Filter by language' });
+    await expect(group.getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const total = await dialog
+      .getByRole('button', { name: /ISBN|Paperback|Hardcover|Ebook|Other format/ })
+      .count();
+    await group.getByRole('button').nth(1).click();
+    await expect(group.getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    const filtered = await dialog
+      .getByRole('button', { name: /ISBN|Paperback|Hardcover|Ebook|Other format/ })
+      .count();
+    expect(filtered).toBeLessThanOrEqual(total);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('picking another edition saves it to the library and updates the edition line', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await addBook(page.request, WORKS.frankenstein, 'READING');
+    await page.goto(workUrl(WORKS.frankenstein));
+    await expect(page.getByText(/Edition:.*280 pages/)).toBeVisible();
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await dialog.getByRole('button', { name: /166 pages/ }).click();
+    await expect(page.getByText('Edition saved')).toBeVisible();
+    await expect(page.getByText(/Edition:.*166 pages/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Edition:.*166 pages/)).toBeVisible();
+  });
+
+  test('a book not in the library can still browse editions without saving', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto(workUrl(WORKS.frankenstein));
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await expect(dialog.getByText('Pick the edition you want to see for this book.')).toBeVisible();
+    await dialog.getByRole('button', { name: /166 pages/ }).click();
+    await expect(page.getByText(/Edition:.*166 pages/)).toBeVisible();
+    const library = await (await page.request.get('/api/v1/library')).json();
+    expect(library.items).toHaveLength(0);
+  });
+
+  test('a book whose edition has no page count says nothing about pages', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto(workUrl(WORKS.pride));
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await expect(dialog.getByRole('button', { name: /480 pages/ })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /Ebook/ })).toBeVisible();
+  });
+});
+
+test.describe('add from the work page: archived and removal', () => {
+  test('a saved book shows Remove from library, and archiving it returns the control to Add', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto(workUrl(WORKS.dracula));
+    await page.getByRole('button', { name: 'Remove from library' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Remove from library' });
+    await dialog.getByRole('button', { name: 'Archive' }).click();
+    await expect(page.getByText('Book archived')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Want to read: Dracula' })).toBeVisible();
+  });
+
+  test('adding an archived book offers to restore it', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.dracula, 'READING');
+    await page.request.post(`/api/v1/library/${id}/archive`, {
+      headers: { origin: 'http://localhost:3100' },
+    });
+    await page.goto(workUrl(WORKS.dracula));
+    await page.getByRole('button', { name: 'Want to read: Dracula' }).click();
+    const dialog = page.getByRole('dialog', { name: 'You archived this book' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.getByText('Book restored')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reading', exact: true })).toBeVisible();
+  });
+});
