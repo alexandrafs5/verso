@@ -1,8 +1,12 @@
-import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import {
   type AddToLibraryBody,
   addToLibraryBodySchema,
   type AddToLibraryResponse,
+  type LibraryStatus,
+  type UpdateLibraryBody,
+  updateLibraryBodySchema,
+  userBookIdSchema,
 } from '@verso/shared';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -21,5 +25,14 @@ export class LibraryController {
     @Body(new ZodValidationPipe(addToLibraryBodySchema)) body: AddToLibraryBody,
   ): Promise<AddToLibraryResponse> {
     return this.library.add(user, body);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+    @Body(new ZodValidationPipe(updateLibraryBodySchema)) body: UpdateLibraryBody,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'change', target: body.status });
   }
 }

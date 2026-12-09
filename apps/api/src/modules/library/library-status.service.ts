@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ReadingService } from '../reading/reading.service.js';
+import { editionRefOf } from './domain/edition-ref.js';
 import { LibraryMatches } from './domain/library-matches.js';
 import { LibraryStatusRepository, type WorkLookup } from './library-status.repository.js';
 
@@ -25,7 +26,7 @@ export class LibraryStatusService {
           userBookId: row.id,
           status: row.status,
           readCount: finished.get(row.id) ?? 0,
-          editionRef: row.edition.olEditionKey ? `ol:${row.edition.olEditionKey}` : row.edition.id,
+          editionRef: editionRefOf(row.edition),
         },
       })),
     );

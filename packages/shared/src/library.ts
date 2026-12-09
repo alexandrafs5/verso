@@ -64,6 +64,9 @@ export const addToLibraryBodySchema = z
     }
   });
 
+/** The `{id}` of the `/v1/library/{id}` routes. */
+export const userBookIdSchema = z.string().uuid();
+
 /** Body of `PATCH /v1/library/{id}`. Later tasks add the other fields. */
 export const updateLibraryBodySchema = z.object({
   status: bookStatusSchema,
