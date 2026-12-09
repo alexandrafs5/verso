@@ -94,7 +94,12 @@
     "loadingMore": "Loading more",
     "loadMoreError": "We couldn’t load more books.",
     "rating": "Rating:",
-    "manageTags": "Manage tags"
+    "manageTags": "Manage tags",
+    "bookTags": {
+      "group": "Tags",
+      "notFound": "A tag no longer exists",
+      "save": "We could not save the tags. Try again."
+    }
   },
   "shell": {
     "wordmark": "Verso",

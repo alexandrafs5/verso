@@ -94,7 +94,12 @@
     "loadingMore": "Cargando más",
     "loadMoreError": "No pudimos cargar más libros.",
     "rating": "Valoración:",
-    "manageTags": "Gestionar etiquetas"
+    "manageTags": "Gestionar etiquetas",
+    "bookTags": {
+      "group": "Etiquetas",
+      "notFound": "Una etiqueta ya no existe",
+      "save": "No pudimos guardar las etiquetas. Inténtalo de nuevo."
+    }
   },
   "shell": {
     "wordmark": "Verso",

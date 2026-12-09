@@ -95,7 +95,7 @@ export function LibraryPage() {
         {view === 'list' ? (
           <LibraryList books={books} sort={params.sort} />
         ) : (
-          <LibraryGrid books={books} onChangeStart={focus.remember} />
+          <LibraryGrid books={books} tags={meta?.tags ?? []} onChangeStart={focus.remember} />
         )}
         <LoadMore
           count={books.length}
