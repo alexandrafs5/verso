@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { send } from '../support/http';
 import { addBook, EDITIONS, libraryProgress, logSession, WORKS } from '../support/library-api';
@@ -12,7 +13,7 @@ const isoDay = (offset = 0) => {
 const menuOf = (title: string) => `More actions for ${title}`;
 
 /** Opens the Log progress modal of a book from the library card menu. */
-async function openModal(page: import('@playwright/test').Page, title: string) {
+async function openModal(page: Page, title: string) {
   await page.getByRole('button', { name: menuOf(title) }).click();
   await page.getByRole('menuitem', { name: 'Log progress' }).click();
   const dialog = page.getByRole('dialog', { name: 'Log progress' });
@@ -296,7 +297,7 @@ test.describe('Log progress modal in Spanish', () => {
   });
 });
 
-async function firstBookId(page: import('@playwright/test').Page): Promise<string | undefined> {
+async function firstBookId(page: Page): Promise<string | undefined> {
   const res = await page.request.get('/api/v1/library?limit=60');
   const body = (await res.json()) as { items: { userBookId: string }[] };
   return body.items[0]?.userBookId;

@@ -1,6 +1,6 @@
 # SPEC 27 — Log progress modal and finish dialog (M5.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 21, SPEC 22, SPEC 25, SPEC 26
 > **Date:** 2026-12-09
 > **Objective:** Let a reader log a reading session from the Library card menu in a modal (S9) that remembers the pages/percent toggle per book, and finish the book from a "Did you finish it?" dialog when progress reaches 100%.
@@ -83,23 +83,23 @@ LibraryProgress = { percentBp, unit, currentPage, pageCount, style: 'PAGES' | 'P
 
 ## Acceptance criteria
 
-- [ ] `PATCH /v1/library/{id}` with `{ progressStyle: 'PERCENT' }` returns 200, writes `UserBook.progressStyle` and leaves `User.progressStyle`, status and readings unchanged.
-- [ ] `PATCH` with the current value writes nothing; with an empty body or a bad value returns 400 `VALIDATION_ERROR`; without a session 401; for another user's or an archived book 404.
-- [ ] A library list item for a `READING` book has `progress.style` equal to the book's saved style, else the user's.
-- [ ] A user with `progressStyle` PAGES sees the modal on pages for a book never logged; after switching to percent and saving, reopening the modal on that book starts on percent, and another book still starts on pages.
-- [ ] Changing the default in Settings does not change a book that has a saved style.
-- [ ] A book whose edition has no page count opens the modal in percentage with no toggle.
-- [ ] Saving page 150 on a 300-page book calls `POST .../sessions` with `page` 150; saving 25 in percent sends `percentBp` 2500.
-- [ ] The helper reads "+32 pages since your last session" after a previous position of 150 and an input of 182, and shows 0 for a lower input.
-- [ ] A date after today cannot be chosen; a past date is sent as `localDate`.
-- [ ] After saving, the toast "Session saved" shows, the modal closes and the Library card progress bar shows the new value without a reload.
-- [ ] Saving the last page or 100% opens "Did you finish it?"; Yes finishes the book (status Read, today), shows the shimmer and the toast, and the card leaves the Reading tab; Not yet closes the dialog and the book stays in Reading.
-- [ ] "Log progress" appears in the card menu and the list row for `READING` books only.
-- [ ] A save that fails keeps the modal open with the error message; the next Save can succeed.
-- [ ] Spanish copy shows with locale `es`; EN and ES message keys match.
-- [ ] Keyboard only: open the menu, open the modal, switch toggle, save, answer the finish dialog. Focus returns to the menu trigger or the next sensible element.
-- [ ] `apps/e2e/tests/log-progress.spec.ts` passes (log in pages and percent, remembered toggle per book, helper, finish and Not yet, no-pages book, past date, Spanish, another user cannot reach the book, error state through a failing route); axe scan clean in light and dark; mobile case passes.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `PATCH /v1/library/{id}` with `{ progressStyle: 'PERCENT' }` returns 200, writes `UserBook.progressStyle` and leaves `User.progressStyle`, status and readings unchanged.
+- [x] `PATCH` with the current value writes nothing; with an empty body or a bad value returns 400 `VALIDATION_ERROR`; without a session 401; for another user's or an archived book 404.
+- [x] A library list item for a `READING` book has `progress.style` equal to the book's saved style, else the user's.
+- [x] A user with `progressStyle` PAGES sees the modal on pages for a book never logged; after switching to percent and saving, reopening the modal on that book starts on percent, and another book still starts on pages.
+- [x] Changing the default in Settings does not change a book that has a saved style.
+- [x] A book whose edition has no page count opens the modal in percentage with no toggle.
+- [x] Saving page 150 on a 300-page book calls `POST .../sessions` with `page` 150; saving 25 in percent sends `percentBp` 2500.
+- [x] The helper reads "+32 pages since your last session" after a previous position of 150 and an input of 182, and shows 0 for a lower input.
+- [x] A date after today cannot be chosen; a past date is sent as `localDate`.
+- [x] After saving, the toast "Session saved" shows, the modal closes and the Library card progress bar shows the new value without a reload.
+- [x] Saving the last page or 100% opens "Did you finish it?"; Yes finishes the book (status Read, today), shows the shimmer and the toast, and the card leaves the Reading tab; Not yet closes the dialog and the book stays in Reading.
+- [x] "Log progress" appears in the card menu and the list row for `READING` books only.
+- [x] A save that fails keeps the modal open with the error message; the next Save can succeed.
+- [x] Spanish copy shows with locale `es`; EN and ES message keys match.
+- [x] Keyboard only: open the menu, open the modal, switch toggle, save, answer the finish dialog. Focus returns to the menu trigger or the next sensible element.
+- [x] `apps/e2e/tests/log-progress.spec.ts` passes (log in pages and percent, remembered toggle per book, helper, finish and Not yet, no-pages book, past date, Spanish, another user cannot reach the book, error state through a failing route); axe scan clean in light and dark; mobile case passes.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ## Decisions
 
