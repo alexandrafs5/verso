@@ -1,6 +1,6 @@
 # SPEC 21 — Status changes and lifecycle endpoints (M4.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 03, SPEC 06, SPEC 12, SPEC 19, SPEC 20
 > **Date:** 2026-12-08
 > **Objective:** Let a signed-in user change the status of a book in their library, through the API and through the status dropdown on the search, work and series pages.
@@ -188,10 +188,10 @@ Docs and checks:
 - [x] **Loading:** a pending change disables only that dropdown. The page skeletons do not change.
 - [x] **Empty:** N/A, the control has no empty state of its own.
 - [x] **Error:** a failed change shows a toast and keeps the old status.
-- [ ] **Light theme:** the dropdown, its menu and "×N" are legible and use tokens.
-- [ ] **Dark theme:** the dropdown, its menu and "×N" are legible and use tokens.
-- [ ] **Mobile:** 44px target and no horizontal scroll in EN and ES, with the longest status label.
-- [ ] **Desktop:** the dropdown keeps the position that SPEC 20 set on each screen.
+- [x] **Light theme:** the dropdown, its menu and "×N" are legible and use tokens.
+- [x] **Dark theme:** the dropdown, its menu and "×N" are legible and use tokens.
+- [x] **Mobile:** 44px target and no horizontal scroll in EN and ES, with the longest status label.
+- [x] **Desktop:** the dropdown keeps the position that SPEC 20 set on each screen.
 
 ## Decisions
 
