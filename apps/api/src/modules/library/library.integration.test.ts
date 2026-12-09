@@ -543,5 +543,107 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
       const res = await patch(cookie, book.userBookId, { status: 'READ' }).expect(200);
       expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
     });
+
+    const ACTIONS = [
+      ['finish', 'READING', 'READ'],
+      ['abandon', 'READING', 'ABANDONED'],
+      ['resume', 'ABANDONED', 'READING'],
+      ['start-over', 'ABANDONED', 'READING'],
+      ['reread', 'READ', 'READING'],
+    ] as const;
+    const act = (cookie: string, id: string, action: string) =>
+      request(server)
+        .post(`/api/v1/library/${id}/${action}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie);
+
+    it.each(ACTIONS)('runs %s on a %s book', async (action, from, to) => {
+      const { cookie, book } = await saved(from);
+      const before = snapshot((await stored(book.userBookId)).readings);
+
+      const res = await act(cookie, book.userBookId, action);
+
+      expect(res.status).toBe(200);
+      expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(libraryStatusSchema.parse(res.body)).toMatchObject({ status: to });
+      const method = action === 'start-over' ? 'startOver' : action;
+      const changes = ReadingLifecycle[method](
+        { status: from, readings: before.map((r) => ({ ...r, hasSessions: false })) },
+        localToday('UTC'),
+      );
+      const after = await stored(book.userBookId);
+      expect(after.status).toBe(to);
+      expect(snapshot(after.readings)).toEqual(apply(before, changes));
+    });
+
+    it.each(ACTIONS)('rejects %s from every status but %s', async (action, from) => {
+      for (const status of STATUSES.filter((candidate) => candidate !== from)) {
+        const { cookie, book } = await saved(status);
+        const before = await stored(book.userBookId);
+
+        expectProblem(await act(cookie, book.userBookId, action), 409, 'INVALID_TRANSITION');
+
+        expect(await stored(book.userBookId)).toEqual(before);
+      }
+    });
+
+    it('resumes the abandoned reading, and starts over with a new one', async () => {
+      const resumed = await saved('ABANDONED');
+      await act(resumed.cookie, resumed.book.userBookId, 'resume').expect(200);
+      expect((await stored(resumed.book.userBookId)).readings).toMatchObject([
+        { number: 1, state: 'IN_PROGRESS' },
+      ]);
+
+      const restarted = await saved('ABANDONED');
+      await act(restarted.cookie, restarted.book.userBookId, 'start-over').expect(200);
+      expect((await stored(restarted.book.userBookId)).readings).toMatchObject([
+        { number: 1, state: 'ABANDONED' },
+        { number: 2, state: 'IN_PROGRESS' },
+      ]);
+    });
+
+    it('counts one more read after a reread and a finish', async () => {
+      const { cookie, book } = await saved('READ');
+
+      await act(cookie, book.userBookId, 'reread').expect(200);
+      const res = await act(cookie, book.userBookId, 'finish').expect(200);
+
+      expect(res.body).toMatchObject({ status: 'READ', readCount: book.readCount + 1 });
+    });
+
+    it.each(ACTIONS)('guards %s on a %s book against other callers', async (action, from) => {
+      const { cookie, book } = await saved(from);
+      const other = await createSession();
+      const before = await stored(book.userBookId);
+
+      expectProblem(await act('', book.userBookId, action), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await request(server)
+          .post(`/api/v1/library/${book.userBookId}/${action}`)
+          .set('Cookie', cookie),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expectProblem(await act(other.cookie, book.userBookId, action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, uuidv7(), action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, 'nope', action), 400, 'VALIDATION_ERROR');
+      expect(await stored(book.userBookId)).toEqual(before);
+
+      await prisma.userBook.update({
+        where: { id: book.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      expectProblem(await act(cookie, book.userBookId, action), 404, 'NOT_FOUND');
+    });
+
+    it('gives one 200 and one 409 for two concurrent finishes', async () => {
+      const { cookie, book } = await saved('READING');
+      const finish = () => act(cookie, book.userBookId, 'finish');
+
+      const results = await Promise.all([finish(), finish()]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect((await stored(book.userBookId)).readings).toMatchObject([{ state: 'FINISHED' }]);
+    });
   });
 });
