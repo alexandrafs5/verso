@@ -1,6 +1,6 @@
 # SPEC 26 — Reading sessions API and edition-change conversion (M5.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 19, SPEC 21, SPEC 25
 > **Date:** 2026-12-08
 > **Objective:** Add the `ReadingSession` table and the sessions endpoints (list, log, edit, delete) with streak and `suggestFinish`, and make an edition change convert the progress of the book's readings.
@@ -20,7 +20,7 @@ Until now nothing records progress: `Reading.percentBp` stays 0 and `hasSessions
 - `ReadingService.transition` reads the real `hasSessions`.
 - Edition change (`PATCH /v1/library/{id}` with `editionRef`) converts the progress of the in-progress and abandoned readings that have progress, with `Progress.convertTo`.
 - Integration tests (including unauthorized and forbidden) and Playwright e2e through `page.request`.
-- Tick M5.2 in `ROADMAP.md`; update ARCHITECTURE §5.3, §6.1 and §8 for the points marked in Decisions.
+- Tick M5.2 in `ROADMAP.md`; update ARCHITECTURE §5 (`Progress.fromPercent` takes an optional page count), §5.3, §6.1 and §8 for the points marked in Decisions.
 
 **Out of scope (for future specs):**
 
@@ -102,40 +102,40 @@ When `PATCH /v1/library/{id}` changes the edition, inside the same transaction e
 
 ## Implementation plan
 
-1. Migration and schema: `ReadingSession`, CHECKs, relations on `Reading` and `User`. Add `packages/shared/src/sessions.ts`, the three problem codes and shared schema tests. Run `pnpm db:migrate`.
+1. Migration and schema: `ReadingSession`, CHECKs, relations on `Reading` and `User`. Add `packages/shared/src/sessions.ts`, the three problem codes and shared schema tests. Run `pnpm db:migrate` (Postgres must be running: `docker compose up -d`).
 2. Domain: `apps/api/src/modules/reading/domain/session-ledger.ts` (`SessionLedger.apply`, `suggestFinish`) and `session-cursor.ts`, with unit tests (ordering, ties, backdated insert, delete, edit date, edition-change scale, backward progress, no pages).
 3. `ReadingRepository` and `ReadingService`: session create, update, delete, list, owner lookup, ledger recompute and reading progress write. `transition` reads the real `hasSessions`. Integration tests on the service (real Postgres).
 4. Sessions in the library module: `LibrarySessionsService` and `SessionsController` (`v1/library/:id/sessions`, `v1/sessions/:id`) using `LibraryRepository.lockActive`, the shared schemas and `StreakCalculator`. Integration tests per endpoint: happy path, validation, 401, another user's book and session (404), archived book (404), `NO_OPEN_READING`, `PAGE_COUNT_UNKNOWN`, `PROGRESS_OUT_OF_RANGE`, future date, `suggestFinish`, streak, cursor, edit and delete.
 5. Edition change conversion in `LibraryService.write`: the saved edition after the change carries `pageCount`; call a new `ReadingService.convertForEdition`. Integration tests (150/300 to 200/400, to no page count, reading without progress, abandoned reading, finished reading untouched, sessions untouched).
-6. `e2e`: add `apps/e2e/tests/sessions.spec.ts` and helpers in `apps/e2e/support/library-api.ts`. The fake catalog already has editions with different page counts (Frankenstein 280 and 166, Pride and Prejudice 480 and one without pages), so `support/fake-open-library.mjs` does not change. Update ARCHITECTURE (§5.3, §6.1, §8) and tick M5.2 in `ROADMAP.md`. Postgres must be running (`docker compose up -d`) for the migration and the tests.
+6. `e2e`: add `apps/e2e/tests/sessions.spec.ts` and helpers in `apps/e2e/support/library-api.ts`. The fake catalog already has editions with different page counts (Frankenstein 280 and 166, Pride and Prejudice 480 and one without pages), so `support/fake-open-library.mjs` does not change. Update ARCHITECTURE (§5 `Progress` row, §5.3, §6.1, §8) and tick M5.2 in `ROADMAP.md`. Postgres must be running (`docker compose up -d`) for the migration and the tests.
 
 ## Acceptance criteria
 
-- [ ] `POST` on a `READING` book with `page` 150 on a 300-page edition returns 201, `reading.percentBp` 5000, `reading.currentPage` 150, `session.fromPage` 0, `session.pagesRead` 150.
-- [ ] A second `POST` with `page` 182 returns `fromPage` 150 and `pagesRead` 32.
-- [ ] `POST` with `percentBp` 2500 on a book without page count stores no page and `pagesRead` null.
-- [ ] `POST` with both or neither of `page` and `percentBp` returns 400 `VALIDATION_ERROR`.
-- [ ] `POST` with `page` on an edition without page count returns 422 `PAGE_COUNT_UNKNOWN`; `page` above the count returns 422 `PROGRESS_OUT_OF_RANGE`.
-- [ ] `POST` on a `WANT_TO_READ`, `READ` or `ABANDONED` book returns 409 `NO_OPEN_READING` and writes nothing.
-- [ ] `POST` with a `localDate` after today in the user's time zone returns 400 `READING_DATE_IN_FUTURE`.
-- [ ] A backdated session inserts into the ledger without moving the reading's progress when a later session exists.
-- [ ] A session on the same date as another one, created later, becomes the reading's position (tie by `createdAt`).
-- [ ] Reaching the last page or 10000 returns `suggestFinish` true and leaves the book in `READING`; any lower position returns false.
-- [ ] `streak.current` is 2 after sessions on two consecutive local days, in the user's time zone, and the sessions of an archived book still count.
-- [ ] `PATCH` recomputes the range of the next session; `DELETE` of the last session sets the reading back to the previous session's position, and to 0 when none is left.
-- [ ] Editing a session of a `FINISHED` or `ABANDONED` reading does not change that reading's progress, and the answer has `suggestFinish` false and the reading's untouched values.
-- [ ] `PATCH` with an empty body, or with both `page` and `percentBp`, returns 400 `VALIDATION_ERROR`; a `localDate` after today returns 400 `READING_DATE_IN_FUTURE`; a page on a session logged without a page count returns 422 `PAGE_COUNT_UNKNOWN`; a page past the session's page count returns 422 `PROGRESS_OUT_OF_RANGE`.
-- [ ] `DELETE` returns 204 and then the session is gone from the list.
-- [ ] After 120 writes in a minute the next write on these routes returns 429 `RATE_LIMITED`; the list `GET` is never limited.
-- [ ] `GET` lists sessions newest first across readings, with `readingNumber`, and paginates with `nextCursor`; a bad cursor returns 400 `INVALID_CURSOR`.
-- [ ] Every endpoint returns 401 without a session and 404 for another user's book or session, with nothing written.
-- [ ] A book with sessions is no longer discarded by the manual change to Want to read (it becomes `ABANDONED`), because `hasSessions` is real.
-- [ ] A reading without progress keeps `currentPage` null after an edition change.
-- [ ] Changing the edition from 150/300 to a 400-page edition gives `currentPage` 200 and `percentBp` 5000; to an edition without page count gives `currentPage` null and `percentBp` 5000.
-- [ ] An edition change leaves past sessions and `FINISHED` readings as they were; an `ABANDONED` reading converts; the next session after a change starts from the converted page (150/300 then 240 on a 400-page edition gives `fromPage` 200, `pagesRead` 40).
-- [ ] Deleting the book permanently removes its sessions.
-- [ ] `apps/e2e/tests/sessions.spec.ts` passes: log through `page.request`, the progress bar of the Library card (`role=progressbar`, `aria-valuenow`) shows the logged percent, streak in the response, unauthorized and forbidden cases, edition-change conversion.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `POST` on a `READING` book with `page` 150 on a 300-page edition returns 201, `reading.percentBp` 5000, `reading.currentPage` 150, `session.fromPage` 0, `session.pagesRead` 150.
+- [x] A second `POST` with `page` 182 returns `fromPage` 150 and `pagesRead` 32.
+- [x] `POST` with `percentBp` 2500 on a book without page count stores no page and `pagesRead` null.
+- [x] `POST` with both or neither of `page` and `percentBp` returns 400 `VALIDATION_ERROR`.
+- [x] `POST` with `page` on an edition without page count returns 422 `PAGE_COUNT_UNKNOWN`; `page` above the count returns 422 `PROGRESS_OUT_OF_RANGE`.
+- [x] `POST` on a `WANT_TO_READ`, `READ` or `ABANDONED` book returns 409 `NO_OPEN_READING` and writes nothing.
+- [x] `POST` with a `localDate` after today in the user's time zone returns 400 `READING_DATE_IN_FUTURE`.
+- [x] A backdated session inserts into the ledger without moving the reading's progress when a later session exists.
+- [x] A session on the same date as another one, created later, becomes the reading's position (tie by `createdAt`).
+- [x] Reaching the last page or 10000 returns `suggestFinish` true and leaves the book in `READING`; any lower position returns false.
+- [x] `streak.current` is 2 after sessions on two consecutive local days, in the user's time zone, and the sessions of an archived book still count.
+- [x] `PATCH` recomputes the range of the next session; `DELETE` of the last session sets the reading back to the previous session's position, and to 0 when none is left.
+- [x] Editing a session of a `FINISHED` or `ABANDONED` reading does not change that reading's progress, and the answer has `suggestFinish` false and the reading's untouched values.
+- [x] `PATCH` with an empty body, or with both `page` and `percentBp`, returns 400 `VALIDATION_ERROR`; a `localDate` after today returns 400 `READING_DATE_IN_FUTURE`; a page on a session logged without a page count returns 422 `PAGE_COUNT_UNKNOWN`; a page past the session's page count returns 422 `PROGRESS_OUT_OF_RANGE`.
+- [x] `DELETE` returns 204 and then the session is gone from the list.
+- [x] After 120 writes in a minute the next write on these routes returns 429 `RATE_LIMITED`; the list `GET` is never limited.
+- [x] `GET` lists sessions newest first across readings, with `readingNumber`, and paginates with `nextCursor`; a bad cursor returns 400 `INVALID_CURSOR`.
+- [x] Every endpoint returns 401 without a session and 404 for another user's book or session, with nothing written.
+- [x] A book with sessions is no longer discarded by the manual change to Want to read (it becomes `ABANDONED`), because `hasSessions` is real.
+- [x] A reading without progress keeps `currentPage` null after an edition change.
+- [x] Changing the edition from 150/300 to a 400-page edition gives `currentPage` 200 and `percentBp` 5000; to an edition without page count gives `currentPage` null and `percentBp` 5000.
+- [x] An edition change leaves past sessions and `FINISHED` readings as they were; an `ABANDONED` reading converts; the next session after a change starts from the converted page (150/300 then 240 on a 400-page edition gives `fromPage` 200, `pagesRead` 40).
+- [x] Deleting the book permanently removes its sessions.
+- [x] `apps/e2e/tests/sessions.spec.ts` passes: log through `page.request`, the progress bar of the Library card (`role=progressbar`, `aria-valuenow`) shows the logged percent, streak in the response, unauthorized and forbidden cases, edition-change conversion.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states
 
