@@ -15,7 +15,17 @@ import { nextTagColor } from './tag-color';
 import { type TagNameError, tagNameError } from './tag-errors';
 import { refreshTagData, useCreateTag } from './use-tags';
 
-const formSchema = z.object({ name: tagNameSchema });
+// The issue carries the message key, also when the form validates again while the user types.
+const formSchema = z.object({
+  name: z.string().transform((value, ctx) => {
+    const error = tagNameError(value);
+    if (error) {
+      ctx.addIssue({ code: 'custom', message: error });
+      return z.NEVER;
+    }
+    return tagNameSchema.parse(value);
+  }),
+});
 
 const NAME_ID = 'new-tag-name';
 const ERROR_ID = `${NAME_ID}-error`;
@@ -35,13 +45,13 @@ export function CreateTagForm({ tags, inputRef }: CreateTagFormProps) {
   const create = useCreateTag();
   const full = tags.length >= TAGS_PER_USER_MAX;
 
-  const { register, handleSubmit, reset, setError, setFocus, getValues, formState } = useForm({
+  const { register, handleSubmit, reset, setError, setFocus, formState } = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { name: '' },
   });
   const field = register('name');
 
-  const onSubmit = handleSubmit(
+  const submit = handleSubmit(
     async ({ name }) => {
       try {
         await create.mutateAsync({ name, color: nextTagColor(tags) });
@@ -49,35 +59,46 @@ export function CreateTagForm({ tags, inputRef }: CreateTagFormProps) {
         toast.success(t('created'));
       } catch (error) {
         const code = error instanceof ApiError ? error.code : null;
-        if (code === 'TAG_NAME_TAKEN') setError('name', { message: 'nameTaken' });
-        // Tags made somewhere else: the list then shows the limit.
-        else if (code === 'TAG_LIMIT_REACHED') await refreshTagData(queryClient);
-        else if (code === 'RATE_LIMITED') toast.error(tCommon('rateLimited'));
-        else toast.error(t('errors.save'));
+        if (code === 'TAG_NAME_TAKEN') {
+          setError('name', { message: 'nameTaken' });
+        } else if (code === 'TAG_LIMIT_REACHED') {
+          // Tags made somewhere else: reload, so the list shows the limit too.
+          toast.error(t('limit', { max: TAGS_PER_USER_MAX }));
+          await refreshTagData(queryClient);
+        } else if (code === 'RATE_LIMITED') {
+          toast.error(tCommon('rateLimited'));
+        } else {
+          toast.error(t('errors.save'));
+        }
       }
       setFocus('name');
     },
-    () => {
-      setError('name', { message: tagNameError(getValues('name')) ?? 'nameRequired' });
-      setFocus('name');
-    },
+    () => setFocus('name'),
   );
 
   const error = formState.errors.name?.message as TagNameError | undefined;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="border-t border-border pt-5">
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!full) void submit();
+      }}
+      className="border-t border-border pt-5"
+    >
       <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor={NAME_ID} className="sr-only">
           {t('newLabel')}
         </label>
         <Input
           id={NAME_ID}
-          className="flex-1"
+          className="read-only:opacity-50 sm:flex-1"
           placeholder={t('newLabel')}
           autoComplete="off"
-          disabled={full}
-          readOnly={formState.isSubmitting}
+          // Not `disabled`: the create that fills the last place keeps the focus here.
+          readOnly={full || formState.isSubmitting}
+          aria-disabled={full || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={full ? LIMIT_ID : error ? ERROR_ID : undefined}
           {...field}
@@ -87,7 +108,12 @@ export function CreateTagForm({ tags, inputRef }: CreateTagFormProps) {
             else if (inputRef) inputRef.current = element;
           }}
         />
-        <Button type="submit" disabled={full || formState.isSubmitting}>
+        <Button
+          type="submit"
+          disabled={formState.isSubmitting}
+          aria-disabled={full || undefined}
+          className="aria-disabled:opacity-50"
+        >
           {t('create')}
         </Button>
       </div>

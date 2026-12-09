@@ -42,7 +42,7 @@ export function LibrarySkeleton() {
   return (
     <div aria-hidden="true">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Skeleton className="h-9 w-48 md:h-12" />
+        <Skeleton className="h-10.5 w-48 md:h-12" />
         <div className="flex flex-wrap gap-2">
           <Skeleton className="h-11 w-40 md:h-10" />
           <Skeleton className="h-11 w-56 md:h-10" />
@@ -56,6 +56,10 @@ export function LibrarySkeleton() {
             <Skeleton className="h-5 w-20" />
           </div>
         ))}
+      </div>
+      {/* The row of tag chips and "Manage tags", which every user has. */}
+      <div className="mt-4 flex h-11 items-center justify-end md:h-8">
+        <Skeleton className="h-4 w-24" />
       </div>
       <div className="mt-6">
         <BooksSkeleton />

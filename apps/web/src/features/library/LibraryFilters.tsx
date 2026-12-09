@@ -70,7 +70,7 @@ export function TagFilter({ tags, selected, onChange }: TagFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {tags.length > 0 ? (
-        <div role="group" aria-label={t('tagsLabel')} className="contents">
+        <div role="group" aria-label={t('tagsLabel')} className="flex min-w-0 flex-wrap gap-2">
           {tags.map((tag) => (
             <TagChip
               key={tag.id}

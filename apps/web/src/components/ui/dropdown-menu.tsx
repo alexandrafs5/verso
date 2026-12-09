@@ -13,7 +13,7 @@ export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 const itemBase = cn(
   'relative flex min-h-11 cursor-default items-center gap-2 rounded-(--radius-chip) px-3 text-sm outline-none select-none md:min-h-9',
   'data-[highlighted]:bg-surface data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-  'data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-ring',
+  'data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-ring data-[highlighted]:outline-solid',
   '[&_svg]:shrink-0',
 );
 

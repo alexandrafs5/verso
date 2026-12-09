@@ -216,3 +216,53 @@ describe('library card menu: tags', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: /^All/ })).toHaveFocus());
   });
 });
+
+describe('library card menu: two books saving', () => {
+  it('does not reload while the save of another card is still on its way', async () => {
+    const second: LibraryItem = { ...book, userBookId: id(2), workRef: id(102), title: 'Book 2' };
+    const waiting: Record<string, () => void> = {};
+    const stored: Record<string, LibraryTag[]> = { [book.userBookId]: [], [second.userBookId]: [] };
+    const put = (userBookId: string) => (init: RequestInit | undefined) =>
+      new Promise<Response>((resolve) => {
+        const { tagIds } = bodyOf(init) as { tagIds: string[] };
+        waiting[userBookId] = () => {
+          stored[userBookId] = TAGS.filter((tag) => tagIds.includes(tag.id));
+          resolve(json({ userBookId, tags: stored[userBookId] }));
+        };
+      });
+    const fetchMock = mockApi({
+      'GET /api/v1/library': () =>
+        json({
+          items: [book, second].map((item) => ({ ...item, tags: stored[item.userBookId] })),
+          nextCursor: null,
+          counts: { ALL: 2, READING: 0, READ: 0, WANT_TO_READ: 2, ABANDONED: 0 },
+          total: 2,
+          tags: TAGS,
+        }),
+      'GET /api/v1/me': () => json(baseMe),
+      [`PUT /api/v1/library/${book.userBookId}/tags`]: put(book.userBookId),
+      [`PUT /api/v1/library/${second.userBookId}/tags`]: put(second.userBookId),
+    });
+    renderWithProviders(<LibraryPage />);
+    const loads = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).split('?')[0] === '/api/v1/library')
+        .length;
+    const toggleOn = async (title: string) => {
+      await userEvent.click(
+        await screen.findByRole('button', { name: t.more.replace('{title}', title) }),
+      );
+      await userEvent.click(item('Poetry'));
+      await userEvent.keyboard('{Escape}');
+    };
+
+    await toggleOn('Book 1');
+    await toggleOn('Book 2');
+    await waitFor(() => expect(Object.keys(waiting)).toHaveLength(2));
+    waiting[book.userBookId]?.();
+    await waitFor(() => expect(stored[book.userBookId]).toEqual([POETRY]));
+    expect(loads()).toBe(1);
+    waiting[second.userBookId]?.();
+
+    await waitFor(() => expect(loads()).toBe(2));
+  });
+});

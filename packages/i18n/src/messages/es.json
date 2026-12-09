@@ -496,8 +496,7 @@
   },
   "settings": {
     "title": "Ajustes",
-    "navLabel": "Secciones de ajustes",
-    "loading": "Cargando tus etiquetas"
+    "navLabel": "Secciones de ajustes"
   },
   "tagsPage": {
     "title": "Etiquetas",
@@ -537,6 +536,7 @@
     "deleteConfirm": "¿Eliminar «{name}»? {count, plural, =0 {Ningún libro la usa.} one {Está en # libro.} other {Está en # libros.}}",
     "deleteTag": "Eliminar etiqueta",
     "cancel": "Cancelar",
-    "deleted": "Etiqueta eliminada"
+    "deleted": "Etiqueta eliminada",
+    "loading": "Cargando tus etiquetas"
   }
 }

@@ -15,11 +15,11 @@ import { useDeleteTag, useUpdateTag } from './use-tags';
 
 type TagRowProps = {
   tag: Tag;
-  /** Called before the request, so the list can keep the focus when the row leaves. */
-  onDeleteStart: (id: string) => void;
+  /** Called when the row is about to leave, so the list can keep the focus. */
+  onLeaveStart: (id: string) => void;
 };
 
-export function TagRow({ tag, onDeleteStart }: TagRowProps) {
+export function TagRow({ tag, onLeaveStart }: TagRowProps) {
   const t = useTranslations('tagsPage');
   const tPlurals = useTranslations('plurals');
   const update = useUpdateTag(tag.id);
@@ -49,13 +49,20 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
 
   // Enter and the blur that may follow it must send one request.
   const saving = useRef(false);
+  /** The name the server last refused or failed to save: a blur does not send it again. */
+  const failedName = useRef<string | null>(null);
 
   const reset = () => {
     setDraft(null);
     setError(null);
   };
 
-  const rename = async () => {
+  // The tag was deleted somewhere else: the reload takes the row away.
+  const leaveIfGone = (failure: unknown) => {
+    if (failure instanceof ApiError && failure.code === 'NOT_FOUND') onLeaveStart(tag.id);
+  };
+
+  const rename = async (trigger: 'enter' | 'blur') => {
     if (draft === null || saving.current) return;
     const broken = tagNameError(draft);
     if (broken) {
@@ -67,13 +74,17 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
       reset();
       return;
     }
+    if (trigger === 'blur' && name === failedName.current) return;
     saving.current = true;
     setError(null);
     try {
       await update.mutateAsync({ name });
+      failedName.current = null;
       setDraft(null);
     } catch (failure) {
       // The hook shows every other failure. The field keeps the typed text.
+      failedName.current = name;
+      leaveIfGone(failure);
       if (failure instanceof ApiError && failure.code === 'TAG_NAME_TAKEN') setError('nameTaken');
     } finally {
       saving.current = false;
@@ -83,7 +94,7 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Not while an input method is composing.
     if (event.nativeEvent.isComposing) return;
-    if (event.key === 'Enter') void rename();
+    if (event.key === 'Enter') void rename('enter');
     if (event.key === 'Escape') reset();
   };
 
@@ -93,13 +104,14 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
   };
 
   const recolor = (color: TagColor) => {
+    if (update.isPending) return;
     closePalette();
-    if (color !== tag.color) update.mutate({ color });
+    if (color !== tag.color) update.mutate({ color }, { onError: leaveIfGone });
   };
 
   const confirmDelete = () => {
     if (remove.isPending) return;
-    onDeleteStart(tag.id);
+    onLeaveStart(tag.id);
     remove.mutate();
   };
 
@@ -115,7 +127,7 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
         onKeyDown={(event) => {
           if (event.key === 'Escape') cancelDelete();
         }}
-        className="flex min-h-15 flex-wrap items-center gap-3 border-t border-border py-2"
+        className="flex min-h-15.25 flex-wrap items-center gap-3 border-t border-border py-2"
       >
         <p id={errorId} className="m-0 min-w-0 flex-1 basis-48 text-sm break-words">
           {t('deleteConfirm', { name: tag.name, count: tag.bookCount })}
@@ -160,6 +172,9 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
           onClick={() => {
             if (!update.isPending) setPicking((open) => !open);
           }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setPicking(false);
+          }}
           className={cn(
             'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) border border-border bg-surface aria-disabled:opacity-50 md:size-9',
             focusRing,
@@ -180,7 +195,7 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
             setError(null);
           }}
           onKeyDown={onKeyDown}
-          onBlur={() => void rename()}
+          onBlur={() => void rename('blur')}
           className="flex-1 border-transparent bg-transparent text-ellipsis read-only:opacity-50"
         />
         <span className="text-sm whitespace-nowrap text-muted tabular-nums">
@@ -191,10 +206,13 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
           variant="ghost"
           size="sm"
           aria-label={t('deleteNamed', { name: tag.name })}
-          // A press that first blurs a changed name finds the button disabled and does nothing.
-          disabled={update.isPending}
-          onClick={() => setConfirming(true)}
-          className="px-2 text-muted hover:text-danger"
+          // Not `disabled`: Tab from a changed name lands here while the save starts, and a
+          // disabled button would drop that focus. A press during the save does nothing.
+          aria-disabled={update.isPending || undefined}
+          onClick={() => {
+            if (!update.isPending) setConfirming(true);
+          }}
+          className="px-2 text-muted hover:text-danger aria-disabled:opacity-50"
         >
           {t('delete')}
         </Button>
@@ -210,6 +228,7 @@ export function TagRow({ tag, onDeleteStart }: TagRowProps) {
             id={paletteId}
             label={t('colorGroup', { name: tag.name })}
             value={tag.color}
+            busy={update.isPending}
             onSelect={recolor}
             onCancel={closePalette}
           />

@@ -496,8 +496,7 @@
   },
   "settings": {
     "title": "Settings",
-    "navLabel": "Settings sections",
-    "loading": "Loading your tags"
+    "navLabel": "Settings sections"
   },
   "tagsPage": {
     "title": "Tags",
@@ -537,6 +536,7 @@
     "deleteConfirm": "Delete \"{name}\"? {count, plural, =0 {No books use it.} one {It is on # book.} other {It is on # books.}}",
     "deleteTag": "Delete tag",
     "cancel": "Cancel",
-    "deleted": "Tag deleted"
+    "deleted": "Tag deleted",
+    "loading": "Loading your tags"
   }
 }

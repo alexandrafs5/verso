@@ -106,7 +106,8 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
             <DropdownMenuSeparator />
           </>
         ) : null}
-        <DropdownMenuItem asChild>
+        {/* Aligned with the text of the items that have a check or a dot. */}
+        <DropdownMenuItem asChild className="pl-8">
           <Link href={TAGS_HREF}>{t('libraryPage.manageTags')}</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

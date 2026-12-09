@@ -127,7 +127,7 @@ Errors:
 ### Write rules
 
 - A create runs in one transaction. It takes a per-user advisory lock, counts the tags and inserts. Two parallel creates cannot pass the limit.
-- The unique index decides duplicates. The repository maps its violation to `TAG_NAME_TAKEN`.
+- The unique index decides duplicates. The service maps its violation to `TAG_NAME_TAKEN`.
 - `PUT .../tags` runs in one transaction. It locks the `UserBook` row as in SPEC 21, then reads the tags with a share lock, then writes the links. A parallel tag delete cannot leave a half write.
 
 ### Modules
@@ -150,7 +150,8 @@ apps/web/src/app/(app)/settings/
 ├─ page.tsx          redirects to /settings/tags
 └─ tags/page.tsx
 apps/web/src/features/tags/        list, row, color swatches, create row, hooks, default color
-apps/web/src/features/library/     CardMenu, LibraryFilters, LibraryPage, a tag assignment hook
+apps/web/src/features/settings/    SettingsShell
+apps/web/src/features/library/     CardMenu, LibraryFilters, LibraryPage, LibrarySkeleton, a tag assignment hook
 ```
 
 - `queryKeys.tags` is `['tags']`.
@@ -183,7 +184,7 @@ Rename:
 Recolor:
 
 - The color button opens the eight swatches under the row. The button has `aria-expanded`.
-- The swatches are a radio group. Each one has a color name in EN and ES. The current one is marked by more than its color.
+- The swatches are a radio group. The arrow keys move the focus, and Enter, Space or a click pick. Each one has a color name in EN and ES. The current one is marked by more than its color.
 - A click saves at once and closes the swatches. Escape closes them.
 
 Create:
@@ -191,11 +192,12 @@ Create:
 - A row under the list: a name field and a "Create tag" button. Enter submits.
 - The new tag takes the color that the fewest tags use. A tie takes the first in `TAG_COLORS` order.
 - Success shows the toast "Tag created", empties the field and keeps the focus in it.
-- With 50 tags, the field and button are disabled, with the text "You have the maximum of 50 tags".
+- With 50 tags, the field and button accept nothing and are marked disabled, with the text "You have the maximum of 50 tags". The field keeps the focus after the 50th create.
+- A create that fails with `TAG_LIMIT_REACHED` shows that text and reloads the list.
 
 Delete:
 
-- "Delete" turns the row into a confirm line: the message, "Delete tag" and "Cancel".
+- "Delete" turns the row into a confirm line: the message, "Delete tag" and "Cancel". The focus starts on "Cancel".
 - The message names the count: "Delete "{name}"? It is on {count} books." With 0 books: "Delete "{name}"? No books use it."
 - The count includes archived books.
 - Escape or "Cancel" closes the line and returns the focus to "Delete".
@@ -203,7 +205,9 @@ Delete:
 
 Pending and failure:
 
-- While a row saves or deletes, its controls are disabled and `aria-busy` is set. Other rows keep working.
+- While a row saves or deletes, its controls do nothing and `aria-busy` is set. Other rows keep working. A control that may hold the focus uses `aria-disabled` or `readOnly`, so the focus is not lost.
+- A name whose save failed is not sent again on blur. Enter sends it again.
+- A failed delete keeps the confirm line.
 - There is no optimistic update on this screen.
 - `TAG_NAME_TAKEN` and name rules show under the field. Texts: "A tag with this name already exists", "Name the tag", "Use at most 30 characters".
 - `NOT_FOUND` reloads the list and shows "This tag no longer exists".
@@ -223,7 +227,7 @@ States:
 - It sits in the tag row under the tabs, at its end, and goes to `/settings/tags`.
 - It shows for every user, also without tags and with an empty library.
 - The chips still show only for a user with tags.
-- The loading skeleton does not change.
+- The loading skeleton reserves the height of the row, so the books do not move when they load.
 
 ### S7: tags in the quick menu
 
@@ -332,7 +336,7 @@ Docs and checks:
 ### UI states: S7 tag row and card menu
 
 - [ ] **Normal:** chips with "Manage tags", and a menu with statuses, tags and the link.
-- [ ] **Loading:** N/A, the tags arrive with the library, whose skeleton does not change.
+- [ ] **Loading:** the library skeleton reserves the tag row, so the books do not move.
 - [ ] **Empty:** without tags, the row has only the link and the menu has no "Tags" group.
 - [ ] **Error:** a failed toggle shows a toast and the stored tags.
 - [ ] **Light theme:** dots, checks and the link are legible and use tokens.
@@ -363,6 +367,7 @@ Docs and checks:
 - **No:** ignoring bad ids.
 - **Yes:** `GET /v1/tags` returns `{ items }` without a cursor. This is an exception to the §8 list convention, because the list has a hard cap.
 - **Yes:** a "Back" button on Settings, for the same behavior as the other screens.
+- **Yes:** a skeleton row for the tag row, changed after review. Every user now has the row.
 
 ## Risks
 

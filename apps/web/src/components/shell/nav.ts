@@ -7,8 +7,9 @@ export type NavItem = {
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
 
+// `outline-none` also unsets the outline style, so the focus state has to set it again.
 export const focusRing =
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 
 /** Active when the path equals the href or sits below it. */
 export function isActive(pathname: string, href: string): boolean {

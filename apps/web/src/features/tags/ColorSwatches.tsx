@@ -12,6 +12,8 @@ type ColorSwatchesProps = {
   id: string;
   label: string;
   value: TagColor;
+  /** A save is running: the swatches stay focusable but a pick does nothing. */
+  busy: boolean;
   onSelect: (color: TagColor) => void;
   onCancel: () => void;
 };
@@ -22,7 +24,7 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
  * The palette as a radio group. A pick saves at once, so the arrows only move the focus and
  * Enter, Space or a click choose.
  */
-export function ColorSwatches({ id, label, value, onSelect, onCancel }: ColorSwatchesProps) {
+export function ColorSwatches({ id, label, value, busy, onSelect, onCancel }: ColorSwatchesProps) {
   const t = useTranslations('tagsPage.colors');
   const [focused, setFocused] = useState(TAG_COLORS.indexOf(value));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -57,12 +59,13 @@ export function ColorSwatches({ id, label, value, onSelect, onCancel }: ColorSwa
           role="radio"
           aria-checked={color === value}
           aria-label={t(color)}
+          aria-disabled={busy || undefined}
           tabIndex={index === focused ? 0 : -1}
           onFocus={() => setFocused(index)}
           onKeyDown={onKeyDown}
           onClick={() => onSelect(color)}
           className={cn(
-            'relative inline-flex size-11 items-center justify-center rounded-(--radius-round) border-2',
+            'relative inline-flex size-11 items-center justify-center rounded-(--radius-round) border-2 aria-disabled:opacity-50',
             color === value ? 'border-foreground' : 'border-transparent hover:border-border',
             focusRing,
           )}

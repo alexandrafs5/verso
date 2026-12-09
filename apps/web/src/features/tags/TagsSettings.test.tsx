@@ -1,10 +1,15 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { Tag } from '@verso/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyOf, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
 import { TagsSettings } from './TagsSettings';
+
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast: toasts }));
 
 const t = messages.en.tagsPage;
 const id = (n: number) => `0190f0f0-1234-7abc-8def-${String(n).padStart(12, '0')}`;
@@ -34,9 +39,65 @@ function open(initial: Tag[] = [], routes: (store: { tags: Tag[] }) => Routes = 
 
 const nameField = () => screen.getByRole('textbox', { name: t.newLabel });
 
+beforeEach(() => {
+  toasts.success.mockReset();
+  toasts.error.mockReset();
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('TagsSettings: list and create', () => {
+  it('announces the load and shows no list yet', () => {
+    mockApi({ 'GET /api/v1/tags': () => new Promise<Response>(() => {}) });
+    renderWithProviders(<TagsSettings />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(t.loading);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps showing a translated rule while the name is typed again', async () => {
+    open();
+    await screen.findByRole('heading', { name: t.emptyHeading });
+
+    await userEvent.type(nameField(), '{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.nameRequired);
+    await userEvent.type(nameField(), 'a'.repeat(31));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at most 30 characters');
+  });
+
+  it('keeps the focus in the field after the 50th tag', async () => {
+    open(
+      Array.from({ length: 49 }, (_, index) => tag(index + 1)),
+      (store) => ({
+        'POST /api/v1/tags': (init) => {
+          const created = tag(50, bodyOf(init) as Pick<Tag, 'name' | 'color'>);
+          store.tags = [...store.tags, created];
+          return json(created, 201);
+        },
+      }),
+    );
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.type(nameField(), 'Last{Enter}');
+
+    expect(await screen.findByText('You have the maximum of 50 tags')).toBeVisible();
+    expect(nameField()).toHaveFocus();
+  });
+
+  it.each([
+    [409, 'TAG_LIMIT_REACHED', 'You have the maximum of 50 tags'],
+    [429, 'RATE_LIMITED', messages.en.common.rateLimited],
+    [500, 'INTERNAL_ERROR', t.errors.save],
+  ])('says why a create failed with %i %s', async (status, code, message) => {
+    open([], () => ({ 'POST /api/v1/tags': () => problem(status, code) }));
+    await screen.findByRole('heading', { name: t.emptyHeading });
+
+    await userEvent.type(nameField(), 'Poetry{Enter}');
+
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(message));
+    expect(nameField()).toHaveValue('Poetry');
+  });
+
   it('shows each tag with its book count', async () => {
     open([tag(1, { bookCount: 1 }), tag(2, { bookCount: 3 })]);
 
@@ -85,6 +146,7 @@ describe('TagsSettings: list and create', () => {
     expect(bodyOf(sent('POST')[0]?.[1])).toEqual({ name: 'Latin America', color: 'TOBACCO' });
     await waitFor(() => expect(nameField()).toHaveValue(''));
     expect(nameField()).toHaveFocus();
+    expect(toasts.success).toHaveBeenCalledWith(t.created);
   });
 
   it.each([
@@ -116,8 +178,9 @@ describe('TagsSettings: list and create', () => {
     open(Array.from({ length: 50 }, (_, index) => tag(index + 1)));
 
     expect(await screen.findByText('You have the maximum of 50 tags')).toBeVisible();
-    expect(nameField()).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.create })).toBeDisabled();
+    expect(nameField()).toHaveAttribute('aria-disabled', 'true');
+    expect(nameField()).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: t.create })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -220,6 +283,59 @@ describe('TagsSettings: rename and recolor', () => {
     await userEvent.type(rowName('Tag 1'), 'x{Enter}');
 
     expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
+    expect(toasts.error).toHaveBeenCalledWith(t.gone);
+    await waitFor(() => expect(nameField()).toHaveFocus());
+  });
+
+  it.each([
+    [429, 'RATE_LIMITED', messages.en.common.rateLimited],
+    [500, 'INTERNAL_ERROR', t.errors.save],
+  ])(
+    'says why a rename failed with %i %s, and a blur does not resend it',
+    async (status, code, message) => {
+      const { sent } = open([tag(1)], () => ({
+        'PATCH /api/v1/tags/*': () => problem(status, code),
+      }));
+      await screen.findByDisplayValue('Tag 1');
+
+      await userEvent.type(rowName('Tag 1'), 'x{Enter}');
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(message));
+      await userEvent.tab();
+
+      expect(sent('PATCH')).toHaveLength(1);
+    },
+  );
+
+  it('keeps the focus on Delete and ignores picks while a name is saving', async () => {
+    const { sent } = open([tag(1)], () => ({
+      'PATCH /api/v1/tags/*': () => new Promise<Response>(() => {}),
+    }));
+    await screen.findByDisplayValue('Tag 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Change color of Tag 1' }));
+
+    await userEvent.type(rowName('Tag 1'), 'x');
+    await userEvent.click(screen.getByRole('radio', { name: t.colors.NAVY }));
+    expect(sent('PATCH')).toHaveLength(1);
+    rowName('Tag 1').focus();
+    await userEvent.tab();
+
+    expect(screen.getByRole('button', { name: 'Delete Tag 1' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Delete Tag 1' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('closes the colors on Escape from the color button', async () => {
+    open([tag(1)], patching);
+    await screen.findByDisplayValue('Tag 1');
+    const button = screen.getByRole('button', { name: 'Change color of Tag 1' });
+
+    await userEvent.click(button);
+    button.focus();
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 });
 
@@ -285,6 +401,7 @@ describe('TagsSettings: delete', () => {
 
     expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
     await waitFor(() => expect(nameField()).toHaveFocus());
+    expect(toasts.success).toHaveBeenCalledWith(t.deleted);
   });
 
   it('keeps the confirm line when the delete fails', async () => {
@@ -296,7 +413,8 @@ describe('TagsSettings: delete', () => {
     await askToDelete('Tag 1');
     await userEvent.click(screen.getByRole('button', { name: t.deleteTag }));
 
-    await waitFor(() => expect(sent('DELETE')).toHaveLength(1));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(t.errors.delete));
+    expect(sent('DELETE')).toHaveLength(1);
     expect(screen.getByRole('button', { name: t.deleteTag })).toBeVisible();
   });
 
@@ -311,5 +429,30 @@ describe('TagsSettings: delete', () => {
 
     expect(sent('PATCH')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: t.deleteTag })).not.toBeInTheDocument();
+  });
+});
+
+describe('TagsSettings in Spanish', () => {
+  const es = messages.es.tagsPage;
+
+  it('shows the name rules and the failures in Spanish', async () => {
+    mockApi({
+      'GET /api/v1/tags': () => json({ items: [] }),
+      'POST /api/v1/tags': () => problem(500, 'INTERNAL_ERROR'),
+    });
+    render(
+      <NextIntlClientProvider locale="es" messages={messages.es}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TagsSettings />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+    const field = await screen.findByRole('textbox', { name: es.newLabel });
+
+    await userEvent.type(field, '{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(es.errors.nameRequired);
+    await userEvent.type(field, 'Poesía{Enter}');
+
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(es.errors.save));
   });
 });
