@@ -222,3 +222,94 @@ describe('TagsSettings: rename and recolor', () => {
     expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
   });
 });
+
+describe('TagsSettings: delete', () => {
+  const deleting = (store: { tags: Tag[] }): Routes => ({
+    'DELETE /api/v1/tags/*': (_init, url) => {
+      store.tags = store.tags.filter((item) => !url.endsWith(item.id));
+      return new Response(null, { status: 204 });
+    },
+  });
+  const askToDelete = (name: string) =>
+    userEvent.click(screen.getByRole('button', { name: `Delete ${name}` }));
+
+  it.each([
+    [0, 'Delete "Tag 1"? No books use it.'],
+    [1, 'Delete "Tag 1"? It is on 1 book.'],
+    [4, 'Delete "Tag 1"? It is on 4 books.'],
+  ])('names a count of %i books', async (bookCount, message) => {
+    open([tag(1, { bookCount })], deleting);
+    await screen.findByDisplayValue('Tag 1');
+
+    await askToDelete('Tag 1');
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.getByRole('button', { name: t.cancel })).toHaveFocus();
+  });
+
+  it.each([
+    ['Cancel', () => userEvent.click(screen.getByRole('button', { name: t.cancel }))],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+  ])('changes nothing after %s and returns the focus', async (_, close) => {
+    const { sent } = open([tag(1)], deleting);
+    await screen.findByDisplayValue('Tag 1');
+
+    await askToDelete('Tag 1');
+    await close();
+
+    expect(screen.getByRole('button', { name: 'Delete Tag 1' })).toHaveFocus();
+    expect(sent('DELETE')).toHaveLength(0);
+  });
+
+  it.each([
+    ['Tag 1', 'Tag 2'],
+    ['Tag 3', 'Tag 2'],
+  ])('deletes %s and moves the focus to %s', async (removed, focused) => {
+    const { sent } = open([tag(1), tag(2), tag(3)], deleting);
+    await screen.findByDisplayValue('Tag 1');
+
+    await askToDelete(removed);
+    await userEvent.click(screen.getByRole('button', { name: t.deleteTag }));
+
+    await waitFor(() => expect(screen.queryByDisplayValue(removed)).not.toBeInTheDocument());
+    await waitFor(() => expect(rowName(focused)).toHaveFocus());
+    expect(sent('DELETE')).toHaveLength(1);
+  });
+
+  it('moves the focus to the create field after the last tag', async () => {
+    open([tag(1)], deleting);
+    await screen.findByDisplayValue('Tag 1');
+
+    await askToDelete('Tag 1');
+    await userEvent.click(screen.getByRole('button', { name: t.deleteTag }));
+
+    expect(await screen.findByRole('heading', { name: t.emptyHeading })).toBeVisible();
+    await waitFor(() => expect(nameField()).toHaveFocus());
+  });
+
+  it('keeps the confirm line when the delete fails', async () => {
+    const { sent } = open([tag(1)], () => ({
+      'DELETE /api/v1/tags/*': () => problem(500, 'INTERNAL_ERROR'),
+    }));
+    await screen.findByDisplayValue('Tag 1');
+
+    await askToDelete('Tag 1');
+    await userEvent.click(screen.getByRole('button', { name: t.deleteTag }));
+
+    await waitFor(() => expect(sent('DELETE')).toHaveLength(1));
+    expect(screen.getByRole('button', { name: t.deleteTag })).toBeVisible();
+  });
+
+  it('does not open the confirm line with the press that saves a changed name', async () => {
+    const { sent } = open([tag(1)], () => ({
+      'PATCH /api/v1/tags/*': () => new Promise<Response>(() => {}),
+    }));
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.type(rowName('Tag 1'), 'x');
+    await askToDelete('Tag 1');
+
+    expect(sent('PATCH')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: t.deleteTag })).not.toBeInTheDocument();
+  });
+});

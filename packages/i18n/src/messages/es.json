@@ -509,7 +509,8 @@
       "nameRequired": "Ponle nombre a la etiqueta",
       "nameTooLong": "Usa como máximo {max} caracteres",
       "nameTaken": "Ya existe una etiqueta con este nombre",
-      "save": "No pudimos guardar la etiqueta. Inténtalo de nuevo."
+      "save": "No pudimos guardar la etiqueta. Inténtalo de nuevo.",
+      "delete": "No pudimos eliminar la etiqueta. Inténtalo de nuevo."
     },
     "nameLabel": "Nombre de {name}",
     "changeColor": "Cambiar el color de {name}",
@@ -524,6 +525,12 @@
       "SLATE": "Pizarra",
       "SAND": "Arena"
     },
-    "gone": "Esta etiqueta ya no existe"
+    "gone": "Esta etiqueta ya no existe",
+    "delete": "Eliminar",
+    "deleteNamed": "Eliminar {name}",
+    "deleteConfirm": "¿Eliminar «{name}»? {count, plural, =0 {Ningún libro la usa.} one {Está en # libro.} other {Está en # libros.}}",
+    "deleteTag": "Eliminar etiqueta",
+    "cancel": "Cancelar",
+    "deleted": "Etiqueta eliminada"
   }
 }

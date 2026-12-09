@@ -1,10 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/verso';
 import { CreateTagForm } from './CreateTagForm';
 import { TagRow } from './TagRow';
+import { useFocusAfterDelete } from './use-focus-after-delete';
 import { useTags } from './use-tags';
 
 /** S13 Settings, Tags section (SPEC 23). */
@@ -25,6 +27,8 @@ function TagList() {
   const tSettings = useTranslations('settings');
   const tCommon = useTranslations('common');
   const tags = useTags();
+  const createField = useRef<HTMLInputElement>(null);
+  const focus = useFocusAfterDelete(tags.data?.items, createField);
 
   if (tags.isPending) {
     return (
@@ -60,13 +64,13 @@ function TagList() {
       {items.length === 0 ? (
         <EmptyState heading={t('emptyHeading')} description={t('emptyBody')} />
       ) : (
-        <ul aria-label={t('listLabel')}>
+        <ul ref={focus.list} aria-label={t('listLabel')}>
           {items.map((tag) => (
-            <TagRow key={tag.id} tag={tag} />
+            <TagRow key={tag.id} tag={tag} onDeleteStart={focus.remember} />
           ))}
         </ul>
       )}
-      <CreateTagForm tags={items} />
+      <CreateTagForm tags={items} inputRef={createField} />
     </>
   );
 }

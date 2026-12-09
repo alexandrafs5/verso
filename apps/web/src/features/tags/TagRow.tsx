@@ -2,20 +2,28 @@
 
 import { type Tag, TAG_NAME_MAX, type TagColor, tagNameSchema } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TagDot } from '@/components/verso';
 import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { ColorSwatches } from './ColorSwatches';
 import { type TagNameError, tagNameError } from './tag-errors';
-import { useUpdateTag } from './use-tags';
+import { useDeleteTag, useUpdateTag } from './use-tags';
 
-export function TagRow({ tag }: { tag: Tag }) {
+type TagRowProps = {
+  tag: Tag;
+  /** Called before the request, so the list can keep the focus when the row leaves. */
+  onDeleteStart: (id: string) => void;
+};
+
+export function TagRow({ tag, onDeleteStart }: TagRowProps) {
   const t = useTranslations('tagsPage');
   const tPlurals = useTranslations('plurals');
   const update = useUpdateTag(tag.id);
+  const remove = useDeleteTag(tag.id);
   const id = useId();
   const errorId = `${id}-error`;
   const paletteId = `${id}-colors`;
@@ -25,6 +33,20 @@ export function TagRow({ tag }: { tag: Tag }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<TagNameError | null>(null);
   const [picking, setPicking] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  const busy = update.isPending || remove.isPending;
+
+  // The confirm line takes the place of the row, so the focus follows it both ways. Cancel gets
+  // it first: Enter pressed twice must not delete.
+  useEffect(() => {
+    if (confirming) cancelButton.current?.focus();
+    else if (wasConfirming.current) deleteButton.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+
   // Enter and the blur that may follow it must send one request.
   const saving = useRef(false);
 
@@ -75,8 +97,57 @@ export function TagRow({ tag }: { tag: Tag }) {
     if (color !== tag.color) update.mutate({ color });
   };
 
+  const confirmDelete = () => {
+    if (remove.isPending) return;
+    onDeleteStart(tag.id);
+    remove.mutate();
+  };
+
+  const cancelDelete = () => {
+    if (!remove.isPending) setConfirming(false);
+  };
+
+  if (confirming) {
+    return (
+      <li
+        data-tag-id={tag.id}
+        aria-busy={busy}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') cancelDelete();
+        }}
+        className="flex min-h-15 flex-wrap items-center gap-3 border-t border-border py-2"
+      >
+        <p id={errorId} className="m-0 min-w-0 flex-1 basis-48 text-sm break-words">
+          {t('deleteConfirm', { name: tag.name, count: tag.bookCount })}
+        </p>
+        {/* aria-disabled, so a pending delete does not drop the focus. */}
+        <Button
+          variant="destructive"
+          size="sm"
+          aria-describedby={errorId}
+          aria-disabled={remove.isPending || undefined}
+          onClick={confirmDelete}
+          className="aria-disabled:opacity-50"
+        >
+          {t('deleteTag')}
+        </Button>
+        <Button
+          ref={cancelButton}
+          variant="secondary"
+          size="sm"
+          aria-describedby={errorId}
+          aria-disabled={remove.isPending || undefined}
+          onClick={cancelDelete}
+          className="aria-disabled:opacity-50"
+        >
+          {t('cancel')}
+        </Button>
+      </li>
+    );
+  }
+
   return (
-    <li aria-busy={update.isPending} className="border-t border-border py-2">
+    <li data-tag-id={tag.id} aria-busy={busy} className="border-t border-border py-2">
       <div className="flex min-h-11 items-center gap-2 md:gap-3">
         <button
           ref={colorButton}
@@ -115,6 +186,18 @@ export function TagRow({ tag }: { tag: Tag }) {
         <span className="text-sm whitespace-nowrap text-muted tabular-nums">
           {tPlurals('books', { count: tag.bookCount })}
         </span>
+        <Button
+          ref={deleteButton}
+          variant="ghost"
+          size="sm"
+          aria-label={t('deleteNamed', { name: tag.name })}
+          // A press that first blurs a changed name finds the button disabled and does nothing.
+          disabled={update.isPending}
+          onClick={() => setConfirming(true)}
+          className="px-2 text-muted hover:text-danger"
+        >
+          {t('delete')}
+        </Button>
       </div>
       {error ? (
         <p id={errorId} role="alert" className="mt-1 text-sm text-danger">

@@ -39,7 +39,7 @@ export function useCreateTag() {
 }
 
 /** What a failed change of an existing tag shows. A taken name belongs under the field instead. */
-function useTagFailure(fallback: 'save') {
+function useTagFailure(fallback: 'save' | 'delete') {
   const queryClient = useQueryClient();
   const t = useTranslations('tagsPage');
   const tCommon = useTranslations('common');
@@ -65,6 +65,21 @@ export function useUpdateTag(id: string) {
   return useMutation({
     mutationFn: (body: UpdateTagBody) => api.patch(`${TAGS_PATH}/${id}`, tagSchema, body),
     onSuccess: () => refreshTagData(queryClient),
+    onError,
+  });
+}
+
+export function useDeleteTag(id: string) {
+  const queryClient = useQueryClient();
+  const t = useTranslations('tagsPage');
+  const onError = useTagFailure('delete');
+  return useMutation({
+    mutationFn: () => api.delete(`${TAGS_PATH}/${id}`),
+    // Here and not at the call: the row is gone once the list has reloaded.
+    onSuccess: () => {
+      toast.success(t('deleted'));
+      return refreshTagData(queryClient);
+    },
     onError,
   });
 }
