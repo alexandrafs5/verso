@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { ViewToggle } from './ViewToggle';
 
 type LibraryHeaderProps = {
   /** Every book of the library; unknown while the first load fails. */
@@ -33,6 +34,7 @@ export function LibraryHeader({ total, sort, onSortChange }: LibraryHeaderProps)
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <ViewToggle />
         <Select value={sort} onValueChange={(next) => onSortChange(next as LibrarySort)}>
           <SelectTrigger aria-label={t('libraryPage.sortLabel')} className="w-56 max-w-full">
             <SelectValue />

@@ -199,6 +199,42 @@ describe('LibraryPage', () => {
     await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(3));
   });
 
+  it('switches to the list, keeps the URL and remembers the choice', async () => {
+    const item = book(1, {
+      status: 'READING',
+      rating: 70,
+      hiddenFromProfile: true,
+      progress: { percentBp: 5000, unit: 'PAGES', currentPage: 150, pageCount: 300 },
+      tags: [{ id: id(7), name: 'Favorites', color: 'WINE' }],
+    });
+    open(library({ items: [item] }));
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    await userEvent.click(screen.getByRole('button', { name: t.list }));
+
+    const row = within(screen.getByRole('list', { name: t.booksLabel })).getByRole('link');
+    expect(row).toHaveAttribute('href', `/works/${id(101)}`);
+    for (const text of ['Reading', 'p. 150 of 300', 'Favorites', t.hidden]) {
+      expect(row).toHaveTextContent(text);
+    }
+    expect(row).toHaveTextContent('Added Mar 4, 2026');
+    await waitFor(() => expect(row).toHaveTextContent('3.5'));
+    expect(screen.getByRole('button', { name: t.list })).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('verso:library-view:v1')).toBe('list');
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it('shows the finish date when the list is sorted by it', async () => {
+    window.localStorage.setItem('verso:library-view:v1', 'list');
+    const items = [book(1, { finishedOn: '2025-02-10' }), book(2)];
+    open(library({ items }), 'sort=finished');
+
+    const list = await screen.findByRole('list', { name: t.booksLabel });
+    const [done, undated] = within(list).getAllByRole('link');
+    expect(done).toHaveTextContent('Finished Feb 10, 2025');
+    expect(undated).toHaveTextContent(t.dateUnknown);
+  });
+
   it('shows an error with a retry that loads the books', async () => {
     let fail = true;
     open(() => (fail ? problem(500, 'INTERNAL_ERROR') : json(library())));

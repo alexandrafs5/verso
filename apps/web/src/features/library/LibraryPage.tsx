@@ -9,8 +9,10 @@ import { type LibraryParams, libraryHref, parseLibraryParams } from './library-p
 import { type LibraryTab, StatusTabs, TagFilter } from './LibraryFilters';
 import { LibraryGrid } from './LibraryGrid';
 import { LibraryHeader } from './LibraryHeader';
+import { LibraryList } from './LibraryList';
 import { LoadMore } from './LoadMore';
 import { BooksSkeleton, LibrarySkeleton } from './LibrarySkeleton';
+import { useLibraryView } from './library-view';
 import { uniqueBooks, useLibrary } from './use-library';
 
 /** S7 My library (SPEC 22). The URL holds the tab, the tags and the sort. */
@@ -20,6 +22,7 @@ export function LibraryPage() {
   const router = useRouter();
   const params = parseLibraryParams(new URLSearchParams(useSearchParams().toString()));
   const library = useLibrary(params);
+  const view = useLibraryView();
 
   // A filter change replaces the history entry: Back leaves the library.
   const update = (change: Partial<LibraryParams>) =>
@@ -83,7 +86,11 @@ export function LibraryPage() {
     if (books.length === 0) return renderEmpty(latest.total);
     return (
       <>
-        <LibraryGrid books={books} />
+        {view === 'list' ? (
+          <LibraryList books={books} sort={params.sort} />
+        ) : (
+          <LibraryGrid books={books} />
+        )}
         <LoadMore
           count={books.length}
           hasMore={library.hasNextPage}
