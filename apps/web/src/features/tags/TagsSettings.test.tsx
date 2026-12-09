@@ -306,6 +306,22 @@ describe('TagsSettings: rename and recolor', () => {
     },
   );
 
+  it('sends a failed name again once it has been typed again', async () => {
+    const { sent } = open([tag(1)], () => ({
+      'PATCH /api/v1/tags/*': () => problem(409, 'TAG_NAME_TAKEN'),
+    }));
+    await screen.findByDisplayValue('Tag 1');
+
+    await userEvent.type(rowName('Tag 1'), 'x{Enter}');
+    expect(await screen.findByText(t.errors.nameTaken)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.type(rowName('Tag 1'), 'x');
+    await userEvent.tab();
+
+    await waitFor(() => expect(sent('PATCH')).toHaveLength(2));
+    expect(await screen.findByText(t.errors.nameTaken)).toBeVisible();
+  });
+
   it('keeps the focus on Delete and ignores picks while a name is saving', async () => {
     const { sent } = open([tag(1)], () => ({
       'PATCH /api/v1/tags/*': () => new Promise<Response>(() => {}),

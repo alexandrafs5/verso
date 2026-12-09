@@ -93,7 +93,7 @@ export function AvatarCropper({
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
         // touch-action: none keeps a touch drag from scrolling the page.
-        className="aspect-square w-full max-w-[280px] cursor-grab touch-none rounded-(--radius-round) border border-border bg-surface outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:cursor-grabbing"
+        className="aspect-square w-full max-w-[280px] cursor-grab touch-none rounded-(--radius-round) border border-border bg-surface outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:cursor-grabbing"
       />
       <p id={hintId} className="m-0 text-center text-sm text-muted">
         {labels.hint}

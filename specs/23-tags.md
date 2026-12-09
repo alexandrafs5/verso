@@ -1,6 +1,6 @@
 # SPEC 23 — Tags: management and assignment (M4.5)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 03, SPEC 05, SPEC 06, SPEC 12, SPEC 18, SPEC 19, SPEC 21, SPEC 22
 > **Date:** 2026-12-08
 > **Objective:** Let a signed-in user create, rename, recolor and delete tags in Settings → Tags, and assign them to books from the library grid.
@@ -298,20 +298,20 @@ Assignment endpoint:
 
 Web:
 
-- [ ] `/settings` redirects to `/settings/tags`, and the avatar menu link works.
-- [ ] A created tag shows in the list, in the S7 chip row and in the card menu without a page reload.
+- [x] `/settings` redirects to `/settings/tags`, and the avatar menu link works.
+- [x] A created tag shows in the list, in the S7 chip row and in the card menu without a page reload.
 - [x] A rename saves on Enter and on blur, and Escape restores the name.
 - [x] The delete line shows the right count, and "Cancel" changes nothing.
 - [x] A new tag takes the least used color.
 - [x] With 50 tags, create is disabled and says why.
-- [ ] Each failure in this spec shows its message in EN and ES.
+- [x] Each failure in this spec shows its message in EN and ES.
 - [x] "Manage tags" shows on S7 for a user without tags.
 - [x] A toggle in the card menu flips at once and keeps the menu open.
 - [x] Three fast toggles end with the stored set equal to the checkboxes.
 - [x] A failed toggle shows a toast and the checkboxes show the stored set.
 - [x] With a tag filter, the card leaves only after the menu closes, and the focus is not lost.
 - [x] The list view has no new actions.
-- [ ] Settings, swatches, confirm line and card menu work with the keyboard only, with a visible focus ring.
+- [x] Settings, swatches, confirm line and card menu work with the keyboard only, with a visible focus ring.
 - [x] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
 
 Docs and checks:
@@ -323,26 +323,26 @@ Docs and checks:
 
 ### UI states: Settings → Tags
 
-- [ ] **Normal:** heading, rows with color, name, count and delete, and the create row.
-- [ ] **Loading:** row-shaped skeletons, with no layout jump.
-- [ ] **Empty:** "No tags yet", its text and the create row.
-- [ ] **Error:** a load failure can be retried, and each write failure shows its message.
-- [ ] **Light theme:** all states and all eight swatches are visible and use tokens.
-- [ ] **Dark theme:** all states and all eight swatches are visible and use tokens.
-- [ ] **Mobile:** top tab, 44px targets and no horizontal scroll with a 30-character name in EN and ES.
-- [ ] **Tablet:** left sub-navigation, no horizontal scroll.
-- [ ] **Desktop:** left sub-navigation, content within 1200px.
+- [x] **Normal:** heading, rows with color, name, count and delete, and the create row.
+- [x] **Loading:** row-shaped skeletons, with no layout jump.
+- [x] **Empty:** "No tags yet", its text and the create row.
+- [x] **Error:** a load failure can be retried, and each write failure shows its message.
+- [x] **Light theme:** all states and all eight swatches are visible and use tokens.
+- [x] **Dark theme:** all states and all eight swatches are visible and use tokens.
+- [x] **Mobile:** top tab, 44px targets and no horizontal scroll with a 30-character name in EN and ES.
+- [x] **Tablet:** left sub-navigation, no horizontal scroll.
+- [x] **Desktop:** left sub-navigation, content within 1200px.
 
 ### UI states: S7 tag row and card menu
 
-- [ ] **Normal:** chips with "Manage tags", and a menu with statuses, tags and the link.
-- [ ] **Loading:** the library skeleton reserves the tag row, so the books do not move.
-- [ ] **Empty:** without tags, the row has only the link and the menu has no "Tags" group.
-- [ ] **Error:** a failed toggle shows a toast and the stored tags.
-- [ ] **Light theme:** dots, checks and the link are legible and use tokens.
-- [ ] **Dark theme:** dots, checks and the link are legible and use tokens.
-- [ ] **Mobile:** the menu fits the screen and scrolls with 50 tags, and a long name truncates.
-- [ ] **Desktop:** the card overlay stays while its menu is open.
+- [x] **Normal:** chips with "Manage tags", and a menu with statuses, tags and the link.
+- [x] **Loading:** the library skeleton reserves the tag row, so the books do not move.
+- [x] **Empty:** without tags, the row has only the link and the menu has no "Tags" group.
+- [x] **Error:** a failed toggle shows a toast and the stored tags.
+- [x] **Light theme:** dots, checks and the link are legible and use tokens.
+- [x] **Dark theme:** dots, checks and the link are legible and use tokens.
+- [x] **Mobile:** the menu fits the screen and scrolls with 50 tags, and a long name truncates.
+- [x] **Desktop:** the card overlay stays while its menu is open.
 
 ## Decisions
 
@@ -375,7 +375,7 @@ Docs and checks:
 | ---- | ---------- |
 | A deleted tag stays in a `/library?tags=` URL in the history | The empty state offers "Clear tags". The API treats an unknown filter id as no match (SPEC 22) |
 | Fast toggles reach the writes rate limit (120 per minute) | The failure restores the stored set and shows the rate limit message |
-| A blur save fires while the user presses "Delete" on the same row | The row is disabled during the save, and a component test covers it |
+| A blur save fires while the user presses "Delete" on the same row | A press during the save does nothing, and a component test covers it |
 | Dark tag colors (navy, oxblood) are faint on the dark theme | The dot keeps its border, as in `TagChip`. The swatches use the same border |
 | The advisory lock and the share lock are raw SQL | Each lives in one repository method, uses parameters and has an integration test |
 

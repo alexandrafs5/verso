@@ -53,6 +53,7 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
   const failedName = useRef<string | null>(null);
 
   const reset = () => {
+    failedName.current = null;
     setDraft(null);
     setError(null);
   };
@@ -191,6 +192,8 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
           readOnly={update.isPending}
           value={draft ?? tag.name}
           onChange={(event) => {
+            // Only an untouched failed name is held back on blur.
+            failedName.current = null;
             setDraft(event.target.value);
             setError(null);
           }}

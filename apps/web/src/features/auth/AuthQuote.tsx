@@ -20,7 +20,7 @@ export function AuthQuote({ quote, className }: { quote: Quote; className?: stri
     >
       <Link
         href="/"
-        className="w-fit rounded-(--radius-chip) font-serif text-2xl leading-none font-medium text-(--cover-ink) italic outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--cover-ink) md:text-3xl"
+        className="w-fit rounded-(--radius-chip) font-serif text-2xl leading-none font-medium text-(--cover-ink) italic outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-(--cover-ink) md:text-3xl"
       >
         {t('shell.wordmark')}
       </Link>
