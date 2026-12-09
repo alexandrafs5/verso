@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BackButton } from '@/components/shell/BackButton';
 import { isCatalogNotFound, isRateLimited } from '@/features/catalog/catalog-errors';
 import { LibraryControl } from '@/features/library/LibraryControl';
+import { RemoveFromLibrary } from '@/features/library/RemoveFromLibrary';
 import { useChangeEdition } from '@/features/library/use-change-edition';
 import { EditionLine } from './EditionLine';
 import { EditionSelectorDialog } from './EditionSelectorDialog';
@@ -125,13 +126,22 @@ function WorkView({ workRef }: { workRef: string }) {
           description={pickDescription(data.description, editionList, locale)}
           pageCount={edition?.pageCount ?? null}
           librarySlot={
-            <LibraryControl
-              workRef={data.ref}
-              aliases={[workRef]}
+            <RemoveFromLibrary
               title={data.title}
               libraryStatus={data.libraryStatus}
-              editionRef={edition?.ref}
-            />
+              // The edition on screen stays when the book stops being saved.
+              onRemoveStart={() => {
+                if (edition) setSelectedRef(edition.ref);
+              }}
+            >
+              <LibraryControl
+                workRef={data.ref}
+                aliases={[workRef]}
+                title={data.title}
+                libraryStatus={data.libraryStatus}
+                editionRef={edition?.ref}
+              />
+            </RemoveFromLibrary>
           }
           editionSlot={
             edition ? (
