@@ -487,6 +487,88 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('progress style (SPEC 27)', () => {
+    const patch = (cookie: string, id: string, body: object) =>
+      request(server)
+        .patch(`/api/v1/library/${id}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+
+    const saved = async (status: BookStatus = 'READING') => {
+      const session = await createSession();
+      const res = await post(session.cookie, { workRef: olWork().ref, status }).expect(201);
+      return { ...session, book: addToLibraryResponseSchema.parse(res.body) };
+    };
+
+    const styleOf = async (id: string) =>
+      (await prisma.userBook.findUniqueOrThrow({ where: { id } })).progressStyle;
+
+    it('saves the style for the book only, and leaves the status and the user alone', async () => {
+      const { cookie, id, book } = await saved('READING');
+      const before = await prisma.user.findUniqueOrThrow({ where: { id } });
+
+      const res = await patch(cookie, book.userBookId, { progressStyle: 'PERCENT' }).expect(200);
+
+      expect(res.body).toMatchObject({ userBookId: book.userBookId, status: 'READING' });
+      expect(await styleOf(book.userBookId)).toBe('PERCENT');
+      expect((await prisma.user.findUniqueOrThrow({ where: { id } })).progressStyle).toBe(
+        before.progressStyle,
+      );
+      expect(await prisma.reading.count({ where: { userBookId: book.userBookId } })).toBe(1);
+    });
+
+    it('is a no-op for the current value and works in any status', async () => {
+      const { cookie, book } = await saved('READ');
+      await patch(cookie, book.userBookId, { progressStyle: 'PAGES' }).expect(200);
+      await patch(cookie, book.userBookId, { progressStyle: 'PAGES' }).expect(200);
+      expect(await styleOf(book.userBookId)).toBe('PAGES');
+    });
+
+    it('answers 400 for an empty body or an unknown style', async () => {
+      const { cookie, book } = await saved();
+      expectProblem(await patch(cookie, book.userBookId, {}), 400, 'VALIDATION_ERROR');
+      expectProblem(
+        await patch(cookie, book.userBookId, { progressStyle: 'WORDS' }),
+        400,
+        'VALIDATION_ERROR',
+      );
+    });
+
+    it("answers 404 for another user's book and writes nothing", async () => {
+      const { book } = await saved();
+      const stranger = await createSession();
+      expectProblem(
+        await patch(stranger.cookie, book.userBookId, { progressStyle: 'PERCENT' }),
+        404,
+        'NOT_FOUND',
+      );
+      expect(await styleOf(book.userBookId)).toBeNull();
+    });
+
+    it('answers 404 for an archived book', async () => {
+      const { cookie, book } = await saved();
+      await prisma.userBook.update({
+        where: { id: book.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      expectProblem(
+        await patch(cookie, book.userBookId, { progressStyle: 'PERCENT' }),
+        404,
+        'NOT_FOUND',
+      );
+    });
+
+    it('answers 401 without a session', async () => {
+      const { book } = await saved();
+      expectProblem(
+        await patch('', book.userBookId, { progressStyle: 'PERCENT' }),
+        401,
+        'UNAUTHENTICATED',
+      );
+    });
+  });
+
   describe('archive and restore', () => {
     const saved = async (status: BookStatus = 'READ') => {
       const session = await createSession();

@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { addBook, createTag, setBookTags, WORKS, archiveBook } from '../support/library-api';
+import {
+  addBook,
+  createTag,
+  EDITIONS,
+  setBookTags,
+  WORKS,
+  archiveBook,
+} from '../support/library-api';
 
 /**
  * Rules reported to the project, not hidden: each has its own test below or a note here.
@@ -77,6 +84,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('menuitem', { name: 'Remove from library' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       // Radix hides the page behind a modal with aria-hidden and traps focus; axe still flags it.
+      await scan(page, ['aria-hidden-focus']);
+    });
+
+    test('log progress modal and finish dialog', async ({ page, user }) => {
+      void user;
+      await addBook(page.request, WORKS.pride, 'READING', { editionRef: EDITIONS.prideNoPages });
+      await page.goto('/library');
+      await page.getByRole('button', { name: 'More actions for Pride and Prejudice' }).click();
+      await page.getByRole('menuitem', { name: 'Log progress' }).click();
+      const modal = page.getByRole('dialog', { name: 'Log progress' });
+      await expect(modal).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+      await modal.getByLabel('Current percentage').fill('100');
+      await modal.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByRole('dialog', { name: 'Did you finish it?' })).toBeVisible();
       await scan(page, ['aria-hidden-focus']);
     });
   });

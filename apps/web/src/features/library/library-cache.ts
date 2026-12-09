@@ -141,3 +141,8 @@ export function refetchCatalogViews(client: QueryClient): void {
   void client.invalidateQueries({ predicate: isCatalogView });
   reloadLibrary(client);
 }
+
+/** A logged session or a saved progress style moves the progress of the library cards (SPEC 27). */
+export function applyLoggedProgress(client: QueryClient): void {
+  reloadLibrary(client);
+}

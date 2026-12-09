@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BookStatus } from '@verso/shared';
+import type { BookStatus, ProgressStyle } from '@verso/shared';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -48,6 +48,15 @@ export class LibraryRepository {
     editionId: string,
   ): Promise<void> {
     await tx.userBook.update({ where: { id, userId }, data: { editionId } });
+  }
+
+  async setProgressStyle(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    progressStyle: ProgressStyle,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { progressStyle } });
   }
 
   /** The saved edition of a book the transaction holds. */

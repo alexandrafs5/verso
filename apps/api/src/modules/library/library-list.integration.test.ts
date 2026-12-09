@@ -391,7 +391,7 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
       hiddenFromProfile: true,
       addedAt: '2026-03-04T05:06:07.000Z',
       finishedOn: '2025-02-10',
-      progress: { percentBp: 5000, unit: 'PAGES', currentPage: 150, pageCount: 300 },
+      progress: { percentBp: 5000, unit: 'PAGES', style: 'PAGES', currentPage: 150, pageCount: 300 },
       tags: [],
     });
     for (const call of calls) expect(call).not.toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
       (await list(cookie)).items.map((item) => [item.userBookId, item.progress]),
     );
 
-    expect(progress.get(reading.id)?.unit).toBe('PERCENT');
+    expect(progress.get(reading.id)).toMatchObject({ unit: 'PERCENT', style: 'PERCENT' });
     expect(progress.get(abandoned.id)).toBeNull();
   });
 

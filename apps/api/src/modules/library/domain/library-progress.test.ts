@@ -16,6 +16,7 @@ describe('libraryProgress', () => {
     expect(libraryProgress(input)).toEqual({
       percentBp: 5000,
       unit: 'PAGES',
+      style: 'PAGES',
       currentPage: 150,
       pageCount: 300,
     });
@@ -39,5 +40,14 @@ describe('libraryProgress', () => {
     expect(unit({ reading: { percentBp: 0, currentPage: null } })).toBe('PERCENT');
     expect(unit({ pageCount: null })).toBe('PERCENT');
     expect(unit({ pageCount: 0 })).toBe('PERCENT');
+  });
+
+  it('keeps the preference as the style when the unit falls back to percent', () => {
+    const style = (change: Partial<ProgressInput>) =>
+      libraryProgress({ ...input, ...change })?.style;
+    expect(style({ reading: { percentBp: 0, currentPage: null } })).toBe('PAGES');
+    expect(style({ pageCount: null, bookStyle: 'PAGES', userStyle: 'PERCENT' })).toBe('PAGES');
+    expect(style({ bookStyle: 'PERCENT' })).toBe('PERCENT');
+    expect(style({ userStyle: 'PERCENT' })).toBe('PERCENT');
   });
 });

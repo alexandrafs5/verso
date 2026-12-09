@@ -19,9 +19,11 @@ export function libraryProgress(input: ProgressInput): LibraryProgress | null {
   const { status, reading, pageCount, bookStyle, userStyle } = input;
   if (status !== 'READING' || !reading) return null;
   const hasPages = reading.currentPage !== null && pageCount !== null && pageCount > 0;
+  const style = bookStyle ?? userStyle;
   return {
     percentBp: reading.percentBp,
-    unit: (bookStyle ?? userStyle) === 'PAGES' && hasPages ? 'PAGES' : 'PERCENT',
+    unit: style === 'PAGES' && hasPages ? 'PAGES' : 'PERCENT',
+    style,
     currentPage: reading.currentPage,
     pageCount,
   };
