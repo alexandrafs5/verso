@@ -6,9 +6,10 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { EmptyState, ErrorState } from '@/components/verso';
 import { LIBRARY_PAGE } from './library-layout';
 import { type LibraryParams, libraryHref, parseLibraryParams } from './library-params';
-import { type LibraryTab, StatusTabs } from './LibraryFilters';
+import { type LibraryTab, StatusTabs, TagFilter } from './LibraryFilters';
 import { LibraryGrid } from './LibraryGrid';
 import { LibraryHeader } from './LibraryHeader';
+import { LoadMore } from './LoadMore';
 import { BooksSkeleton, LibrarySkeleton } from './LibrarySkeleton';
 import { uniqueBooks, useLibrary } from './use-library';
 
@@ -41,7 +42,11 @@ export function LibraryPage() {
 
   return (
     <div className={LIBRARY_PAGE}>
-      <LibraryHeader total={latest?.total} />
+      <LibraryHeader
+        total={latest?.total}
+        sort={params.sort}
+        onSortChange={(sort) => update({ sort })}
+      />
       <Tabs
         value={tab}
         onValueChange={(next) =>
@@ -50,6 +55,11 @@ export function LibraryPage() {
         className="mt-6"
       >
         <StatusTabs counts={latest?.counts} />
+        <TagFilter
+          tags={latest?.tags ?? []}
+          selected={params.tags}
+          onChange={(tags) => update({ tags })}
+        />
         <TabsContent value={tab} className="mt-2">
           {renderBooks()}
         </TabsContent>
@@ -71,7 +81,18 @@ export function LibraryPage() {
     // The books on screen belong to the previous tab or sort.
     if (library.isPlaceholderData) return <BooksSkeleton />;
     if (books.length === 0) return renderEmpty(latest.total);
-    return <LibraryGrid books={books} />;
+    return (
+      <>
+        <LibraryGrid books={books} />
+        <LoadMore
+          count={books.length}
+          hasMore={library.hasNextPage}
+          loading={library.isFetchingNextPage}
+          failed={library.isFetchNextPageError}
+          onLoadMore={() => void library.fetchNextPage()}
+        />
+      </>
+    );
   }
 
   function renderEmpty(total: number) {

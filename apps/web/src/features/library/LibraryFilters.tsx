@@ -1,8 +1,10 @@
 'use client';
 
-import type { BookStatus, LibraryCounts } from '@verso/shared';
+import type { BookStatus, LibraryCounts, LibraryTag } from '@verso/shared';
 import { useTranslations } from 'next-intl';
+import { focusRing } from '@/components/shell/nav';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TagChip } from '@/components/verso';
 
 /** Tab order of DESIGN S7. "ALL" stands for no status filter. */
 export const LIBRARY_TABS = ['READING', 'READ', 'WANT_TO_READ', 'ABANDONED', 'ALL'] as const;
@@ -24,5 +26,36 @@ export function StatusTabs({ counts }: { counts: LibraryCounts | undefined }) {
         </TabsTrigger>
       ))}
     </TabsList>
+  );
+}
+
+type TagFilterProps = {
+  /** Every tag of the user. */
+  tags: LibraryTag[];
+  selected: string[];
+  onChange: (tagIds: string[]) => void;
+};
+
+/** Multi-select tag chips. A user without tags sees no row (SPEC 22). */
+export function TagFilter({ tags, selected, onChange }: TagFilterProps) {
+  const t = useTranslations('libraryPage');
+  if (tags.length === 0) return null;
+
+  const toggle = (id: string) =>
+    onChange(selected.includes(id) ? selected.filter((tag) => tag !== id) : [...selected, id]);
+
+  return (
+    <div role="group" aria-label={t('tagsLabel')} className="flex flex-wrap gap-2">
+      {tags.map((tag) => (
+        <TagChip
+          key={tag.id}
+          name={tag.name}
+          color={tag.color}
+          selected={selected.includes(tag.id)}
+          onToggle={() => toggle(tag.id)}
+          className={focusRing}
+        />
+      ))}
+    </div>
   );
 }

@@ -59,6 +59,11 @@ function open(reply: Reply | LibraryResponse = library(), search = '') {
   return { fetchMock, requests };
 }
 
+// jsdom lacks what the Radix select calls.
+Element.prototype.scrollIntoView = () => {};
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+
 beforeEach(() => {
   nav.push.mockReset();
   nav.replace.mockReset();
@@ -123,6 +128,75 @@ describe('LibraryPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: t.clearTags }));
 
     expect(nav.replace).toHaveBeenCalledWith('/library?status=READ', { scroll: false });
+  });
+
+  it('shows no tag row for a user without tags', async () => {
+    open();
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    expect(screen.queryByRole('group', { name: t.tagsLabel })).not.toBeInTheDocument();
+  });
+
+  it('adds and removes tags in the URL', async () => {
+    const tags = [
+      { id: id(7), name: 'Favorites', color: 'WINE' as const },
+      { id: id(8), name: 'Loaned', color: 'NAVY' as const },
+    ];
+    open(library({ tags }), `tags=${id(7)}`);
+
+    const favorites = await screen.findByRole('button', { name: 'Favorites' });
+    expect(favorites).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Loaned' }));
+    expect(nav.replace).toHaveBeenLastCalledWith(`/library?tags=${id(7)}%2C${id(8)}`, {
+      scroll: false,
+    });
+    await userEvent.click(favorites);
+    expect(nav.replace).toHaveBeenLastCalledWith('/library', { scroll: false });
+  });
+
+  it('writes a sort change to the URL and keeps the tab', async () => {
+    open(library(), 'status=READ');
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    screen.getByRole('combobox', { name: t.sortLabel }).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: t.sort.author }));
+
+    expect(nav.replace).toHaveBeenCalledWith('/library?status=READ&sort=author', {
+      scroll: false,
+    });
+  });
+
+  it('loads the next page, once per book', async () => {
+    const { requests } = open((url) =>
+      json(
+        url.includes('cursor=next')
+          ? library({ items: [book(2), book(3)] })
+          : library({ nextCursor: 'next' }),
+      ),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: t.loadMore }));
+
+    const list = screen.getByRole('list', { name: t.booksLabel });
+    await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(3));
+    expect(requests()).toEqual(['/api/v1/library', '/api/v1/library?cursor=next']);
+    expect(screen.queryByRole('button', { name: t.loadMore })).not.toBeInTheDocument();
+  });
+
+  it('keeps the books when the next page fails, and retries', async () => {
+    let fail = true;
+    open((url) => {
+      if (!url.includes('cursor=next')) return json(library({ nextCursor: 'next' }));
+      return fail ? problem(500, 'INTERNAL_ERROR') : json(library({ items: [book(3)] }));
+    });
+    await userEvent.click(await screen.findByRole('button', { name: t.loadMore }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.loadMoreError);
+    const list = screen.getByRole('list', { name: t.booksLabel });
+    expect(within(list).getAllByRole('link')).toHaveLength(2);
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: messages.en.common.retry }));
+    await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(3));
   });
 
   it('shows an error with a retry that loads the books', async () => {

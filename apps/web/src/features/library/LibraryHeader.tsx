@@ -1,17 +1,27 @@
 'use client';
 
+import { LIBRARY_SORTS, type LibrarySort } from '@verso/shared';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { PlusIcon } from '@/components/ui/icons';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type LibraryHeaderProps = {
   /** Every book of the library; unknown while the first load fails. */
   total: number | undefined;
+  sort: LibrarySort;
+  onSortChange: (sort: LibrarySort) => void;
 };
 
-export function LibraryHeader({ total }: LibraryHeaderProps) {
+export function LibraryHeader({ total, sort, onSortChange }: LibraryHeaderProps) {
   const t = useTranslations();
 
   return (
@@ -23,6 +33,18 @@ export function LibraryHeader({ total }: LibraryHeaderProps) {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Select value={sort} onValueChange={(next) => onSortChange(next as LibrarySort)}>
+          <SelectTrigger aria-label={t('libraryPage.sortLabel')} className="w-56 max-w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIBRARY_SORTS.map((value) => (
+              <SelectItem key={value} value={value}>
+                {t(`libraryPage.sort.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button asChild className={focusRing}>
           <Link href="/search">
             <PlusIcon aria-hidden="true" />
