@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { BookStatus } from '@verso/shared';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -7,6 +8,11 @@ export type NewUserBook = Pick<
   Prisma.UserBookUncheckedCreateInput,
   'id' | 'userId' | 'workId' | 'editionId' | 'status'
 >;
+
+export type LockedBook = {
+  status: BookStatus;
+  edition: { id: string; olEditionKey: string | null };
+};
 
 /** Prisma only. Every query is scoped to one user. */
 @Injectable()
@@ -24,5 +30,31 @@ export class LibraryRepository {
 
   async create(tx: PrismaTransaction, data: NewUserBook): Promise<void> {
     await tx.userBook.create({ data });
+  }
+
+  /**
+   * Locks one active book of the user until the transaction ends, and returns what a status change
+   * needs. Null for a missing, foreign or archived book. A second change of the same book waits
+   * here and then sees the new state. Prisma has no row lock, so the query is raw SQL.
+   */
+  async lockActive(tx: PrismaTransaction, userId: string, id: string): Promise<LockedBook | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "UserBook"
+      WHERE "id" = ${id} AND "userId" = ${userId} AND "archivedAt" IS NULL
+      FOR UPDATE`;
+    if (locked.length === 0) return null;
+    return tx.userBook.findUniqueOrThrow({
+      where: { id, userId },
+      select: { status: true, edition: { select: { id: true, olEditionKey: true } } },
+    });
+  }
+
+  async setStatus(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    status: BookStatus,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { status } });
   }
 }

@@ -135,7 +135,23 @@ describe('SeriesPage', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Read' }));
 
     expect(await screen.findByText('You’ve read 1 of 1')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Read' })).toBeEnabled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('updates the status and the count after a change, without reading again', async () => {
+    const fetchMock = mockApi({
+      [`GET /api/v1/series/${ID}`]: () =>
+        json(series([{ ...entry('ol:OL1W', 'First', 1, 2001), ...saved('READING', 0) }])),
+      [`PATCH /api/v1/library/${ID}`]: () => json(saved('READ', 1).libraryStatus),
+    });
+    renderWithProviders(<SeriesPage seriesId={ID} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reading' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Read' }));
+
+    expect(await screen.findByText('You’ve read 1 of 1')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Read' })).toBeEnabled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

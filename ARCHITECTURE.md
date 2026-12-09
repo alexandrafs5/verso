@@ -1,6 +1,6 @@
 # Verso — Software Architecture
 
-> Status: approved for F1 · Last updated: 2026-11-26
+> Status: approved for F1 · Last updated: 2026-12-08
 > Companion docs: `docs/DESIGN.md` (screens, visual identity), `ROADMAP.md` (task order), `CLAUDE.md` (rules for AI-assisted coding).
 
 Verso is a personal-first reading platform. This document describes **how it is built**: stack, repository layout, data model, backend modules and classes, API, background jobs, security, testing and deployment.
@@ -511,8 +511,8 @@ Conventions:
 | GET | `/v1/library?status=&tags=&sort=&cursor=` | Library list |
 | POST | `/v1/library` | Add `{ workRef, editionRef?, status, startedOn?, finishedOn? }`; dates only with `READ` and not after today in the user's time zone. Without `editionRef`: original language, else the user's language, else the first ranked edition. 201 `{ userBookId, workRef, status, readCount, editionRef }`; 409 `BOOK_ALREADY_IN_LIBRARY` (also when archived), 422 `NO_EDITION_AVAILABLE` or `EDITION_NOT_IN_WORK`, 400 `READING_DATE_IN_FUTURE` (SPEC 20) |
 | GET | `/v1/library/{id}` | Book detail |
-| PATCH | `/v1/library/{id}` | Status, rating, edition, hidden, annotation visibility |
-| POST | `/v1/library/{id}/finish` · `/reread` · `/abandon` · `/resume` · `/start-over` | Lifecycle actions |
+| PATCH | `/v1/library/{id}` | `{ status }` today (SPEC 21); rating, edition, hidden and annotation visibility come later. 200 `{ userBookId, status, readCount, editionRef }`; the current status writes nothing. 404 `NOT_FOUND` for a missing, foreign or archived book. The `UserBook` row is locked while the change runs |
+| POST | `/v1/library/{id}/finish` · `/reread` · `/abandon` · `/resume` · `/start-over` | Lifecycle actions, no body. Same 200 and 404 as `PATCH`; 409 `INVALID_TRANSITION` from a status that does not allow the action. Same `UserBook` row lock (SPEC 21) |
 | POST | `/v1/library/{id}/archive` · `/restore` | Archive and restore |
 | DELETE | `/v1/library/{id}` | Delete permanently |
 | PUT | `/v1/library/{id}/tags` | Set tags |

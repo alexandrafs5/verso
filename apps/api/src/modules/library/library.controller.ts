@@ -1,8 +1,22 @@
-import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   type AddToLibraryBody,
   addToLibraryBodySchema,
   type AddToLibraryResponse,
+  type LibraryStatus,
+  type UpdateLibraryBody,
+  updateLibraryBodySchema,
+  userBookIdSchema,
 } from '@verso/shared';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -21,5 +35,61 @@ export class LibraryController {
     @Body(new ZodValidationPipe(addToLibraryBodySchema)) body: AddToLibraryBody,
   ): Promise<AddToLibraryResponse> {
     return this.library.add(user, body);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+    @Body(new ZodValidationPipe(updateLibraryBodySchema)) body: UpdateLibraryBody,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'change', target: body.status });
+  }
+
+  // Named actions change an existing book, so they answer 200 and not the 201 of a POST.
+
+  @Post(':id/finish')
+  @HttpCode(HttpStatus.OK)
+  finish(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'finish' });
+  }
+
+  @Post(':id/abandon')
+  @HttpCode(HttpStatus.OK)
+  abandon(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'abandon' });
+  }
+
+  @Post(':id/resume')
+  @HttpCode(HttpStatus.OK)
+  resume(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'resume' });
+  }
+
+  @Post(':id/start-over')
+  @HttpCode(HttpStatus.OK)
+  startOver(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'startOver' });
+  }
+
+  @Post(':id/reread')
+  @HttpCode(HttpStatus.OK)
+  reread(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.changeStatus(user, id, { type: 'reread' });
   }
 }

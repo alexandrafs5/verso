@@ -4,6 +4,7 @@ import {
   bookStatusSchema,
   libraryStatusSchema,
   tagColorSchema,
+  updateLibraryBodySchema,
 } from './library.js';
 
 describe('bookStatusSchema', () => {
@@ -45,6 +46,17 @@ describe('libraryStatusSchema', () => {
     expect(libraryStatusSchema.safeParse({ ...status, userBookId: 'x' }).success).toBe(false);
     expect(libraryStatusSchema.safeParse({ ...status, readCount: -1 }).success).toBe(false);
     expect(libraryStatusSchema.safeParse({ ...status, editionRef: 'ol:OL1W' }).success).toBe(false);
+  });
+});
+
+describe('updateLibraryBodySchema', () => {
+  it('accepts a status', () => {
+    expect(updateLibraryBodySchema.parse({ status: 'READ' })).toEqual({ status: 'READ' });
+  });
+
+  it('rejects a missing or unknown status', () => {
+    expect(updateLibraryBodySchema.safeParse({}).success).toBe(false);
+    expect(updateLibraryBodySchema.safeParse({ status: 'PAUSED' }).success).toBe(false);
   });
 });
 

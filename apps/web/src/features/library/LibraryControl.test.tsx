@@ -29,18 +29,21 @@ function renderControl(
   { locale = 'en', editionRef }: { locale?: Locale; editionRef?: string } = {},
 ) {
   const queryClient = new QueryClient();
-  return render(
+  const tree = (current: LibraryStatus | null) => (
     <NextIntlClientProvider locale={locale} messages={messages[locale]}>
       <QueryClientProvider client={queryClient}>
         <LibraryControl
           workRef="ol:OL1W"
           title="Pedro Páramo"
-          libraryStatus={libraryStatus}
+          libraryStatus={current}
           editionRef={editionRef}
         />
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const view = render(tree(libraryStatus));
+  /** What a refetch of the catalog does to the control. */
+  return { setStatus: (next: LibraryStatus | null) => view.rerender(tree(next)) };
 }
 
 const mainButton = () => screen.getByRole('button', { name: 'Want to read: Pedro Páramo' });
@@ -136,9 +139,9 @@ describe('LibraryControl', () => {
     expect(screen.getByRole('group', { name: 'Pedro Páramo' })).toBeInTheDocument();
   });
 
-  it('shows a saved book as a disabled status', () => {
+  it('shows a saved book as its status', () => {
     renderControl(status());
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Read' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Want to read/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/×/)).not.toBeInTheDocument();
   });
@@ -147,6 +150,100 @@ describe('LibraryControl', () => {
     renderControl(status({ status: 'READING', readCount: 2 }));
     expect(screen.getByText('×2')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Read 2 times')).toBeInTheDocument();
+  });
+
+  describe('status changes', () => {
+    const PATCH = `PATCH /api/v1/library/${UUID}`;
+    const dropdown = (name = 'Read') => screen.getByRole('button', { name });
+
+    it('lists the four statuses with the current one checked, by keyboard', async () => {
+      const user = userEvent.setup();
+      renderControl(status());
+
+      await user.tab();
+      expect(dropdown()).toHaveFocus();
+      await user.keyboard('{Enter}');
+
+      const items = screen.getAllByRole('menuitemradio');
+      expect(items.map((item) => item.textContent)).toEqual([
+        'Want to read',
+        'Reading',
+        'Read',
+        'Abandoned',
+      ]);
+      expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual([
+        'false',
+        'false',
+        'true',
+        'false',
+      ]);
+    });
+
+    it('changes the status by keyboard, with a toast, and returns the focus', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockApi({ [PATCH]: () => json(status({ status: 'READING' })) });
+      renderControl(status());
+
+      await user.tab();
+      await user.keyboard('{Enter}{ArrowDown}{Enter}');
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Status changed to Reading'));
+      expect(bodyOf(fetchMock.mock.calls[0]?.[1])).toEqual({ status: 'READING' });
+      await waitFor(() => expect(dropdown()).toHaveFocus());
+    });
+
+    it('sends nothing for the current status', async () => {
+      const fetchMock = mockApi({});
+      renderControl(status());
+
+      await userEvent.click(dropdown());
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Read' }));
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('disables the dropdown and keeps the old status while pending', async () => {
+      mockApi({ [PATCH]: () => new Promise<Response>(() => {}) });
+      renderControl(status());
+
+      await userEvent.click(dropdown());
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Reading' }));
+
+      await waitFor(() => expect(dropdown()).toBeDisabled());
+      expect(dropdown()).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('moves the focus to the add button when the book has left the library', async () => {
+      mockApi({ [PATCH]: () => problem(404, 'NOT_FOUND') });
+      const view = renderControl(status());
+
+      await userEvent.click(dropdown());
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Reading' }));
+      await waitFor(() => expect(dropdown()).toHaveFocus());
+      view.setStatus(null);
+
+      expect(mainButton()).toHaveFocus();
+    });
+
+    describe.each(['en', 'es'] as const)('failures in %s', (locale) => {
+      const { library, common, status: labels } = messages[locale];
+
+      it.each([
+        [404, 'NOT_FOUND', library.statusErrors.notFound],
+        [429, 'RATE_LIMITED', common.rateLimited],
+        [500, 'INTERNAL_ERROR', library.statusErrors.generic],
+      ] as const)('%i %s shows its toast and re-enables', async (code, error, message) => {
+        mockApi({ [PATCH]: () => problem(code, error) });
+        renderControl(status(), { locale });
+
+        await userEvent.click(dropdown(labels.READ));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: labels.READING }));
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+        await waitFor(() => expect(dropdown(labels.READ)).toBeEnabled());
+        await waitFor(() => expect(dropdown(labels.READ)).toHaveFocus());
+      });
+    });
   });
 
   const FAILURES = [

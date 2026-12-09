@@ -1,12 +1,18 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { type AddToLibraryBody, type AddToLibraryResponse, ErrorCode } from '@verso/shared';
+import {
+  type AddToLibraryBody,
+  type AddToLibraryResponse,
+  ErrorCode,
+  type LibraryStatus,
+} from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import type { AuthUser } from '../auth/index.js';
 import { CatalogService } from '../catalog/catalog.service.js';
-import { ReadingService } from '../reading/reading.service.js';
+import { ReadingService, type StatusCommand } from '../reading/reading.service.js';
+import { editionRefOf } from './domain/edition-ref.js';
 import { LibraryRepository } from './library.repository.js';
 
 const alreadyInLibrary = () =>
@@ -21,6 +27,38 @@ export class LibraryService {
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(ReadingService) private readonly readings: ReadingService,
   ) {}
+
+  /**
+   * Changes the status of a saved book, or runs a named action on it (SPEC 21). The row lock,
+   * the readings and the status share one transaction. 404 for a missing, foreign or archived
+   * book, so the answer never says that another user's book exists.
+   */
+  async changeStatus(
+    user: AuthUser,
+    userBookId: string,
+    command: StatusCommand,
+  ): Promise<LibraryStatus> {
+    const today = this.readings.today(user.timeZone);
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await this.repo.lockActive(tx, user.id, userBookId);
+      if (!locked) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+      const next = await this.readings.transition(tx, {
+        userBookId,
+        status: locked.status,
+        command,
+        today,
+      });
+      if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
+      // Counted under the lock, so the status and the count belong to the same moment.
+      const finished = await this.readings.countFinished([userBookId], tx);
+      return {
+        userBookId,
+        status: next ?? locked.status,
+        readCount: finished.get(userBookId) ?? 0,
+        editionRef: editionRefOf(locked.edition),
+      };
+    });
+  }
 
   /**
    * Adds a book (SPEC 20). The catalog rows are saved first, in their own transaction: they are

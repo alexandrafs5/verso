@@ -1,7 +1,13 @@
 import 'reflect-metadata';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { addToLibraryResponseSchema, problemSchema, workDetailSchema } from '@verso/shared';
+import {
+  addToLibraryResponseSchema,
+  type BookStatus,
+  libraryStatusSchema,
+  problemSchema,
+  workDetailSchema,
+} from '@verso/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -12,6 +18,7 @@ import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.prov
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { localToday } from '../reading/domain/local-date.js';
+import { type LifecycleChange, ReadingLifecycle } from '../reading/domain/reading-lifecycle.js';
 import { ReadingRepository } from '../reading/reading.repository.js';
 import { setupApp } from '../../setup-app.js';
 
@@ -31,7 +38,7 @@ let counter = 0;
 const uniqueEmail = (): string => `user${Date.now()}-${counter++}${EMAIL_DOMAIN}`;
 const uniqueKey = (suffix: 'W' | 'M') => `OL${SEED}${counter++}${suffix}`;
 
-describe('POST /v1/library (HTTP, real Postgres, fake provider)', () => {
+describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let server: Parameters<typeof request>[0];
@@ -364,5 +371,293 @@ describe('POST /v1/library (HTTP, real Postgres, fake provider)', () => {
     expectProblem(await post(cookie, { workRef: ref, status: 'READ' }), 503, 'CATALOG_UNAVAILABLE');
     expect(await prisma.work.count({ where: { olWorkKey: key } })).toBe(0);
     expect(await booksOf(id)).toEqual([]);
+  });
+
+  describe('status changes', () => {
+    const STATUSES = ['WANT_TO_READ', 'READING', 'READ', 'ABANDONED'] as const;
+
+    /** A new user with one book in the given status. */
+    const saved = async (status: BookStatus, timeZone = 'UTC') => {
+      const session = await createSession(timeZone);
+      const res = await post(session.cookie, { workRef: olWork().ref, status }).expect(201);
+      return { ...session, book: addToLibraryResponseSchema.parse(res.body) };
+    };
+    const patch = (cookie: string, id: string, body: object) =>
+      request(server)
+        .patch(`/api/v1/library/${id}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+    const stored = (id: string) =>
+      prisma.userBook.findUniqueOrThrow({
+        where: { id },
+        include: { readings: { orderBy: { number: 'asc' } } },
+      });
+
+    const snapshot = (readings: Awaited<ReturnType<typeof stored>>['readings']) =>
+      readings.map((r) => ({
+        number: r.number,
+        state: r.state,
+        startedOn: day(r.startedOn),
+        finishedOn: day(r.finishedOn),
+        currentPage: r.currentPage,
+        percentBp: r.percentBp,
+      }));
+
+    /** What the domain says the readings become. */
+    const apply = (before: ReturnType<typeof snapshot>, changes: LifecycleChange[]) => {
+      let readings = [...before];
+      for (const change of changes) {
+        if (change.type === 'CREATE_READING') readings.push(change.reading);
+        if (change.type === 'DELETE_READING') {
+          readings = readings.filter((r) => r.number !== change.number);
+        }
+        if (change.type === 'UPDATE_READING') {
+          readings = readings.map((r) =>
+            r.number === change.number ? { ...r, ...change.patch } : r,
+          );
+        }
+      }
+      return readings;
+    };
+
+    it.each(STATUSES.flatMap((from) => STATUSES.map((to) => [from, to] as const)))(
+      'changes %s to %s as the lifecycle says',
+      async (from, to) => {
+        const { cookie, book } = await saved(from);
+        const before = snapshot((await stored(book.userBookId)).readings);
+
+        const res = await patch(cookie, book.userBookId, { status: to });
+
+        expect(res.status).toBe(200);
+        const body = libraryStatusSchema.parse(res.body);
+        const changes = ReadingLifecycle.changeStatus(
+          { status: from, readings: before.map((r) => ({ ...r, hasSessions: false })) },
+          to,
+          localToday('UTC'),
+        );
+        const after = await stored(book.userBookId);
+        expect(after.status).toBe(to);
+        expect(snapshot(after.readings)).toEqual(apply(before, changes));
+        expect(body).toEqual({
+          userBookId: book.userBookId,
+          status: to,
+          readCount: after.readings.filter((r) => r.state === 'FINISHED').length,
+          editionRef: book.editionRef,
+        });
+      },
+    );
+
+    it('writes nothing for the current status', async () => {
+      const { cookie, book } = await saved('READING');
+      const before = await stored(book.userBookId);
+
+      await patch(cookie, book.userBookId, { status: 'READING' }).expect(200);
+
+      expect(await stored(book.userBookId)).toEqual(before);
+    });
+
+    it.each([{}, { status: 'PAUSED' }])('answers 400 for the body %o', async (body) => {
+      const { cookie, book } = await saved('READ');
+      expectProblem(await patch(cookie, book.userBookId, body), 400, 'VALIDATION_ERROR');
+    });
+
+    it('answers 400 for a malformed id', async () => {
+      const { cookie } = await createSession();
+      expectProblem(await patch(cookie, 'nope', { status: 'READ' }), 400, 'VALIDATION_ERROR');
+    });
+
+    // UTC+14 and UTC-11: at any moment at least one of them is on another date than UTC.
+    it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+      'starts and finishes on the date in %s',
+      async (timeZone) => {
+        const { cookie, book } = await saved('WANT_TO_READ', timeZone);
+        const before = localToday(timeZone);
+
+        await patch(cookie, book.userBookId, { status: 'READING' }).expect(200);
+        await patch(cookie, book.userBookId, { status: 'READ' }).expect(200);
+
+        const [reading] = (await stored(book.userBookId)).readings;
+        const today = [before, localToday(timeZone)];
+        expect(today).toContain(day(reading?.startedOn));
+        expect(today).toContain(day(reading?.finishedOn));
+      },
+    );
+
+    it('answers 401 without a session and 403 without the web origin', async () => {
+      const { cookie, book } = await saved('READ');
+      const url = `/api/v1/library/${book.userBookId}`;
+      expectProblem(
+        await patch('', book.userBookId, { status: 'READING' }),
+        401,
+        'UNAUTHENTICATED',
+      );
+      expectProblem(
+        await request(server).patch(url).set('Cookie', cookie).send({ status: 'READING' }),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expect((await stored(book.userBookId)).status).toBe('READ');
+    });
+
+    it("answers 404 for another user's, an archived or an unknown book", async () => {
+      const { cookie, book } = await saved('READ');
+      const other = await createSession();
+      const change = { status: 'READING' };
+
+      expectProblem(await patch(other.cookie, book.userBookId, change), 404, 'NOT_FOUND');
+      expectProblem(await patch(cookie, uuidv7(), change), 404, 'NOT_FOUND');
+      await prisma.userBook.update({
+        where: { id: book.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      expectProblem(await patch(cookie, book.userBookId, change), 404, 'NOT_FOUND');
+
+      const after = await stored(book.userBookId);
+      expect(after.status).toBe('READ');
+      expect(after.readings).toHaveLength(1);
+    });
+
+    it('answers 500 for an inconsistent stored state and writes nothing', async () => {
+      const { cookie, book } = await saved('READING');
+      await prisma.reading.deleteMany({ where: { userBookId: book.userBookId } });
+
+      const res = await patch(cookie, book.userBookId, { status: 'READ' });
+
+      expectProblem(res, 500, 'INTERNAL_ERROR');
+      expect(await stored(book.userBookId)).toMatchObject({ status: 'READING', readings: [] });
+    });
+
+    it('creates at most one reading for two concurrent changes to the same status', async () => {
+      const { cookie, book } = await saved('WANT_TO_READ');
+      const change = () => patch(cookie, book.userBookId, { status: 'READING' });
+
+      const results = await Promise.all([change(), change()]);
+
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      expect((await stored(book.userBookId)).readings).toHaveLength(1);
+    });
+
+    it('counts against the writes bucket', async () => {
+      const { cookie, book } = await saved('READ');
+      const res = await patch(cookie, book.userBookId, { status: 'READ' }).expect(200);
+      expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
+    });
+
+    const ACTIONS = [
+      ['finish', 'READING', 'READ'],
+      ['abandon', 'READING', 'ABANDONED'],
+      ['resume', 'ABANDONED', 'READING'],
+      ['start-over', 'ABANDONED', 'READING'],
+      ['reread', 'READ', 'READING'],
+    ] as const;
+    const act = (cookie: string, id: string, action: string) =>
+      request(server)
+        .post(`/api/v1/library/${id}/${action}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie);
+
+    it.each(ACTIONS)('runs %s on a %s book', async (action, from, to) => {
+      const { cookie, book } = await saved(from);
+      const before = snapshot((await stored(book.userBookId)).readings);
+
+      const res = await act(cookie, book.userBookId, action);
+
+      expect(res.status).toBe(200);
+      expect(res.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(libraryStatusSchema.parse(res.body)).toMatchObject({ status: to });
+      const method = action === 'start-over' ? 'startOver' : action;
+      const changes = ReadingLifecycle[method](
+        { status: from, readings: before.map((r) => ({ ...r, hasSessions: false })) },
+        localToday('UTC'),
+      );
+      const after = await stored(book.userBookId);
+      expect(after.status).toBe(to);
+      expect(snapshot(after.readings)).toEqual(apply(before, changes));
+    });
+
+    it.each(ACTIONS)('rejects %s from every status but %s', async (action, from) => {
+      for (const status of STATUSES.filter((candidate) => candidate !== from)) {
+        const { cookie, book } = await saved(status);
+        const before = await stored(book.userBookId);
+
+        expectProblem(await act(cookie, book.userBookId, action), 409, 'INVALID_TRANSITION');
+
+        expect(await stored(book.userBookId)).toEqual(before);
+      }
+    });
+
+    it('resumes the abandoned reading, and starts over with a new one', async () => {
+      const resumed = await saved('ABANDONED');
+      await act(resumed.cookie, resumed.book.userBookId, 'resume').expect(200);
+      expect((await stored(resumed.book.userBookId)).readings).toMatchObject([
+        { number: 1, state: 'IN_PROGRESS' },
+      ]);
+
+      const restarted = await saved('ABANDONED');
+      await act(restarted.cookie, restarted.book.userBookId, 'start-over').expect(200);
+      expect((await stored(restarted.book.userBookId)).readings).toMatchObject([
+        { number: 1, state: 'ABANDONED' },
+        { number: 2, state: 'IN_PROGRESS' },
+      ]);
+    });
+
+    it('counts one more read after a reread and a finish', async () => {
+      const { cookie, book } = await saved('READ');
+
+      await act(cookie, book.userBookId, 'reread').expect(200);
+      const res = await act(cookie, book.userBookId, 'finish').expect(200);
+
+      expect(res.body).toMatchObject({ status: 'READ', readCount: book.readCount + 1 });
+    });
+
+    it.each(ACTIONS)('guards %s on a %s book against other callers', async (action, from) => {
+      const { cookie, book } = await saved(from);
+      const other = await createSession();
+      const before = await stored(book.userBookId);
+
+      expectProblem(await act('', book.userBookId, action), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await request(server)
+          .post(`/api/v1/library/${book.userBookId}/${action}`)
+          .set('Cookie', cookie),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expectProblem(await act(other.cookie, book.userBookId, action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, uuidv7(), action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, 'nope', action), 400, 'VALIDATION_ERROR');
+      expect(await stored(book.userBookId)).toEqual(before);
+
+      await prisma.userBook.update({
+        where: { id: book.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      expectProblem(await act(cookie, book.userBookId, action), 404, 'NOT_FOUND');
+      const archived = await stored(book.userBookId);
+      expect(archived.status).toBe(before.status);
+      expect(archived.readings).toEqual(before.readings);
+    });
+
+    it('answers 500 for an action on an inconsistent state, and logs the book', async () => {
+      const { cookie, book } = await saved('READING');
+      await prisma.reading.deleteMany({ where: { userBookId: book.userBookId } });
+      const log = vi.spyOn(Logger.prototype, 'error');
+
+      expectProblem(await act(cookie, book.userBookId, 'finish'), 500, 'INTERNAL_ERROR');
+
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(book.userBookId));
+      expect(await stored(book.userBookId)).toMatchObject({ status: 'READING', readings: [] });
+    });
+
+    it('gives one 200 and one 409 for two concurrent finishes', async () => {
+      const { cookie, book } = await saved('READING');
+      const finish = () => act(cookie, book.userBookId, 'finish');
+
+      const results = await Promise.all([finish(), finish()]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect((await stored(book.userBookId)).readings).toMatchObject([{ state: 'FINISHED' }]);
+    });
   });
 });
