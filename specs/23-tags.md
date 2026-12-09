@@ -270,52 +270,52 @@ Integration tests need Postgres (`docker compose up -d`). Manual checks need `pn
 
 Tag endpoints:
 
-- [ ] All five routes return `401` without a session, and the four writes return `403` without a correct `Origin`.
-- [ ] `GET /v1/tags` returns only the session user's tags, by name.
-- [ ] `bookCount` counts archived books too.
-- [ ] A name is trimmed and its inner whitespace collapsed before it is stored.
-- [ ] An empty name, a name over 30 characters or an unknown color returns `400`.
-- [ ] "favorites" returns `409 TAG_NAME_TAKEN` when the user has "Favorites", on create and on rename.
-- [ ] Renaming "favorites" to "Favorites" succeeds.
-- [ ] Two users can hold the same name.
-- [ ] The 51st create returns `409 TAG_LIMIT_REACHED`, also when two creates run at once with 49 tags.
-- [ ] `PATCH` and `DELETE` of another user's tag return `404` and change nothing.
-- [ ] A `PATCH` without `name` and `color` returns `400`.
-- [ ] A delete removes the links and keeps the books.
+- [x] All five routes return `401` without a session, and the four writes return `403` without a correct `Origin`.
+- [x] `GET /v1/tags` returns only the session user's tags, by name.
+- [x] `bookCount` counts archived books too.
+- [x] A name is trimmed and its inner whitespace collapsed before it is stored.
+- [x] An empty name, a name over 30 characters or an unknown color returns `400`.
+- [x] "favorites" returns `409 TAG_NAME_TAKEN` when the user has "Favorites", on create and on rename.
+- [x] Renaming "favorites" to "Favorites" succeeds.
+- [x] Two users can hold the same name.
+- [x] The 51st create returns `409 TAG_LIMIT_REACHED`, also when two creates run at once with 49 tags.
+- [x] `PATCH` and `DELETE` of another user's tag return `404` and change nothing.
+- [x] A `PATCH` without `name` and `color` returns `400`.
+- [x] A delete removes the links and keeps the books.
 
 Assignment endpoint:
 
-- [ ] `PUT` adds and removes links so that the book has exactly the sent set.
-- [ ] `[]` removes every tag of the book.
-- [ ] A foreign or unknown tag id returns `422 TAG_NOT_FOUND` and writes nothing.
-- [ ] A foreign, archived or unknown book returns `404` and writes nothing.
-- [ ] A malformed `{id}` or more than 50 ids returns `400`.
-- [ ] All four writes count against the `writes` bucket.
+- [x] `PUT` adds and removes links so that the book has exactly the sent set.
+- [x] `[]` removes every tag of the book.
+- [x] A foreign or unknown tag id returns `422 TAG_NOT_FOUND` and writes nothing.
+- [x] A foreign, archived or unknown book returns `404` and writes nothing.
+- [x] A malformed `{id}` or more than 50 ids returns `400`.
+- [x] All four writes count against the `writes` bucket.
 
 Web:
 
 - [ ] `/settings` redirects to `/settings/tags`, and the avatar menu link works.
 - [ ] A created tag shows in the list, in the S7 chip row and in the card menu without a page reload.
-- [ ] A rename saves on Enter and on blur, and Escape restores the name.
-- [ ] The delete line shows the right count, and "Cancel" changes nothing.
-- [ ] A new tag takes the least used color.
-- [ ] With 50 tags, create is disabled and says why.
+- [x] A rename saves on Enter and on blur, and Escape restores the name.
+- [x] The delete line shows the right count, and "Cancel" changes nothing.
+- [x] A new tag takes the least used color.
+- [x] With 50 tags, create is disabled and says why.
 - [ ] Each failure in this spec shows its message in EN and ES.
-- [ ] "Manage tags" shows on S7 for a user without tags.
-- [ ] A toggle in the card menu flips at once and keeps the menu open.
-- [ ] Three fast toggles end with the stored set equal to the checkboxes.
-- [ ] A failed toggle shows a toast and the checkboxes show the stored set.
-- [ ] With a tag filter, the card leaves only after the menu closes, and the focus is not lost.
-- [ ] The list view has no new actions.
+- [x] "Manage tags" shows on S7 for a user without tags.
+- [x] A toggle in the card menu flips at once and keeps the menu open.
+- [x] Three fast toggles end with the stored set equal to the checkboxes.
+- [x] A failed toggle shows a toast and the checkboxes show the stored set.
+- [x] With a tag filter, the card leaves only after the menu closes, and the focus is not lost.
+- [x] The list view has no new actions.
 - [ ] Settings, swatches, confirm line and card menu work with the keyboard only, with a visible focus ring.
-- [ ] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
+- [x] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
 
 Docs and checks:
 
-- [ ] `ARCHITECTURE.md` §8 describes the five routes, their errors and the missing cursor.
-- [ ] `docs/DESIGN.md` S7 and S13 match this spec.
-- [ ] `ROADMAP.md` ticks M4.5.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `ARCHITECTURE.md` §8 describes the five routes, their errors and the missing cursor.
+- [x] `docs/DESIGN.md` S7 and S13 match this spec.
+- [x] `ROADMAP.md` ticks M4.5.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states: Settings → Tags
 

@@ -517,8 +517,9 @@ Conventions:
 | POST | `/v1/library/{id}/finish` · `/reread` · `/abandon` · `/resume` · `/start-over` | Lifecycle actions, no body. Same 200 and 404 as `PATCH`; 409 `INVALID_TRANSITION` from a status that does not allow the action. Same `UserBook` row lock (SPEC 21) |
 | POST | `/v1/library/{id}/archive` · `/restore` | Archive and restore |
 | DELETE | `/v1/library/{id}` | Delete permanently |
-| PUT | `/v1/library/{id}/tags` | Set tags |
-| GET / POST / PATCH / DELETE | `/v1/tags`, `/v1/tags/{id}` | Tag management |
+| PUT | `/v1/library/{id}/tags` | `{ tagIds }`, the full new set (at most 50, `[]` removes all). 200 `{ userBookId, tags }`, tags by name. 404 `NOT_FOUND` for a missing, foreign or archived book; 422 `TAG_NOT_FOUND` for an unknown or foreign tag, with nothing written. The `UserBook` row is locked while the change runs (SPEC 23) |
+| GET / POST | `/v1/tags` | `GET`: 200 `{ items }`, every tag of the user by name with `bookCount` (archived books included). No cursor, as an exception to the list convention: a user has at most 50 tags. `POST` `{ name, color }`: 201 with the tag. The name is trimmed, inner spaces collapsed, 1–30 characters, unique ignoring case. 409 `TAG_NAME_TAKEN` or `TAG_LIMIT_REACHED` (SPEC 23) |
+| PATCH / DELETE | `/v1/tags/{id}` | `PATCH` `{ name?, color? }`, at least one: 200 with the tag, 409 `TAG_NAME_TAKEN`. `DELETE`: 204, removes the tag and its links and keeps the books. Both 404 `NOT_FOUND` for a missing or foreign tag |
 | GET | `/v1/library/{id}/readings` | Reading history |
 | PATCH | `/v1/readings/{id}` | Edit dates |
 | GET / POST | `/v1/library/{id}/sessions` | List and log progress (returns streak and `suggestFinish`) |

@@ -61,7 +61,7 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M4.3** Status changes and lifecycle endpoints (finish, reread, abandon, resume, start over).
 - [x] **M4.4** S7 library: status tabs with counts, tag chips filter, sort, grid/list, hover overlay (SPEC 22).
 - [x] **M4.4b** Change the saved edition from the work page (`PATCH` with `editionRef`), and show the saved edition's cover there. Progress conversion stays in M5.2.
-- [ ] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7.
+- [x] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7 (SPEC 23).
 - [ ] **M4.6** Archive, restore, delete permanently (dialog from S8); Settings → Data → archived books.
 
 Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") and series stored in our own tables.

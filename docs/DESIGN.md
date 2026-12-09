@@ -270,8 +270,8 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 - A "Back" button above the header (see S3), also while loading.
 - Header: "Library" + total count; view toggle (grid / list, icon plus text label); sort menu: date added, title, author, rating, progress, date finished; "Add book" button (→ search).
 - **Status tabs:** Reading · Read · Want to read · Abandoned · All (each with count). The screen opens on All, sorted by date added. Each sort has one direction: newest, A to Z or highest first, with books without the value last. Author sorts by the last word of the first author's name.
-- **Tag chips** row under the tabs (colored dot + name), multi-select to filter; a book with any selected tag shows. The row is hidden for a user without tags. The "Manage tags" link (→ Settings) arrives with M4.5.
-- **Grid card:** cover only. Thin progress bar on Reading books; small "×2" mark on rereads. On hover or keyboard focus: overlay with title, author, rating, and a "more" button with the quick menu. Without hover (touch) there is no overlay and the "more" button is always visible. The quick menu changes the status; tags join it in M4.5 and hide from profile in M6.3.
+- **Tag chips** row under the tabs (colored dot + name), multi-select to filter; a book with any selected tag shows. The chips are hidden for a user without tags. A "Manage tags" link (→ Settings → Tags) sits at the end of the row for every user, also with an empty library, so the first tag can be created from a phone.
+- **Grid card:** cover only. Thin progress bar on Reading books; small "×2" mark on rereads. On hover or keyboard focus: overlay with title, author, rating, and a "more" button with the quick menu. Without hover (touch) there is no overlay and the "more" button is always visible. The quick menu changes the status, then lists the tags as checkboxes (it stays open while they change; a filtered book leaves when it closes), then "Manage tags". Hide from profile joins it in M6.3. The list view has no quick menu.
 - **List row:** cover, title, author, status, progress, rating, tags, date (the finish date when sorted by date finished, else the date added). Phones show cover, title, author, status, progress and the lock. The alt text of a cover also names the authors ("Cover of {title}, by {authors}"), because it names the link.
 - A card or row opens the work page until S8 exists (M5.4).
 - Progress shows only for Reading books.
@@ -333,13 +333,13 @@ The most important screen.
 
 ### S13. Settings
 
-Left sub-navigation (top tabs on mobile):
+A "Back" button, then a left sub-navigation (top tabs on mobile). It lists only the sections already built; `/settings` opens the first of them (Tags until the others arrive):
 
 1. **Profile:** photo, display name, username, bio.
 2. **Account:** email (change with verification), password, link/unlink Google.
 3. **Preferences:** rating style, progress style, language (English / Español), theme (System / Light / Dark), time zone.
 4. **Privacy:** profile Public / Private; default annotation visibility; list of books hidden from profile (unhide each).
-5. **Tags:** create, rename, change color (from the tag palette), delete (with count of affected books).
+5. **Tags:** create, rename, change color (from the tag palette), delete (with count of affected books, archived ones included). Names have 1–30 characters, unique ignoring case, at most 50 tags. The name is edited in place (saved on Enter or blur, Escape restores); the color swatches open under the row and save on click; delete asks for confirmation in the row. A new tag takes the least used color.
 6. **Yearly goal:** set or change.
 7. **Data:** Import from Goodreads (→ S15); Export my library — choose CSV or JSON; archived books (restore).
 8. **Delete account:** explanation + confirmation by typing the username.
