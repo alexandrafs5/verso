@@ -90,7 +90,8 @@
     "errorBody": "Check your connection and try again.",
     "loadMore": "Load more",
     "loadingMore": "Loading more",
-    "loadMoreError": "We couldn’t load more books."
+    "loadMoreError": "We couldn’t load more books.",
+    "rating": "Rating:"
   },
   "shell": {
     "wordmark": "Verso",

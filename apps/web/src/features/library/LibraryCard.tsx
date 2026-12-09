@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { LockIcon } from '@/components/ui/icons';
-import { BookCover, ProgressBar, RatingDisplay } from '@/components/verso';
+import { BookCover, ProgressBar } from '@/components/verso';
 import { workHref } from '@/features/catalog/hrefs';
 import { cn } from '@/lib/utils';
 import { CardMenu } from './CardMenu';
-import { useLibraryFormat } from './library-format';
+import { LibraryRating } from './LibraryRating';
 
 /** The alt text of a cover, which also names the link around it. */
 export function useCoverAlt() {
@@ -35,7 +35,6 @@ type LibraryCardProps = {
  */
 export function LibraryCard({ book, onChangeStart }: LibraryCardProps) {
   const t = useTranslations();
-  const format = useLibraryFormat();
   const coverAlt = useCoverAlt();
 
   return (
@@ -69,15 +68,7 @@ export function LibraryCard({ book, onChangeStart }: LibraryCardProps) {
             <span aria-hidden="true" className="line-clamp-2 text-xs text-muted">
               {book.authors.join(', ')}
             </span>
-            {book.rating !== null && format.ratingStyle ? (
-              <RatingDisplay
-                value={book.rating}
-                style={format.ratingStyle}
-                formatted={format.rating(book.rating, format.ratingStyle)}
-                emptyLabel={t('rating.empty')}
-                className="flex-wrap"
-              />
-            ) : null}
+            <LibraryRating value={book.rating} className="flex-wrap" />
           </span>
           {book.hiddenFromProfile ? (
             <span className={cn(MARK, 'top-1 left-1')}>

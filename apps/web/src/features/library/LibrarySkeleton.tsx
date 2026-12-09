@@ -42,16 +42,19 @@ export function LibrarySkeleton() {
   return (
     <div aria-hidden="true">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Skeleton className="h-12 w-48" />
+        <Skeleton className="h-9 w-48 md:h-12" />
         <div className="flex flex-wrap gap-2">
           <Skeleton className="h-11 w-40 md:h-10" />
           <Skeleton className="h-11 w-56 md:h-10" />
           <Skeleton className="h-11 w-32 md:h-10" />
         </div>
       </div>
-      <div className="mt-6 flex gap-6 overflow-hidden border-b border-border pb-3">
+      {/* As tall as the tab row: 44px tabs and their rule. */}
+      <div className="mt-6 flex gap-6 overflow-hidden border-b border-border">
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-5 w-20 shrink-0" />
+          <div key={i} className="flex h-11 shrink-0 items-center">
+            <Skeleton className="h-5 w-20" />
+          </div>
         ))}
       </div>
       <div className="mt-6">

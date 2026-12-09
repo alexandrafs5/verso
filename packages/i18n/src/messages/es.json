@@ -90,7 +90,8 @@
     "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
     "loadMore": "Cargar más",
     "loadingMore": "Cargando más",
-    "loadMoreError": "No pudimos cargar más libros."
+    "loadMoreError": "No pudimos cargar más libros.",
+    "rating": "Valoración:"
   },
   "shell": {
     "wordmark": "Verso",

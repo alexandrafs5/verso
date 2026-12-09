@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { LockIcon } from '@/components/ui/icons';
-import { BookCover, RatingDisplay, TagChip } from '@/components/verso';
+import { BookCover, TagChip } from '@/components/verso';
 import { workHref } from '@/features/catalog/hrefs';
 import { cn } from '@/lib/utils';
 import { useLibraryFormat } from './library-format';
 import { ROW_COLUMNS } from './library-layout';
 import { useCoverAlt } from './LibraryCard';
+import { LibraryRating } from './LibraryRating';
 
 // An empty cell keeps its column on desktop and takes no space below it.
 const CELL = 'min-w-0 empty:hidden min-[1200px]:empty:block';
@@ -56,14 +57,7 @@ export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySor
             {book.progress ? format.progress(book.progress) : null}
           </span>
           <span className={cn(CELL, 'max-md:hidden')}>
-            {book.rating !== null && format.ratingStyle ? (
-              <RatingDisplay
-                value={book.rating}
-                style={format.ratingStyle}
-                formatted={format.rating(book.rating, format.ratingStyle)}
-                emptyLabel={t('rating.empty')}
-              />
-            ) : null}
+            {book.rating === null ? null : <LibraryRating value={book.rating} />}
           </span>
           <span className={cn(CELL, 'flex flex-wrap gap-1 max-md:hidden')}>
             {book.tags.map((tag) => (

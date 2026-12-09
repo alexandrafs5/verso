@@ -1,14 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { LibraryItem, LibraryResponse } from '@verso/shared';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseMe, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
 import { LibraryPage } from './LibraryPage';
 
-const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), search: '' }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), search: '' }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: nav.push, replace: nav.replace }),
+  useRouter: () => ({ push: nav.push, replace: nav.replace, back: nav.back }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -86,6 +88,93 @@ describe('LibraryPage', () => {
     expect(links[0]).toHaveAttribute('href', `/works/${id(101)}`);
     expect(links[0]).toHaveAccessibleName(/Cover of Book 1, by Juan Rulfo/);
     expect(screen.getByRole('link', { name: t.addBook })).toHaveAttribute('href', '/search');
+  });
+
+  it('offers to go back, to Home when the page was opened directly', async () => {
+    open();
+    await screen.findByRole('list', { name: t.booksLabel });
+
+    await userEvent.click(screen.getByRole('button', { name: messages.en.common.back }));
+
+    // The test window has no history behind it.
+    expect(nav.push).toHaveBeenCalledWith('/home');
+  });
+
+  it('shows a skeleton with the back button while the library loads', () => {
+    mockApi({
+      'GET /api/v1/library': () => new Promise<Response>(() => {}),
+      'GET /api/v1/me': () => json(baseMe),
+    });
+    renderWithProviders(<LibraryPage />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(t.loading);
+    expect(screen.getByRole('button', { name: messages.en.common.back })).toBeVisible();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  /** Renders again with another URL, as the router would. */
+  function openThen(search: string, second: () => Response | Promise<Response>) {
+    const tags = [{ id: id(7), name: 'Favorites', color: 'WINE' as const }];
+    nav.search = '';
+    mockApi({
+      'GET /api/v1/library': (_init, url) =>
+        url.includes('?') ? second() : json(library({ tags })),
+      'GET /api/v1/me': () => json(baseMe),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = () => (
+      <NextIntlClientProvider locale="en" messages={messages.en}>
+        <QueryClientProvider client={client}>
+          <LibraryPage />
+        </QueryClientProvider>
+      </NextIntlClientProvider>
+    );
+    const view = render(ui());
+    return async () => {
+      await screen.findByRole('list', { name: t.booksLabel });
+      nav.search = search;
+      view.rerender(ui());
+    };
+  }
+
+  it('keeps the header and tabs while another tab loads', async () => {
+    const change = openThen('status=READ', () => new Promise<Response>(() => {}));
+
+    await change();
+
+    expect(screen.getByText('5 books')).toBeVisible();
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.queryByRole('list', { name: t.booksLabel })).not.toBeInTheDocument();
+  });
+
+  it('keeps the total, counts and tags when a change fails', async () => {
+    const change = openThen(`tags=${id(7)}`, () => problem(500, 'INTERNAL_ERROR'));
+
+    await change();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errorHeading);
+    expect(screen.getByText('5 books')).toBeVisible();
+    expect(screen.getByRole('tab', { name: /^All5/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Favorites' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('disables the quick menu of a card while its change is pending', async () => {
+    mockApi({
+      'GET /api/v1/library': () => json(library()),
+      'GET /api/v1/me': () => json(baseMe),
+      [`PATCH /api/v1/library/${id(1)}`]: () => new Promise<Response>(() => {}),
+    });
+    renderWithProviders(<LibraryPage />);
+
+    await pick('Book 1', 'Read');
+
+    const more = screen.getByRole('button', { name: 'More actions for Book 1' });
+    await waitFor(() => expect(more).toBeDisabled());
+    expect(more).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'More actions for Book 2' })).toBeEnabled();
   });
 
   it('requests the tab and sort of the URL', async () => {
@@ -181,6 +270,8 @@ describe('LibraryPage', () => {
     await waitFor(() => expect(within(list).getAllByRole('link')).toHaveLength(3));
     expect(requests()).toEqual(['/api/v1/library', '/api/v1/library?cursor=next']);
     expect(screen.queryByRole('button', { name: t.loadMore })).not.toBeInTheDocument();
+    // The button is gone, so the focus is on the first book it brought.
+    await waitFor(() => expect(within(list).getByRole('link', { name: /Book 3/ })).toHaveFocus());
   });
 
   it('keeps the books when the next page fails, and retries', async () => {

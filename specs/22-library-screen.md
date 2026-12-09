@@ -1,8 +1,9 @@
 # SPEC 22 — Library screen (M4.4)
 
-> **Status:** Approved
-> **Depends on:** SPEC 03, SPEC 04, SPEC 05, SPEC 06, SPEC 11, SPEC 19, SPEC 20, SPEC 21
+> **Status:** Implemented
+> **Depends on:** SPEC 03, SPEC 04, SPEC 05, SPEC 06, SPEC 11, SPEC 14, SPEC 18, SPEC 19, SPEC 20, SPEC 21
 > **Date:** 2026-12-08
+> **Amended after manual testing and review (2026-12-08):** the page has a "Back" button, and the cover is only the saved edition's; without one the generated cover shows, never another edition's.
 > **Objective:** Let a signed-in user browse their library on `/library`, with status tabs, a tag filter, sorting, a grid or list view and a quick status change.
 
 ## Why this spec exists
@@ -24,6 +25,7 @@ The scope is larger than the usual PR (shared contract, one endpoint and one scr
 - Grid view and list view, with "Load more".
 - Grid card overlay and a quick menu that changes the status.
 - Skeleton, empty and error states, in EN and ES.
+- A "Back" button above the header, as on S2, S3, S5 and S6 (SPEC 18). It goes back in history, or to Home.
 - Doc updates: `ARCHITECTURE.md` §7 and §8, `docs/DESIGN.md` S7, and `ROADMAP.md` (tick M4.4, amend M4.5 and M6.3).
 
 **Out of scope (for future specs):**
@@ -123,7 +125,7 @@ Sorts have one fixed direction:
 Item rules:
 
 - `title` is the work title.
-- `coverUrl` is the cover of the saved edition, else the cover of the oldest saved edition of the work that has one, else null. The endpoint never calls Open Library.
+- `coverUrl` is the cover of the saved edition, else null (the web draws the generated cover). The endpoint never calls Open Library.
 - `progress` is set only when the status is `READING` and an `IN_PROGRESS` reading exists.
 - The preferred unit is `UserBook.progressStyle`, else `User.progressStyle`. `unit` is `PAGES` only when that is the preference and both `currentPage` and `pageCount` exist.
 - `readCount` counts FINISHED readings.
@@ -140,7 +142,7 @@ apps/api/src/modules/library/
    └─ library-progress.ts         resolves the progress unit
 ```
 
-`LibraryListRepository` reads `Work`, `Edition`, `Author`, `Reading`, `Tag` and `UserBookTag` in one query path. It never writes. This is a recorded exception to the cross-module rule, because filtering, sorting and paging happen in the database. `ARCHITECTURE.md` §7 states it.
+`LibraryListRepository` reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` in one query path. It never writes. This is a recorded exception to the cross-module rule, because filtering, sorting and paging happen in the database. `ARCHITECTURE.md` §7 states it.
 
 ### Web
 
@@ -153,6 +155,8 @@ apps/web/src/features/library/
 ├─ library-params.ts     reads and writes the URL
 ├─ library-view.ts       localStorage
 └─ use-library.ts        infinite query
+   also: LibraryLoading, LibraryRating, LoadMore, CardMenu, ViewToggle, library-cache,
+   library-format, library-layout, use-focus-after-leave
 ```
 
 State:
@@ -168,6 +172,7 @@ State:
 
 ### Header and filters
 
+- A "Back" button above the header, also in the loading state.
 - "Library" and the total, with plural forms ("1 book", "2 books").
 - View toggle with two buttons, "Grid" and "List", each with an icon and a text label. The active one has `aria-pressed`.
 - Sort menu: Date added, Title, Author, Rating, Progress, Date finished.
@@ -238,69 +243,69 @@ Integration tests need Postgres (`docker compose up -d`). Manual checks need `pn
 
 Endpoint:
 
-- [ ] Without a session the request returns `401`.
-- [ ] Another user's books and tags never appear in `items`, `counts`, `total` or `tags`.
-- [ ] Archived books appear in none of `items`, `counts` or `total`.
-- [ ] `status` filters the items and does not change `counts` or `total`.
-- [ ] Two tag ids return books that have either one, each book once.
-- [ ] `counts` follow the tag filter and `total` does not.
-- [ ] A foreign tag id returns no books and no error.
-- [ ] Each of the six sorts gives the order in the sort table, with missing values last.
-- [ ] "Juan Rulfo" sorts under R, and "Ángel" sorts with A.
-- [ ] Following `nextCursor` returns every book once, with no cursor after the last page.
-- [ ] A bad cursor returns `400 INVALID_CURSOR`. A bad `status`, `sort`, `tags` or `limit` returns `400 VALIDATION_ERROR`.
-- [ ] `coverUrl` follows the three-step rule.
-- [ ] `progress` is null for every status except `READING`.
-- [ ] `unit` is `PERCENT` when the page count or the current page is missing.
-- [ ] The book's `progressStyle` wins over the user's.
-- [ ] The number of database queries does not grow with the number of books.
-- [ ] The request makes no call to the catalog provider.
+- [x] Without a session the request returns `401`.
+- [x] Another user's books and tags never appear in `items`, `counts`, `total` or `tags`.
+- [x] Archived books appear in none of `items`, `counts` or `total`.
+- [x] `status` filters the items and does not change `counts` or `total`.
+- [x] Two tag ids return books that have either one, each book once.
+- [x] `counts` follow the tag filter and `total` does not.
+- [x] A foreign tag id returns no books and no error.
+- [x] Each of the six sorts gives the order in the sort table, with missing values last.
+- [x] "Juan Rulfo" sorts under R, and "Ángel" sorts with A.
+- [x] Following `nextCursor` returns every book once, with no cursor after the last page.
+- [x] A bad cursor returns `400 INVALID_CURSOR`. A bad `status`, `sort`, `tags` or `limit` returns `400 VALIDATION_ERROR`.
+- [x] `coverUrl` is the saved edition's cover or null, never another edition's.
+- [x] `progress` is null for every status except `READING`.
+- [x] `unit` is `PERCENT` when the page count or the current page is missing.
+- [x] The book's `progressStyle` wins over the user's.
+- [x] The number of database queries does not grow with the number of books.
+- [x] The request makes no call to the catalog provider.
 
 Web:
 
-- [ ] `/library` opens on All, sorted by date added, in grid view.
-- [ ] Tab, tags and sort survive a reload and are in the URL.
-- [ ] The view survives a reload and is not in the URL.
-- [ ] A user without tags sees no chip row.
-- [ ] A card and a row open the work page of the saved work.
-- [ ] A quick change from the Reading tab removes the book and updates the counts.
-- [ ] After an add or a status change on a catalog page, `/library` shows it on the next visit.
-- [ ] Tabs, chips, sort, view toggle, cards and quick menu work with the keyboard only, with a visible focus ring.
-- [ ] No button is nested inside a link.
-- [ ] Reduced motion removes the overlay animation.
-- [ ] No "Manage tags" link, no tag actions and no hide action exist.
-- [ ] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
+- [x] `/library` opens on All, sorted by date added, in grid view.
+- [x] Tab, tags and sort survive a reload and are in the URL.
+- [x] The view survives a reload and is not in the URL.
+- [x] A user without tags sees no chip row.
+- [x] A card and a row open the work page of the saved work.
+- [x] A quick change from the Reading tab removes the book and updates the counts.
+- [x] After an add or a status change on a catalog page, `/library` shows it on the next visit.
+- [x] Tabs, chips, sort, view toggle, cards and quick menu work with the keyboard only, with a visible focus ring.
+- [x] No button is nested inside a link.
+- [x] Reduced motion removes the overlay animation.
+- [x] No "Manage tags" link, no tag actions and no hide action exist.
+- [x] New UI strings come from `packages/i18n`, no component uses a raw hex color, and no emoji appears.
 
 Docs and checks:
 
-- [ ] `ARCHITECTURE.md` §7 records the read-only join, and §8 describes the query, the response and the errors.
-- [ ] `docs/DESIGN.md` S7 matches this spec.
-- [ ] `ROADMAP.md` ticks M4.4, adds tag assignment, quick-menu tags and "Manage tags" to M4.5, and adds the quick-menu hide action to M6.3.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `ARCHITECTURE.md` §7 records the read-only join, and §8 describes the query, the response and the errors.
+- [x] `docs/DESIGN.md` S7 matches this spec.
+- [x] `ROADMAP.md` ticks M4.4, adds tag assignment, quick-menu tags and "Manage tags" to M4.5, and adds the quick-menu hide action to M6.3.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states: S7 library, grid view
 
-- [ ] **Normal:** header, tabs with counts, chips and cards with their marks.
-- [ ] **Loading:** cover-shaped skeletons, with no layout jump.
-- [ ] **Empty:** each of the three empty states shows its text and button.
-- [ ] **Error:** first load and "Load more" failures can both be retried.
-- [ ] **Light theme:** overlay, marks and lock are legible on any cover and use tokens.
-- [ ] **Dark theme:** overlay, marks and lock are legible on any cover and use tokens.
-- [ ] **Mobile:** 2 columns, visible "more" button, tabs scroll inside their row, no page scroll sideways in EN and ES.
-- [ ] **Tablet:** 4 columns.
-- [ ] **Desktop:** 6 columns, overlay on hover and focus.
+- [x] **Normal:** header, tabs with counts, chips and cards with their marks.
+- [x] **Loading:** cover-shaped skeletons, with no layout jump.
+- [x] **Empty:** each of the three empty states shows its text and button.
+- [x] **Error:** first load and "Load more" failures can both be retried.
+- [x] **Light theme:** overlay, marks and lock are legible on any cover and use tokens.
+- [x] **Dark theme:** overlay, marks and lock are legible on any cover and use tokens.
+- [x] **Mobile:** 2 columns, visible "more" button, tabs scroll inside their row, no page scroll sideways in EN and ES.
+- [x] **Tablet:** 4 columns.
+- [x] **Desktop:** 6 columns, overlay on hover and focus.
 
 ### UI states: S7 library, list view
 
-- [ ] **Normal:** rows with all fields of their width.
-- [ ] **Loading:** row-shaped skeletons.
-- [ ] **Empty:** same three states as the grid.
-- [ ] **Error:** same as the grid.
-- [ ] **Light theme:** legible with tokens.
-- [ ] **Dark theme:** legible with tokens.
-- [ ] **Mobile:** reduced fields, no horizontal scroll with a long title.
-- [ ] **Tablet:** stacked fields, no horizontal scroll.
-- [ ] **Desktop:** fields in columns.
+- [x] **Normal:** rows with all fields of their width.
+- [x] **Loading:** row-shaped skeletons.
+- [x] **Empty:** same three states as the grid.
+- [x] **Error:** same as the grid.
+- [x] **Light theme:** legible with tokens.
+- [x] **Dark theme:** legible with tokens.
+- [x] **Mobile:** reduced fields, no horizontal scroll with a long title.
+- [x] **Tablet:** stacked fields, no horizontal scroll.
+- [x] **Desktop:** fields in columns.
 
 ## Decisions
 
@@ -323,7 +328,7 @@ Docs and checks:
 - **Yes:** All and date added as defaults, with fixed directions.
 - **Yes:** author sort by the last word of the name. No migration is needed.
 - **No:** stripping leading articles from titles.
-- **Yes:** the saved edition's cover, with fallbacks. It can differ from the work page cover.
+- **Yes:** the saved edition's cover only. Borrowing another cover showed the user an edition they did not choose.
 - **No:** a migration for a work cover, or provider calls per list.
 - **Yes:** a visible "more" button on touch devices.
 - **No:** tap to reveal the overlay.
@@ -332,6 +337,9 @@ Docs and checks:
 - **Yes:** reload after a quick change, so tabs and counts stay true.
 - **Yes:** text labels on the view toggle. The prototype has icons only, and `CLAUDE.md` asks for labels.
 - **Yes:** "Date finished" is a sort, as DESIGN says. The prototype omits it.
+- **Yes:** a "Back" button, asked for after manual testing.
+- **Yes:** the lock mark is an icon with screen-reader text. DESIGN asks for a small lock.
+- **No:** reserving a tag row in the skeleton. The page cannot know of tags before the data arrives.
 
 ## Risks
 

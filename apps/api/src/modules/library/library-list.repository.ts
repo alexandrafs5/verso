@@ -24,13 +24,6 @@ const bookSelect = {
         orderBy: [{ position: 'asc' }, { authorId: 'asc' }],
         select: { author: { select: { name: true } } },
       },
-      // The oldest saved edition with a cover: the fallback when the saved one has none.
-      editions: {
-        where: { coverUrl: { not: null } },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        take: 1,
-        select: { coverUrl: true },
-      },
     },
   },
   readings: { select: { state: true, percentBp: true, currentPage: true, finishedOn: true } },

@@ -10,7 +10,7 @@ export function LibraryList({ books, sort }: { books: LibraryItem[]; sort: Libra
   return (
     <ul aria-label={t('booksLabel')} className="divide-y divide-border">
       {books.map((book) => (
-        <li key={book.userBookId}>
+        <li key={book.userBookId} data-book={book.userBookId}>
           <LibraryRow book={book} sort={sort} />
         </li>
       ))}

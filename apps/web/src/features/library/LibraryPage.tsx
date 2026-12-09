@@ -1,7 +1,10 @@
 'use client';
 
+import type { LibraryResponse } from '@verso/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { BackButton } from '@/components/shell/BackButton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { EmptyState, ErrorState } from '@/components/verso';
 import { LIBRARY_PAGE } from './library-layout';
@@ -10,8 +13,9 @@ import { type LibraryTab, StatusTabs, TagFilter } from './LibraryFilters';
 import { LibraryGrid } from './LibraryGrid';
 import { LibraryHeader } from './LibraryHeader';
 import { LibraryList } from './LibraryList';
+import { LibraryLoading } from './LibraryLoading';
 import { LoadMore } from './LoadMore';
-import { BooksSkeleton, LibrarySkeleton } from './LibrarySkeleton';
+import { BooksSkeleton } from './LibrarySkeleton';
 import { useLibraryView } from './library-view';
 import { useFocusAfterLeave } from './use-focus-after-leave';
 import { uniqueBooks, useLibrary } from './use-library';
@@ -25,30 +29,28 @@ export function LibraryPage() {
   const library = useLibrary(params);
   const view = useLibraryView();
   const books = uniqueBooks(library.data?.pages ?? []);
-  const focus = useFocusAfterLeave(books);
+  const focus = useFocusAfterLeave(books, library.hasNextPage);
+
+  const latest = library.data?.pages.at(-1);
+  // The last total, counts and tags that arrived: a failed tab, tag or sort change keeps them, so
+  // the user can still move away from it.
+  const [lastMeta, setLastMeta] = useState<LibraryResponse>();
+  if (latest && !library.isPlaceholderData && latest !== lastMeta) setLastMeta(latest);
+  const meta = latest ?? lastMeta;
 
   // A filter change replaces the history entry: Back leaves the library.
   const update = (change: Partial<LibraryParams>) =>
     router.replace(libraryHref({ ...params, ...change }), { scroll: false });
 
-  if (library.isPending) {
-    return (
-      <div className={LIBRARY_PAGE}>
-        <p role="status" className="sr-only">
-          {t('loading')}
-        </p>
-        <LibrarySkeleton />
-      </div>
-    );
-  }
+  if (library.isPending && !meta) return <LibraryLoading />;
 
-  const latest = library.data?.pages.at(-1);
   const tab: LibraryTab = params.status ?? 'ALL';
 
   return (
     <div ref={focus.root} className={LIBRARY_PAGE}>
+      <BackButton className="mb-4" />
       <LibraryHeader
-        total={latest?.total}
+        total={meta?.total}
         sort={params.sort}
         onSortChange={(sort) => update({ sort })}
       />
@@ -59,9 +61,9 @@ export function LibraryPage() {
         }
         className="mt-6"
       >
-        <StatusTabs counts={latest?.counts} />
+        <StatusTabs counts={meta?.counts} active={tab} />
         <TagFilter
-          tags={latest?.tags ?? []}
+          tags={meta?.tags ?? []}
           selected={params.tags}
           onChange={(tags) => update({ tags })}
         />
@@ -73,6 +75,8 @@ export function LibraryPage() {
   );
 
   function renderBooks() {
+    // A retry of a failed change.
+    if (library.isPending) return <BooksSkeleton />;
     if (!latest) {
       return (
         <ErrorState
@@ -98,7 +102,10 @@ export function LibraryPage() {
           hasMore={library.hasNextPage}
           loading={library.isFetchingNextPage}
           failed={library.isFetchNextPageError}
-          onLoadMore={() => void library.fetchNextPage()}
+          onLoadMore={() => {
+            focus.rememberLoadMore();
+            void library.fetchNextPage();
+          }}
         />
       </>
     );

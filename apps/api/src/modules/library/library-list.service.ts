@@ -12,32 +12,27 @@ import type { AuthUser } from '../auth/index.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { decodeLibraryCursor, encodeLibraryCursor } from './domain/library-cursor.js';
 import { libraryProgress } from './domain/library-progress.js';
+import { readingSummary } from './domain/reading-summary.js';
 import { type LibraryBookRow, LibraryListRepository } from './library-list.repository.js';
 
 const invalidCursor = () => new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_CURSOR);
 
-/** A `date` column comes back as midnight UTC, so the first ten characters are the date. */
-const toDate = (value: Date): string => value.toISOString().slice(0, 10);
-
 function toItem(row: LibraryBookRow, user: AuthUser): LibraryItem {
-  const finished = row.readings.filter((reading) => reading.state === 'FINISHED');
-  const finishDates = finished.flatMap((reading) =>
-    reading.finishedOn ? [toDate(reading.finishedOn)] : [],
-  );
+  const { readCount, finishedOn } = readingSummary(row.readings);
   return {
     userBookId: row.id,
     status: row.status,
-    readCount: finished.length,
+    readCount,
     editionRef: editionRefOf(row.edition),
     workRef: row.work.id,
     title: row.work.title,
     authors: row.work.authors.map(({ author }) => author.name),
-    coverUrl: row.edition.coverUrl ?? row.work.editions[0]?.coverUrl ?? null,
+    // Only the saved edition's: without one the web draws the generated cover.
+    coverUrl: row.edition.coverUrl,
     rating: row.rating,
     hiddenFromProfile: row.hiddenFromProfile,
     addedAt: row.addedAt.toISOString(),
-    // YYYY-MM-DD strings sort like dates.
-    finishedOn: finishDates.sort().at(-1) ?? null,
+    finishedOn,
     progress: libraryProgress({
       status: row.status,
       reading: row.readings.find((reading) => reading.state === 'IN_PROGRESS') ?? null,

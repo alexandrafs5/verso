@@ -2,6 +2,7 @@
 
 import type { BookStatus, LibraryCounts, LibraryTag } from '@verso/shared';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TagChip } from '@/components/verso';
@@ -12,13 +13,28 @@ export const LIBRARY_TABS = ['READING', 'READ', 'WANT_TO_READ', 'ABANDONED', 'AL
 export type LibraryTab = BookStatus | 'ALL';
 
 /** The status tabs with their counts. The `Tabs` root lives in the page, around the panel. */
-export function StatusTabs({ counts }: { counts: LibraryCounts | undefined }) {
+export function StatusTabs({
+  counts,
+  active,
+}: {
+  counts: LibraryCounts | undefined;
+  active: LibraryTab;
+}) {
   const t = useTranslations();
+  const list = useRef<HTMLDivElement>(null);
+
+  // On a phone the row scrolls, and "All", the default tab, is its last one.
+  useEffect(() => {
+    list.current
+      ?.querySelector('[data-state="active"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
 
   return (
-    <TabsList aria-label={t('libraryPage.tabsLabel')}>
+    <TabsList ref={list} aria-label={t('libraryPage.tabsLabel')}>
       {LIBRARY_TABS.map((tab) => (
-        <TabsTrigger key={tab} value={tab}>
+        // The row scrolls and would clip an outline drawn outside the tab.
+        <TabsTrigger key={tab} value={tab} className="focus-visible:-outline-offset-2">
           {tab === 'ALL' ? t('libraryPage.all') : t(`status.${tab}`)}
           {counts ? (
             <span className="font-normal text-muted tabular-nums">{counts[tab]}</span>

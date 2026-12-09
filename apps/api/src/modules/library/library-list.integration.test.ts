@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { libraryResponseSchema, problemSchema } from '@verso/shared';
+import pg from 'pg';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,6 @@ import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.prov
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { setupApp } from '../../setup-app.js';
-import { LibraryListRepository } from './library-list.repository.js';
 
 process.env['BETTER_AUTH_SECRET'] ??= 'test-secret-test-secret-test-secret';
 process.env['BETTER_AUTH_URL'] ??= 'http://localhost:3000';
@@ -326,19 +326,11 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
     for (const call of calls) expect(call).not.toHaveBeenCalled();
   });
 
-  it('falls back to the oldest saved edition cover of the work, else null', async () => {
+  it('never borrows the cover of another edition of the work', async () => {
     const { cookie, id } = await createSession();
-    const fallback = await seed(id, {
-      otherCovers: [null, 'https://covers.test/oldest.jpg', 'https://covers.test/newer.jpg'],
-    });
-    const none = await seed(id);
+    await seed(id, { otherCovers: ['https://covers.test/other.jpg'] });
 
-    const covers = new Map(
-      (await list(cookie)).items.map((item) => [item.userBookId, item.coverUrl]),
-    );
-
-    expect(covers.get(fallback.id)).toBe('https://covers.test/oldest.jpg');
-    expect(covers.get(none.id)).toBeNull();
+    expect((await list(cookie)).items[0]?.coverUrl).toBeNull();
   });
 
   it("uses the book's progress style and shows progress only while reading", async () => {
@@ -363,15 +355,37 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
     expect(progress.get(abandoned.id)).toBeNull();
   });
 
-  it('reads the books with the same number of queries for one or many', async () => {
-    const { cookie, id } = await createSession();
-    const repo = app.get(LibraryListRepository, { strict: false });
-    const spies = [vi.spyOn(repo, 'pageIds'), vi.spyOn(repo, 'findByIds')];
-    for (let i = 0; i < 3; i += 1) await seed(id);
+  it('runs the same number of database queries for one book or many', async () => {
+    const queriesFor = async (books: number) => {
+      const { cookie, id } = await createSession();
+      for (let i = 0; i < books; i += 1) {
+        const book = await seed(id, {
+          status: 'READING',
+          authors: [`Author ${i}`],
+          readings: [{ state: 'IN_PROGRESS' }],
+        });
+        await prisma.tag.create({
+          data: {
+            id: uuidv7(),
+            userId: id,
+            name: `tag ${i}`,
+            color: 'WINE',
+            books: { create: { userBookId: book.id } },
+          },
+        });
+      }
+      // Every query of the Postgres driver, whatever sends it.
+      const query = vi.spyOn(pg.Client.prototype, 'query');
+      expect((await list(cookie)).items).toHaveLength(books);
+      const count = query.mock.calls.length;
+      query.mockRestore();
+      return count;
+    };
 
-    await list(cookie);
+    const one = await queriesFor(1);
 
-    for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
+    expect(one).toBeGreaterThan(0);
+    expect(await queriesFor(6)).toBe(one);
   });
 
   it('sorts by the last word of the first author, books without authors last', async () => {

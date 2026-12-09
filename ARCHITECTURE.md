@@ -414,7 +414,7 @@ Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.req
 
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog` and `reading`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
-**One read exception (SPEC 22).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
+**One read exception (SPEC 22).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
 
 ### Infrastructure interfaces
 
