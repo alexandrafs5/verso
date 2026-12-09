@@ -14,7 +14,7 @@ import { LibraryRating } from './LibraryRating';
 /** The alt text of a cover, which also names the link around it. */
 export function useCoverAlt() {
   const t = useTranslations('libraryPage');
-  return (book: LibraryItem) =>
+  return (book: Pick<LibraryItem, 'title' | 'authors'>) =>
     book.authors.length > 0
       ? t('coverAltBy', { title: book.title, authors: book.authors.join(', ') })
       : t('coverAlt', { title: book.title });

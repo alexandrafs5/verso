@@ -560,5 +560,20 @@
     "restoreTitle": "Archivaste este libro",
     "restoreBody": "Restaura «{title}» con su estado, historial y etiquetas.",
     "restore": "Restaurar"
+  },
+  "dataPage": {
+    "title": "Datos",
+    "archivedHeading": "Libros archivados",
+    "intro": "Ocultos de tu biblioteca. Restaura un libro para recuperarlo.",
+    "listLabel": "Libros archivados",
+    "loading": "Cargando tus libros archivados",
+    "archivedOn": "Archivado el {date}",
+    "restoreNamed": "Restaurar {title}",
+    "deleteNamed": "Eliminar definitivamente: {title}",
+    "emptyHeading": "No hay libros archivados",
+    "emptyBody": "Los libros que archives aparecen aquí.",
+    "goToLibrary": "Ir a la biblioteca",
+    "errorHeading": "No pudimos cargar tus libros archivados",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   }
 }

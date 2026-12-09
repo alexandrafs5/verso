@@ -560,5 +560,20 @@
     "restoreTitle": "You archived this book",
     "restoreBody": "Restore “{title}” with its status, history and tags.",
     "restore": "Restore"
+  },
+  "dataPage": {
+    "title": "Data",
+    "archivedHeading": "Archived books",
+    "intro": "Hidden from your library. Restore a book to bring it back.",
+    "listLabel": "Archived books",
+    "loading": "Loading your archived books",
+    "archivedOn": "Archived {date}",
+    "restoreNamed": "Restore {title}",
+    "deleteNamed": "Delete permanently: {title}",
+    "emptyHeading": "No archived books",
+    "emptyBody": "Books you archive show here.",
+    "goToLibrary": "Go to library",
+    "errorHeading": "We couldn’t load your archived books",
+    "errorBody": "Check your connection and try again."
   }
 }
