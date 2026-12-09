@@ -21,13 +21,15 @@ export type OwnedBook = LockedBook & { archivedAt: Date | null };
 export class LibraryRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** True when the user has the work, archived or not. */
-  async hasWork(userId: string, workId: string): Promise<boolean> {
-    const book = await this.prisma.userBook.findUnique({
+  /** The user's book of a work, archived or not, or null. */
+  findByWork(
+    userId: string,
+    workId: string,
+  ): Promise<{ id: string; archivedAt: Date | null } | null> {
+    return this.prisma.userBook.findUnique({
       where: { userId_workId: { userId, workId } },
-      select: { id: true },
+      select: { id: true, archivedAt: true },
     });
-    return book !== null;
   }
 
   /** The work of one active book of the user, or null for a missing, foreign or archived one. */

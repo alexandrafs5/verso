@@ -18,8 +18,11 @@ import { LibraryRepository } from './library.repository.js';
 
 const bookNotFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
 
-const alreadyInLibrary = () =>
-  new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ALREADY_IN_LIBRARY);
+/** An archived book answers with its id, so the client can offer to restore it (SPEC 24). */
+const alreadyInLibrary = (book?: { id: string; archivedAt: Date | null } | null) =>
+  book?.archivedAt
+    ? new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ARCHIVED, undefined, book.id)
+    : new ApiException(HttpStatus.CONFLICT, ErrorCode.BOOK_ALREADY_IN_LIBRARY);
 
 /** Every method acts on the session user and never takes a user id from the client. */
 @Injectable()
@@ -148,8 +151,9 @@ export class LibraryService {
 
     const target = await this.catalog.findWorkForLibrary(user.id, workRef);
     // Before saving anything, so a repeated add writes nothing.
-    if (target.workId !== null && (await this.repo.hasWork(user.id, target.workId))) {
-      throw alreadyInLibrary();
+    if (target.workId !== null) {
+      const existing = await this.repo.findByWork(user.id, target.workId);
+      if (existing) throw alreadyInLibrary(existing);
     }
     const saved = await this.catalog.saveForLibrary(target, { editionRef, locale: user.locale });
 
@@ -172,7 +176,9 @@ export class LibraryService {
       });
     } catch (error) {
       // A concurrent add of the same book won: (userId, workId) is unique.
-      if (isUniqueViolation(error)) throw alreadyInLibrary();
+      if (isUniqueViolation(error)) {
+        throw alreadyInLibrary(await this.repo.findByWork(user.id, saved.workId));
+      }
       throw error;
     }
 

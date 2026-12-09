@@ -277,7 +277,7 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
     expect(await prisma.work.count({ where: { olWorkKey: empty } })).toBe(0);
   });
 
-  it('answers 409 for a second add, also when the book is archived', async () => {
+  it('answers 409 for a second add, with BOOK_ARCHIVED for an archived book', async () => {
     const { cookie, id } = await createSession();
     const { ref } = olWork();
     const first = await post(cookie, { workRef: ref, status: 'WANT_TO_READ' }).expect(201);
@@ -288,16 +288,21 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
       409,
       'BOOK_ALREADY_IN_LIBRARY',
     );
+    const active = await post(cookie, { workRef: ref, status: 'READ' });
+    expect(problemSchema.parse(active.body).userBookId).toBeUndefined();
+
     await prisma.userBook.update({
       where: { id: body.userBookId },
       data: { archivedAt: new Date() },
     });
-    expectProblem(
-      await post(cookie, { workRef: body.workRef, status: 'READ' }),
-      409,
-      'BOOK_ALREADY_IN_LIBRARY',
-    );
-    expect(await booksOf(id)).toHaveLength(1);
+    const before = await booksOf(id);
+    // By the local id and by the Open Library ref.
+    for (const workRef of [body.workRef, ref]) {
+      const res = await post(cookie, { workRef, status: 'READ' });
+      expectProblem(res, 409, 'BOOK_ARCHIVED');
+      expect(problemSchema.parse(res.body).userBookId).toBe(body.userBookId);
+    }
+    expect(await booksOf(id)).toEqual(before);
   });
 
   it('gives one 201 and one 409 for two concurrent adds', async () => {
