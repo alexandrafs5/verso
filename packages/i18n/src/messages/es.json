@@ -572,7 +572,7 @@
     "percentField": "Porcentaje actual",
     "dateField": "Fecha",
     "helperPages": "{count, plural, =0 {Sin páginas nuevas desde tu última sesión} one {+# página desde tu última sesión} other {+# páginas desde tu última sesión}}",
-    "helperPercent": "+{count} puntos desde tu última sesión",
+    "helperPercent": "{count, plural, =0 {Sin avance nuevo desde tu última sesión} one {+# punto desde tu última sesión} other {+# puntos desde tu última sesión}}",
     "barLabel": "Vista previa del progreso",
     "save": "Guardar",
     "saving": "Guardando",

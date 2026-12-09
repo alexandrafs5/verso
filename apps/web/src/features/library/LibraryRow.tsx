@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { LockIcon } from '@/components/ui/icons';
 import { BookCover, TagChip } from '@/components/verso';
 import { workHref } from '@/features/catalog/hrefs';
-import { LogProgress } from '../progress/LogProgress';
+import { LogProgress } from '@/features/progress/LogProgress';
 import { cn } from '@/lib/utils';
 import { useLibraryFormat } from './library-format';
 import { ROW_COLUMNS } from './library-layout';

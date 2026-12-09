@@ -52,10 +52,10 @@ LibraryProgress = { percentBp, unit, currentPage, pageCount, style: 'PAGES' | 'P
 ### Behavior
 
 - `PATCH` with only `progressStyle` returns 200 with the same shape as today and does not touch status or readings. It works on a book in any status, because the preference belongs to the book. It does not change `User.progressStyle`.
-- Setting `progressStyle` to the value it already has writes nothing and returns 200.
+- Setting `progressStyle` to the value it already has leaves it unchanged and returns 200.
 - The modal's number field means a page in `PAGES` and a whole percent 0-100 in `PERCENT`. The request sends `page` or `percentBp` (percent times 100). Exactly one is sent.
 - The date defaults to today in the user's time zone, can go back, never forward (`max` = today). The API stays the authority (`READING_DATE_IN_FUTURE`).
-- Helper text: with a previous position and `PAGES`, "+N pages since your last session" (N from the last session or reading position, never below 0). With `PERCENT` the helper shows the percent step. Without progress it says nothing. The helper is computed in the client from the reading's `currentPage` and `percentBp`; the server `pagesRead` is the source of truth after saving.
+- Helper text: with a previous position and `PAGES`, "+N pages since your last session" (N from the last session or reading position, never below 0). With `PERCENT` the helper reads "+N points since your last session" (N in whole percent points, never below 0). Without progress it says nothing. The helper is computed in the client from the reading's `currentPage` and `percentBp`; the server `pagesRead` is the source of truth after saving.
 - Save with a value below the current position is allowed (the ledger handles it, SPEC 26). The helper shows 0.
 - Field validation in the modal uses a shared Zod schema built on `logSessionBody`: integer, page 0 to page count, percent 0 to 100.
 - After a save, the modal closes. If `suggestFinish` is true, the finish dialog opens in its place.
@@ -84,7 +84,7 @@ LibraryProgress = { percentBp, unit, currentPage, pageCount, style: 'PAGES' | 'P
 ## Acceptance criteria
 
 - [x] `PATCH /v1/library/{id}` with `{ progressStyle: 'PERCENT' }` returns 200, writes `UserBook.progressStyle` and leaves `User.progressStyle`, status and readings unchanged.
-- [x] `PATCH` with the current value writes nothing; with an empty body or a bad value returns 400 `VALIDATION_ERROR`; without a session 401; for another user's or an archived book 404.
+- [x] `PATCH` with the current value leaves it unchanged; with an empty body or a bad value returns 400 `VALIDATION_ERROR`; without a session 401; for another user's or an archived book 404.
 - [x] A library list item for a `READING` book has `progress.style` equal to the book's saved style, else the user's.
 - [x] A user with `progressStyle` PAGES sees the modal on pages for a book never logged; after switching to percent and saving, reopening the modal on that book starts on percent, and another book still starts on pages.
 - [x] Changing the default in Settings does not change a book that has a saved style.
@@ -97,7 +97,7 @@ LibraryProgress = { percentBp, unit, currentPage, pageCount, style: 'PAGES' | 'P
 - [x] "Log progress" appears in the card menu and the list row for `READING` books only.
 - [x] A save that fails keeps the modal open with the error message; the next Save can succeed.
 - [x] Spanish copy shows with locale `es`; EN and ES message keys match.
-- [x] Keyboard only: open the menu, open the modal, switch toggle, save, answer the finish dialog. Focus returns to the menu trigger or the next sensible element.
+- [x] Keyboard only: open the menu, open the modal, switch toggle, save, answer the finish dialog. Focus returns to the menu trigger after the modal closes.
 - [x] `apps/e2e/tests/log-progress.spec.ts` passes (log in pages and percent, remembered toggle per book, helper, finish and Not yet, no-pages book, past date, Spanish, another user cannot reach the book, error state through a failing route); axe scan clean in light and dark; mobile case passes.
 - [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
@@ -121,7 +121,7 @@ LibraryProgress = { percentBp, unit, currentPage, pageCount, style: 'PAGES' | 'P
 | Book changes status in another tab, then Save | The API answers 409 `NO_OPEN_READING`; the modal shows it and refreshes the card. |
 | Toggle write fails while the modal is open | The toggle reverts and shows the error; the saved value is the last one the server accepted. |
 | Helper disagrees with the server `pagesRead` | The helper is a preview; the card shows server values after the refresh. |
-| Shimmer hurts reduced-motion users | Static brass state under `prefers-reduced-motion`, covered by a component test. |
+| Shimmer hurts reduced-motion users | The global reduced-motion rule in `base.css` ends the animation at once, leaving a plain brass bar. |
 
 ## What is **not** in this spec
 

@@ -52,7 +52,14 @@ const sessionWrite = (suggestFinish: boolean) => ({
   },
 });
 
-function open(setup: Setup = {}, answers: { log?: () => Response } = {}) {
+function open(
+  setup: Setup = {},
+  answers: {
+    log?: () => Response;
+    finish?: () => Response;
+    style?: () => Response;
+  } = {},
+) {
   const store = { style: setup.style ?? 'PAGES', status: setup.status ?? 'READING' };
   const item = (): LibraryItem => ({
     userBookId: id,
@@ -98,12 +105,14 @@ function open(setup: Setup = {}, answers: { log?: () => Response } = {}) {
     },
     'GET /api/v1/me': () => json(baseMe),
     [`PATCH /api/v1/library/${id}`]: (init) => {
+      if (answers.style) return answers.style();
       store.style = (bodyOf(init) as { progressStyle: ProgressStyle }).progressStyle;
       return json(status());
     },
     [`POST /api/v1/library/${id}/sessions`]: () =>
       answers.log ? answers.log() : json(sessionWrite(false), 201),
     [`POST /api/v1/library/${id}/finish`]: () => {
+      if (answers.finish) return answers.finish();
       store.status = 'READ';
       return json(status());
     },
@@ -280,5 +289,65 @@ describe('Log progress modal (SPEC 27)', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(page.calls('POST', '/finish')).toHaveLength(0);
+  });
+
+  it('checks a percentage against 100 after the toggle is switched', async () => {
+    const page = open();
+    await openModal();
+    await userEvent.click(screen.getByRole('radio', { name: t.percent }));
+    await userEvent.type(screen.getByLabelText(t.percentField), '150');
+    await save();
+    expect(await screen.findByText(t.errors.valueTooHigh)).toBeVisible();
+    expect(page.calls('POST', '/sessions')).toHaveLength(0);
+  });
+
+  it('shows the percent helper in whole points', async () => {
+    open({ style: 'PERCENT' });
+    await openModal();
+    await userEvent.type(screen.getByLabelText(t.percentField), '60');
+    expect(screen.getByText('+10 points since your last session')).toBeVisible();
+  });
+
+  it('says the book is no longer being read on NO_OPEN_READING', async () => {
+    open({}, { log: () => problem(409, 'NO_OPEN_READING') });
+    await openModal();
+    await userEvent.type(screen.getByLabelText(t.pageField.replace('{total}', '300')), '182');
+    await save();
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.noOpenReading);
+    expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  it('keeps the finish dialog open when finishing fails', async () => {
+    const page = open(
+      {},
+      { log: () => json(sessionWrite(true), 201), finish: () => problem(500, 'INTERNAL_ERROR') },
+    );
+    await openModal();
+    await userEvent.type(screen.getByLabelText(t.pageField.replace('{total}', '300')), '300');
+    await save();
+    const finish = await screen.findByRole('dialog', { name: t.finishTitle });
+    await userEvent.click(within(finish).getByRole('button', { name: t.finishYes }));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(t.errors.finish));
+    expect(screen.getByRole('dialog', { name: t.finishTitle })).toBeVisible();
+    expect(page.calls('POST', '/finish')).toHaveLength(1);
+  });
+
+  it('puts the toggle back when saving the choice fails', async () => {
+    open({}, { style: () => problem(500, 'INTERNAL_ERROR') });
+    await openModal();
+    await userEvent.click(screen.getByRole('radio', { name: t.percent }));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(t.errors.style));
+    expect(screen.getByRole('radio', { name: t.pages })).toBeChecked();
+  });
+
+  it('offers the button on a list row for a book being read only', async () => {
+    open();
+    await userEvent.click(
+      await screen.findByRole('button', { name: messages.en.libraryPage.list }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: t.actionFor.replace('{title}', 'Book 1') }),
+    );
+    expect(await screen.findByRole('dialog', { name: t.title })).toBeVisible();
   });
 });

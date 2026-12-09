@@ -101,6 +101,7 @@ function LogProgressContent({
     setUnit(next);
     // A page and a percentage mean different things: do not carry the number over.
     reset({ value: '', date: getValues('date') });
+    log.reset();
     setStyle.mutate(
       { userBookId: book.userBookId, progressStyle: next },
       { onError: () => setUnit(previous) },

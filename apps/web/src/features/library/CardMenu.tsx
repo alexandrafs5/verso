@@ -21,7 +21,7 @@ import { MoreIcon } from '@/components/ui/icons';
 import { BOOK_STATUS_ORDER, TagDot } from '@/components/verso';
 import { cn } from '@/lib/utils';
 import { TAGS_HREF } from './LibraryFilters';
-import { LogProgress } from '../progress/LogProgress';
+import { LogProgress } from '@/features/progress/LogProgress';
 import { RemoveBookDialog } from './RemoveBookDialog';
 import { useBookTags } from './use-book-tags';
 import { useChangeStatus } from './use-change-status';

@@ -572,7 +572,7 @@
     "percentField": "Current percentage",
     "dateField": "Date",
     "helperPages": "{count, plural, =0 {No new pages since your last session} one {+# page since your last session} other {+# pages since your last session}}",
-    "helperPercent": "+{count} points since your last session",
+    "helperPercent": "{count, plural, =0 {No new progress since your last session} one {+# point since your last session} other {+# points since your last session}}",
     "barLabel": "Progress preview",
     "save": "Save",
     "saving": "Saving",
