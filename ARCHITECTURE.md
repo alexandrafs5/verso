@@ -414,6 +414,8 @@ Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.req
 
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog` and `reading`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
+**One read exception (SPEC 22).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
+
 ### Infrastructure interfaces
 
 ```ts
@@ -508,7 +510,7 @@ Conventions:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/v1/home` | Aggregated Home payload |
-| GET | `/v1/library?status=&tags=&sort=&cursor=` | Library list |
+| GET | `/v1/library?status=&tags=&sort=&cursor=&limit=` | Library list of the session user, without archived books. `tags` is comma-separated tag ids and matches any of them; `sort` is `added` (default), `title`, `author`, `rating`, `progress` or `finished`, each with a fixed direction; `limit` 1–60, default 24. 200 `{ items, nextCursor, counts, total, tags }`: `counts` per status plus `ALL` follow the tag filter, `total` ignores both filters, `tags` are all of the user's. 400 `VALIDATION_ERROR` or `INVALID_CURSOR`. No rate limit bucket (SPEC 22) |
 | POST | `/v1/library` | Add `{ workRef, editionRef?, status, startedOn?, finishedOn? }`; dates only with `READ` and not after today in the user's time zone. Without `editionRef`: original language, else the user's language, else the first ranked edition. 201 `{ userBookId, workRef, status, readCount, editionRef }`; 409 `BOOK_ALREADY_IN_LIBRARY` (also when archived), 422 `NO_EDITION_AVAILABLE` or `EDITION_NOT_IN_WORK`, 400 `READING_DATE_IN_FUTURE` (SPEC 20) |
 | GET | `/v1/library/{id}` | Book detail |
 | PATCH | `/v1/library/{id}` | `{ status }` today (SPEC 21); rating, edition, hidden and annotation visibility come later. 200 `{ userBookId, status, readCount, editionRef }`; the current status writes nothing. 404 `NOT_FOUND` for a missing, foreign or archived book. The `UserBook` row is locked while the change runs |

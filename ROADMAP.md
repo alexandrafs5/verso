@@ -59,8 +59,8 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M4.1** UserBook (including nullable `progressStyle`, see M5.3), Reading, Tag, UserBookTag tables; `ReadingLifecycle` with full unit tests (state diagram in §6.1).
 - [x] **M4.2** Add to library (persists work + edition + authors lazily); AddToLibraryButton wired everywhere; fills `libraryStatus` in catalog responses; checks that the edition belongs to the work and validates reading dates (SPEC 19; date edits also in M5.4).
 - [x] **M4.3** Status changes and lifecycle endpoints (finish, reread, abandon, resume, start over).
-- [ ] **M4.4** S7 library: status tabs with counts, tag chips filter, sort, grid/list, hover overlay.
-- [ ] **M4.5** Tags CRUD with colors; Settings → Tags.
+- [x] **M4.4** S7 library: status tabs with counts, tag chips filter, sort, grid/list, hover overlay (SPEC 22).
+- [ ] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7.
 - [ ] **M4.6** Archive, restore, delete permanently (dialog from S8); Settings → Data → archived books.
 
 Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") and series stored in our own tables.
@@ -82,7 +82,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 
 - [ ] **M6.1** Annotation and Note tables; `VisibilityResolver` with unit tests (all inheritance paths).
 - [ ] **M6.2** Annotations endpoints; S8 Annotations tab (highlights with brass bar, bookmarks, nested notes, lock toggles, long-note collapse).
-- [ ] **M6.3** Book-level privacy menu (hide from profile, annotation visibility).
+- [ ] **M6.3** Book-level privacy menu (hide from profile, annotation visibility). Also adds "hide from profile" to the library quick menu (SPEC 22).
 - [ ] **M6.4** Review table and endpoints; S8 Review tab with required spoiler question for public reviews.
 - [ ] **M6.5** Home "Recent highlights" section.
 
