@@ -373,6 +373,115 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
     expect(await booksOf(id)).toEqual([]);
   });
 
+  describe('edition changes', () => {
+    const patch = (cookie: string, id: string, body: object) =>
+      request(server)
+        .patch(`/api/v1/library/${id}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+
+    /** A work with two editions, added with the first one. */
+    const addWithTwoEditions = async () => {
+      const session = await createSession();
+      const work = olWork();
+      const otherKey = uniqueKey('M');
+      fake.addEdition({
+        olEditionKey: otherKey,
+        olWorkKey: work.key,
+        title: `${TAG} other edition`,
+        isbn10: null,
+        isbn13: null,
+        publisher: null,
+        publishYear: 1980,
+        language: 'en',
+        pageCount: 200,
+        format: 'HARDCOVER',
+        coverUrl: 'https://covers.test/other.jpg',
+        translatedFrom: 'es',
+      });
+      const added = await post(session.cookie, {
+        workRef: work.ref,
+        editionRef: work.editionRef,
+        status: 'ABANDONED',
+      }).expect(201);
+      const { userBookId } = addToLibraryResponseSchema.parse(added.body);
+      return { ...session, userBookId, work, other: `ol:${otherKey}`, otherKey };
+    };
+
+    const savedEdition = async (id: string) => {
+      const book = await prisma.userBook.findUniqueOrThrow({
+        where: { id },
+        include: { edition: true, readings: true },
+      });
+      return { key: book.edition.olEditionKey, status: book.status, readings: book.readings };
+    };
+
+    it('saves another edition and keeps the status and the readings', async () => {
+      const { cookie, userBookId, other, otherKey } = await addWithTwoEditions();
+      const before = await savedEdition(userBookId);
+
+      const res = await patch(cookie, userBookId, { editionRef: other });
+
+      expect(res.status).toBe(200);
+      expect(libraryStatusSchema.parse(res.body)).toMatchObject({
+        status: 'ABANDONED',
+        editionRef: other,
+      });
+      expect(await savedEdition(userBookId)).toEqual({ ...before, key: otherKey });
+    });
+
+    it('changes the edition and the status together', async () => {
+      const { cookie, userBookId, other, otherKey } = await addWithTwoEditions();
+
+      const res = await patch(cookie, userBookId, { editionRef: other, status: 'READING' });
+
+      expect(res.status).toBe(200);
+      expect(await savedEdition(userBookId)).toMatchObject({ key: otherKey, status: 'READING' });
+    });
+
+    it('goes back to the first edition without the provider', async () => {
+      const { cookie, userBookId, other, work } = await addWithTwoEditions();
+      await patch(cookie, userBookId, { editionRef: other }).expect(200);
+      fake.unavailable = true;
+
+      const res = await patch(cookie, userBookId, { editionRef: work.editionRef });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ editionRef: work.editionRef });
+    });
+
+    it('rejects an edition of another work and changes nothing', async () => {
+      const { cookie, userBookId, work } = await addWithTwoEditions();
+
+      const res = await patch(cookie, userBookId, {
+        editionRef: olWork().editionRef,
+        status: 'READ',
+      });
+
+      expectProblem(res, 422, 'EDITION_NOT_IN_WORK');
+      expect(await savedEdition(userBookId)).toMatchObject({
+        key: work.editionRef.slice(3),
+        status: 'ABANDONED',
+      });
+    });
+
+    it("answers 404 for another user's book and writes no edition", async () => {
+      const { userBookId, other, otherKey } = await addWithTwoEditions();
+      const stranger = await createSession();
+
+      const res = await patch(stranger.cookie, userBookId, { editionRef: other });
+
+      expectProblem(res, 404, 'NOT_FOUND');
+      expect(await prisma.edition.count({ where: { olEditionKey: otherKey } })).toBe(0);
+    });
+
+    it('answers 401 without a session', async () => {
+      const { userBookId, other } = await addWithTwoEditions();
+      expectProblem(await patch('', userBookId, { editionRef: other }), 401, 'UNAUTHENTICATED');
+    });
+  });
+
   describe('status changes', () => {
     const STATUSES = ['WANT_TO_READ', 'READING', 'READ', 'ABANDONED'] as const;
 

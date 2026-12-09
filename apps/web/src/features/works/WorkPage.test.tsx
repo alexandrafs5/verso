@@ -281,7 +281,7 @@ describe('WorkPage', () => {
       expect(bodyOf(post?.[1])).toEqual({ workRef: 'ol:OL1W', status: 'WANT_TO_READ' });
     });
 
-    it('keeps the cover and the edition when adding without picking one', async () => {
+    it('shows the cover of the added edition, also when it is the default one', async () => {
       mockApi({
         'GET /api/v1/works/ol%3AOL1W': () =>
           json(work({ coverUrl: 'https://covers.example/work.jpg' })),
@@ -298,11 +298,11 @@ describe('WorkPage', () => {
       expect(screen.getByText(/Edition: Spanish/)).toBeVisible();
       expect(screen.getByRole('img', { name: 'Cover of Pedro Páramo' })).toHaveAttribute(
         'src',
-        'https://covers.example/work.jpg',
+        'https://covers.example/1.jpg',
       );
     });
 
-    it('keeps the work cover for a saved book on the default edition', async () => {
+    it('shows the saved edition cover for a book on the default edition', async () => {
       routes({
         work: json(
           work({
@@ -317,8 +317,58 @@ describe('WorkPage', () => {
       expect(await screen.findByText(/Edition: Spanish/)).toBeVisible();
       expect(screen.getByRole('img', { name: 'Cover of Pedro Páramo' })).toHaveAttribute(
         'src',
-        'https://covers.example/work.jpg',
+        'https://covers.example/1.jpg',
       );
+    });
+
+    const chooseFrench = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+      await userEvent.click(await screen.findByRole('button', { name: /Gallimard/ }));
+    };
+
+    const openSaved = (patch: () => Response) => {
+      const fetchMock = mockApi({
+        'GET /api/v1/works/ol%3AOL1W': () =>
+          json(work({ libraryStatus: { ...saved, editionRef: 'ol:OL1M' } })),
+        'GET /api/v1/works/ol%3AOL1W/editions': () => twoEditions(),
+        [`PATCH /api/v1/library/${SERIES_ID}`]: patch,
+      });
+      renderWithProviders(<WorkPage workRef="ol:OL1W" />);
+      return fetchMock;
+    };
+
+    it('saves the edition picked for a book in the library', async () => {
+      const fetchMock = openSaved(() => json(saved));
+
+      await chooseFrench();
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Edition saved'));
+      const patch = fetchMock.mock.calls.find((call) => call[1]?.method === 'PATCH');
+      expect(bodyOf(patch?.[1])).toEqual({ editionRef: 'ol:OL2M' });
+      expect(screen.getByText(/Edition: French/)).toBeVisible();
+    });
+
+    it('draws the generated cover for a saved edition without one', async () => {
+      routes({
+        work: json(work({ coverUrl: 'https://covers.example/work.jpg', libraryStatus: saved })),
+        editions: json([edition(), edition({ ref: 'ol:OL2M', language: 'fr', coverUrl: null })]),
+      });
+      renderWithProviders(<WorkPage workRef="ol:OL1W" />);
+      await screen.findByText(/Edition: French/);
+
+      // The generated cover is not an image element, so it has no source.
+      expect(screen.getByRole('img', { name: 'Cover of Pedro Páramo' })).not.toHaveAttribute('src');
+    });
+
+    it('returns to the saved edition when the change fails', async () => {
+      openSaved(() => problem(500, 'INTERNAL_ERROR'));
+
+      await chooseFrench();
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('We could not save the edition. Try again.'),
+      );
+      expect(screen.getByText(/Edition: Spanish/)).toBeVisible();
     });
 
     it('opens on a saved edition other than the default, with its cover', async () => {

@@ -60,6 +60,7 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M4.2** Add to library (persists work + edition + authors lazily); AddToLibraryButton wired everywhere; fills `libraryStatus` in catalog responses; checks that the edition belongs to the work and validates reading dates (SPEC 19; date edits also in M5.4).
 - [x] **M4.3** Status changes and lifecycle endpoints (finish, reread, abandon, resume, start over).
 - [x] **M4.4** S7 library: status tabs with counts, tag chips filter, sort, grid/list, hover overlay (SPEC 22).
+- [x] **M4.4b** Change the saved edition from the work page (`PATCH` with `editionRef`), and show the saved edition's cover there. Progress conversion stays in M5.2.
 - [ ] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7.
 - [ ] **M4.6** Archive, restore, delete permanently (dialog from S8); Settings → Data → archived books.
 

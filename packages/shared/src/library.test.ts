@@ -118,6 +118,13 @@ describe('updateLibraryBodySchema', () => {
     expect(updateLibraryBodySchema.parse({ status: 'READ' })).toEqual({ status: 'READ' });
   });
 
+  it('accepts an edition, alone or with a status', () => {
+    expect(updateLibraryBodySchema.safeParse({ editionRef: 'ol:OL1M' }).success).toBe(true);
+    const both = { status: 'READ', editionRef: UUID };
+    expect(updateLibraryBodySchema.parse(both)).toEqual(both);
+    expect(updateLibraryBodySchema.safeParse({ editionRef: 'ol:OL1W' }).success).toBe(false);
+  });
+
   it('rejects a missing or unknown status', () => {
     expect(updateLibraryBodySchema.safeParse({}).success).toBe(false);
     expect(updateLibraryBodySchema.safeParse({ status: 'PAUSED' }).success).toBe(false);
