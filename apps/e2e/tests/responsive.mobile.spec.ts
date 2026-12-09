@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { addBook, createTag, setBookTags, WORKS } from '../support/library-api';
+import { addBook, createTag, EDITIONS, setBookTags, WORKS } from '../support/library-api';
 
 // Runs in the "mobile" project (Pixel 7 viewport, touch). Desktop runs skip these files.
 test.describe('mobile layout', () => {
@@ -35,6 +35,28 @@ test.describe('mobile layout', () => {
     await expect(more).toBeVisible();
     await more.tap();
     await expect(page.getByRole('menuitemradio', { name: 'Reading' })).toBeVisible();
+  });
+
+  test('the log progress modal fits a phone and saves', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.pride, 'READING', { editionRef: EDITIONS.prideNoPages });
+    await page.goto('/library');
+    await page.getByRole('button', { name: 'More actions for Pride and Prejudice' }).tap();
+    await page.getByRole('menuitem', { name: 'Log progress' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Log progress' });
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()?.width ?? 0,
+    );
+    await dialog.getByLabel('Current percentage').fill('40');
+    await dialog.getByRole('button', { name: 'Save' }).tap();
+    await expect(page.getByText('Session saved')).toBeVisible();
+    await expect(
+      page.getByRole('progressbar', { name: 'Progress in Pride and Prejudice' }),
+    ).toHaveAttribute('aria-valuenow', '40');
   });
 
   test('no horizontal scroll on library, search, work and settings', async ({ page, user }) => {
