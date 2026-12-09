@@ -1,6 +1,6 @@
 'use client';
 
-import { type LibraryItem, pickCoverTone } from '@verso/shared';
+import { type LibraryItem, type LibraryTag, pickCoverTone } from '@verso/shared';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
@@ -26,6 +26,8 @@ const MARK =
 
 type LibraryCardProps = {
   book: LibraryItem;
+  /** Every tag of the user, for the quick menu. */
+  tags: LibraryTag[];
   onChangeStart: (userBookId: string) => void;
 };
 
@@ -33,7 +35,7 @@ type LibraryCardProps = {
  * One book of the grid: the cover only (DESIGN S7). With a pointer that hovers, hover or keyboard
  * focus shows the overlay and the "more" button. Without one, the button is always there.
  */
-export function LibraryCard({ book, onChangeStart }: LibraryCardProps) {
+export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
   const t = useTranslations();
   const coverAlt = useCoverAlt();
 
@@ -88,6 +90,7 @@ export function LibraryCard({ book, onChangeStart }: LibraryCardProps) {
         {/* Beside the link, never inside it. */}
         <CardMenu
           book={book}
+          tags={tags}
           onChangeStart={onChangeStart}
           className="absolute top-1 right-1 z-20 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
         />

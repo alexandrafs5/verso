@@ -5,11 +5,19 @@ type EmptyStateProps = {
   heading: string;
   description: string;
   action?: { label: string; onClick: () => void };
+  /** `h3` under a section that already has its own `h2`. */
+  headingLevel?: 'h2' | 'h3';
   className?: string;
 };
 
 // Text only, no illustration (DESIGN.md).
-export function EmptyState({ heading, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  heading,
+  description,
+  action,
+  headingLevel: Heading = 'h2',
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
@@ -17,7 +25,7 @@ export function EmptyState({ heading, description, action, className }: EmptySta
         className,
       )}
     >
-      <h2 className="break-words">{heading}</h2>
+      <Heading className="break-words">{heading}</Heading>
       <p className="break-words text-muted">{description}</p>
       {action ? (
         <Button className="mt-2" onClick={action.onClick}>

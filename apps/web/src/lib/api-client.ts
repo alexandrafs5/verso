@@ -1,5 +1,5 @@
 import { type ErrorCode, type Problem, problemSchema } from '@verso/shared';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { markWaking } from './waking-state';
 
 export type { WakingState } from './waking-state';
@@ -158,5 +158,9 @@ export const api = {
   },
   put<T>(path: string, schema: z.ZodType<T>, body: unknown, opts?: RequestOptions): Promise<T> {
     return request('PUT', path, schema, { ...opts, body });
+  },
+  /** For routes that answer 204, so there is no body to check. */
+  delete(path: string, opts?: RequestOptions): Promise<undefined> {
+    return request('DELETE', path, z.undefined(), opts);
   },
 };

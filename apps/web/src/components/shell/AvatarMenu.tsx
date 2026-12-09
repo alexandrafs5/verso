@@ -30,7 +30,7 @@ export function AvatarMenu({ user, onSignOut }: AvatarMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('userMenu')}
-        className="inline-flex size-11 items-center justify-center rounded-(--radius-round) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-11 items-center justify-center rounded-(--radius-round) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {user.avatarUrl ? (
           <img

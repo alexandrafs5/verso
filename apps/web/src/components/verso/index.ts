@@ -10,6 +10,7 @@ export { RatingInput } from './RatingInput';
 export { StatusBadge } from './StatusBadge';
 export { StatusDropdown } from './StatusDropdown';
 export { TagChip } from './TagChip';
+export { TagDot } from './TagDot';
 export {
   BOOK_STATUS_ORDER,
   type BookStatus,

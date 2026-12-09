@@ -219,10 +219,16 @@ describe('LibraryPage', () => {
     expect(nav.replace).toHaveBeenCalledWith('/library?status=READ', { scroll: false });
   });
 
-  it('shows no tag row for a user without tags', async () => {
-    open();
-    await screen.findByRole('list', { name: t.booksLabel });
+  it.each([
+    ['with books', library()],
+    ['with an empty library', library({ items: [], total: 0 })],
+  ])('shows only the manage link to a user without tags, %s', async (_, reply) => {
+    open(reply);
 
+    expect(await screen.findByRole('link', { name: t.manageTags })).toHaveAttribute(
+      'href',
+      '/settings/tags',
+    );
     expect(screen.queryByRole('group', { name: t.tagsLabel })).not.toBeInTheDocument();
   });
 

@@ -1,17 +1,7 @@
 import { CheckIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
+import { TagDot } from './TagDot';
 import type { TagColor } from './types';
-
-const DOT_BG: Record<TagColor, string> = {
-  WINE: 'bg-(--tag-wine)',
-  TOBACCO: 'bg-(--tag-tobacco)',
-  BRASS: 'bg-(--tag-brass)',
-  FOREST: 'bg-(--tag-forest)',
-  NAVY: 'bg-(--tag-navy)',
-  OXBLOOD: 'bg-(--tag-oxblood)',
-  SLATE: 'bg-(--tag-slate)',
-  SAND: 'bg-(--tag-sand)',
-};
 
 type TagChipProps = {
   name: string;
@@ -26,13 +16,7 @@ type TagChipProps = {
 export function TagChip({ name, color, selected = false, onToggle, className }: TagChipProps) {
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'size-2.5 shrink-0 rounded-(--radius-round) border border-muted/60',
-          DOT_BG[color],
-        )}
-      />
+      <TagDot color={color} />
       <span className="truncate">{name}</span>
       {/* A shape, so the selection does not depend on a faint color. */}
       {selected ? <CheckIcon aria-hidden="true" className="shrink-0" /> : null}

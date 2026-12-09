@@ -151,7 +151,7 @@ export function TopBarSearch({ className }: { className?: string }) {
         className={cn(
           'h-10 w-56 rounded-(--radius-input) border border-border bg-surface pr-3 pl-9 text-sm text-foreground lg:w-72',
           'placeholder:text-muted hover:border-muted focus-visible:border-ring',
-          'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
         )}
       />
       {showPanel ? (

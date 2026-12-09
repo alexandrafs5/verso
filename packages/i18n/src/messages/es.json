@@ -93,7 +93,13 @@
     "loadMore": "Cargar más",
     "loadingMore": "Cargando más",
     "loadMoreError": "No pudimos cargar más libros.",
-    "rating": "Valoración:"
+    "rating": "Valoración:",
+    "manageTags": "Gestionar etiquetas",
+    "bookTags": {
+      "group": "Etiquetas",
+      "notFound": "Una etiqueta ya no existe",
+      "save": "No pudimos guardar las etiquetas. Inténtalo de nuevo."
+    }
   },
   "shell": {
     "wordmark": "Verso",
@@ -487,5 +493,50 @@
       "body": "Trae tu biblioteca de Goodreads a Verso: tus estantes, puntuaciones y reseñas, desde el archivo de exportación que te da Goodreads.",
       "soon": "La importación todavía no está disponible. Omítelo por ahora. Al omitir, termina la configuración y vas a Inicio."
     }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "navLabel": "Secciones de ajustes"
+  },
+  "tagsPage": {
+    "title": "Etiquetas",
+    "intro": "Tus propias estanterías. Un libro puede tener varias.",
+    "listLabel": "Tus etiquetas",
+    "newLabel": "Nombre de la nueva etiqueta",
+    "create": "Crear etiqueta",
+    "created": "Etiqueta creada",
+    "limit": "Tienes el máximo de {max} etiquetas",
+    "emptyHeading": "Aún no tienes etiquetas",
+    "emptyBody": "Crea una etiqueta para agrupar tus libros.",
+    "errorHeading": "No pudimos cargar tus etiquetas",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "errors": {
+      "nameRequired": "Ponle nombre a la etiqueta",
+      "nameTooLong": "Usa como máximo {max} caracteres",
+      "nameTaken": "Ya existe una etiqueta con este nombre",
+      "save": "No pudimos guardar la etiqueta. Inténtalo de nuevo.",
+      "delete": "No pudimos eliminar la etiqueta. Inténtalo de nuevo."
+    },
+    "nameLabel": "Nombre de {name}",
+    "changeColor": "Cambiar el color de {name}",
+    "colorGroup": "Color de {name}",
+    "colors": {
+      "WINE": "Vino",
+      "TOBACCO": "Tabaco",
+      "BRASS": "Latón",
+      "FOREST": "Verde bosque",
+      "NAVY": "Azul marino",
+      "OXBLOOD": "Sangre de buey",
+      "SLATE": "Pizarra",
+      "SAND": "Arena"
+    },
+    "gone": "Esta etiqueta ya no existe",
+    "delete": "Eliminar",
+    "deleteNamed": "Eliminar {name}",
+    "deleteConfirm": "¿Eliminar «{name}»? {count, plural, =0 {Ningún libro la usa.} one {Está en # libro.} other {Está en # libros.}}",
+    "deleteTag": "Eliminar etiqueta",
+    "cancel": "Cancelar",
+    "deleted": "Etiqueta eliminada",
+    "loading": "Cargando tus etiquetas"
   }
 }

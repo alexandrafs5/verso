@@ -93,7 +93,13 @@
     "loadMore": "Load more",
     "loadingMore": "Loading more",
     "loadMoreError": "We couldn’t load more books.",
-    "rating": "Rating:"
+    "rating": "Rating:",
+    "manageTags": "Manage tags",
+    "bookTags": {
+      "group": "Tags",
+      "notFound": "A tag no longer exists",
+      "save": "We could not save the tags. Try again."
+    }
   },
   "shell": {
     "wordmark": "Verso",
@@ -487,5 +493,50 @@
       "body": "Bring your Goodreads library into Verso: your shelves, ratings and reviews, from the export file Goodreads gives you.",
       "soon": "Importing is not available yet. Skip for now. Skipping finishes the setup and takes you to Home."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "navLabel": "Settings sections"
+  },
+  "tagsPage": {
+    "title": "Tags",
+    "intro": "Your own shelves. A book can have many.",
+    "listLabel": "Your tags",
+    "newLabel": "New tag name",
+    "create": "Create tag",
+    "created": "Tag created",
+    "limit": "You have the maximum of {max} tags",
+    "emptyHeading": "No tags yet",
+    "emptyBody": "Create a tag to group your books.",
+    "errorHeading": "We couldn’t load your tags",
+    "errorBody": "Check your connection and try again.",
+    "errors": {
+      "nameRequired": "Name the tag",
+      "nameTooLong": "Use at most {max} characters",
+      "nameTaken": "A tag with this name already exists",
+      "save": "We could not save the tag. Try again.",
+      "delete": "We could not delete the tag. Try again."
+    },
+    "nameLabel": "Name of {name}",
+    "changeColor": "Change color of {name}",
+    "colorGroup": "Color of {name}",
+    "colors": {
+      "WINE": "Wine",
+      "TOBACCO": "Tobacco",
+      "BRASS": "Brass",
+      "FOREST": "Forest green",
+      "NAVY": "Navy",
+      "OXBLOOD": "Oxblood",
+      "SLATE": "Slate",
+      "SAND": "Sand"
+    },
+    "gone": "This tag no longer exists",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "deleteConfirm": "Delete \"{name}\"? {count, plural, =0 {No books use it.} one {It is on # book.} other {It is on # books.}}",
+    "deleteTag": "Delete tag",
+    "cancel": "Cancel",
+    "deleted": "Tag deleted",
+    "loading": "Loading your tags"
   }
 }
