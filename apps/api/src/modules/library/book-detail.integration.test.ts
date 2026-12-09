@@ -67,7 +67,11 @@ describe('book detail, readings and rating (HTTP, real Postgres, fake provider)'
     return { cookie: cookieOf(signIn), id: user.id };
   };
 
-  const send = (method: 'get' | 'post' | 'patch' | 'delete', path: string, cookie: string) => {
+  const send = (
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+    path: string,
+    cookie: string,
+  ) => {
     const req = request(server)[method](`/api${path}`).set('Origin', ORIGIN);
     return cookie ? req.set('Cookie', cookie) : req;
   };
@@ -177,9 +181,7 @@ describe('book detail, readings and rating (HTTP, real Postgres, fake provider)'
   describe('GET /v1/library/{id}', () => {
     it('answers with the book, its edition, progress and tags', async () => {
       const book = await saved();
-      await send('post', `/v1/library/${book.userBookId}/sessions`, book.cookie)
-        .send({ page: 150 })
-        .expect(201);
+      await log(book, { page: 150 }).expect(201);
       const tag = await send('post', '/v1/tags', book.cookie)
         .send({ name: 'Favorites', color: 'WINE' })
         .expect(201);
