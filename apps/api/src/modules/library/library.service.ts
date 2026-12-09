@@ -39,7 +39,7 @@ export class LibraryService {
     command: StatusCommand,
   ): Promise<LibraryStatus> {
     const today = this.readings.today(user.timeZone);
-    const book = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockActive(tx, user.id, userBookId);
       if (!locked) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
       const next = await this.readings.transition(tx, {
@@ -49,16 +49,15 @@ export class LibraryService {
         today,
       });
       if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
-      return { status: next ?? locked.status, edition: locked.edition };
+      // Counted under the lock, so the status and the count belong to the same moment.
+      const finished = await this.readings.countFinished([userBookId], tx);
+      return {
+        userBookId,
+        status: next ?? locked.status,
+        readCount: finished.get(userBookId) ?? 0,
+        editionRef: editionRefOf(locked.edition),
+      };
     });
-
-    const finished = await this.readings.countFinished([userBookId]);
-    return {
-      userBookId,
-      status: book.status,
-      readCount: finished.get(userBookId) ?? 0,
-      editionRef: editionRefOf(book.edition),
-    };
   }
 
   /**

@@ -136,9 +136,12 @@ export class ReadingService {
     }
   }
 
-  /** Finished readings per book ("Read ×N"). Books without one have no entry. */
-  async countFinished(userBookIds: string[]): Promise<Map<string, number>> {
+  /**
+   * Finished readings per book ("Read ×N"). Books without one have no entry. Pass `tx` to count
+   * inside a transaction.
+   */
+  async countFinished(userBookIds: string[], tx?: PrismaTransaction): Promise<Map<string, number>> {
     if (userBookIds.length === 0) return new Map();
-    return this.repo.countFinished(userBookIds);
+    return this.repo.countFinished(userBookIds, tx);
   }
 }

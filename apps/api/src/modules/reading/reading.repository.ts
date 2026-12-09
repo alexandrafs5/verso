@@ -67,8 +67,8 @@ export class ReadingRepository {
   }
 
   /** Books without a FINISHED reading have no entry. */
-  async countFinished(userBookIds: string[]): Promise<Map<string, number>> {
-    const groups = await this.prisma.reading.groupBy({
+  async countFinished(userBookIds: string[], tx?: PrismaTransaction): Promise<Map<string, number>> {
+    const groups = await (tx ?? this.prisma).reading.groupBy({
       by: ['userBookId'],
       where: { userBookId: { in: userBookIds }, state: 'FINISHED' },
       _count: { _all: true },

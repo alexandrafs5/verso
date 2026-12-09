@@ -29,18 +29,21 @@ function renderControl(
   { locale = 'en', editionRef }: { locale?: Locale; editionRef?: string } = {},
 ) {
   const queryClient = new QueryClient();
-  return render(
+  const tree = (current: LibraryStatus | null) => (
     <NextIntlClientProvider locale={locale} messages={messages[locale]}>
       <QueryClientProvider client={queryClient}>
         <LibraryControl
           workRef="ol:OL1W"
           title="Pedro Páramo"
-          libraryStatus={libraryStatus}
+          libraryStatus={current}
           editionRef={editionRef}
         />
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const view = render(tree(libraryStatus));
+  /** What a refetch of the catalog does to the control. */
+  return { setStatus: (next: LibraryStatus | null) => view.rerender(tree(next)) };
 }
 
 const mainButton = () => screen.getByRole('button', { name: 'Want to read: Pedro Páramo' });
@@ -208,6 +211,18 @@ describe('LibraryControl', () => {
 
       await waitFor(() => expect(dropdown()).toBeDisabled());
       expect(dropdown()).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('moves the focus to the add button when the book has left the library', async () => {
+      mockApi({ [PATCH]: () => problem(404, 'NOT_FOUND') });
+      const view = renderControl(status());
+
+      await userEvent.click(dropdown());
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Reading' }));
+      await waitFor(() => expect(dropdown()).toHaveFocus());
+      view.setStatus(null);
+
+      expect(mainButton()).toHaveFocus();
     });
 
     describe.each(['en', 'es'] as const)('failures in %s', (locale) => {

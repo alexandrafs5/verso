@@ -60,9 +60,12 @@ export function LibraryControl({
     if (add.isError) restoreFocus('button');
   }, [add.isSuccess, add.isError, restoreFocus]);
 
+  // `isSaved` changes when the refetch after a NOT_FOUND swaps the dropdown for the add button,
+  // which drops the focus again.
+  const isSaved = libraryStatus !== null;
   useEffect(() => {
     if (change.isSuccess || change.isError) restoreFocus('button');
-  }, [change.isSuccess, change.isError, restoreFocus]);
+  }, [change.isSuccess, change.isError, isSaved, restoreFocus]);
 
   const onAdd = (status: BookStatus) =>
     add.mutate({ body: { workRef, editionRef, status }, aliases });

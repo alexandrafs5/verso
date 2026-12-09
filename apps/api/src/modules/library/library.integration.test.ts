@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   addToLibraryResponseSchema,
@@ -634,6 +634,20 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
         data: { archivedAt: new Date() },
       });
       expectProblem(await act(cookie, book.userBookId, action), 404, 'NOT_FOUND');
+      const archived = await stored(book.userBookId);
+      expect(archived.status).toBe(before.status);
+      expect(archived.readings).toEqual(before.readings);
+    });
+
+    it('answers 500 for an action on an inconsistent state, and logs the book', async () => {
+      const { cookie, book } = await saved('READING');
+      await prisma.reading.deleteMany({ where: { userBookId: book.userBookId } });
+      const log = vi.spyOn(Logger.prototype, 'error');
+
+      expectProblem(await act(cookie, book.userBookId, 'finish'), 500, 'INTERNAL_ERROR');
+
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(book.userBookId));
+      expect(await stored(book.userBookId)).toMatchObject({ status: 'READING', readings: [] });
     });
 
     it('gives one 200 and one 409 for two concurrent finishes', async () => {

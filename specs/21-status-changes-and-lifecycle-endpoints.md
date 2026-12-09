@@ -17,13 +17,13 @@ This is also the first write that reads stored state before it changes it. Two r
 
 - `PATCH /v1/library/{id}` with `status` only.
 - `POST /v1/library/{id}/finish`, `/reread`, `/abandon`, `/resume` and `/start-over`.
-- Shared contract: the `PATCH` body schema and the `INVALID_TRANSITION` error code.
+- Shared contract: the `PATCH` body schema, the `{id}` schema and the `INVALID_TRANSITION` error code.
 - `reading` module: load the readings of a book and apply the lifecycle changes.
 - A row lock on `UserBook` for every status change and action.
 - Web: an enabled status dropdown on S2, S3 and S6, with pending, success and failure behavior.
 - The S5 badges and the S6 count follow a change through the cached data.
 - EN and ES strings, and tests.
-- Doc updates: `ARCHITECTURE.md` §7, `docs/DESIGN.md` (Add-to-library control), a pointer note in SPEC 20, and `ROADMAP.md` (tick M4.3).
+- Doc updates: `ARCHITECTURE.md` §8, `docs/DESIGN.md` (Add-to-library control), a pointer note in SPEC 20, and `ROADMAP.md` (tick M4.3).
 
 **Out of scope (for future specs):**
 
@@ -46,6 +46,7 @@ No migration. The tables come from SPEC 19.
 
 ```ts
 // packages/shared/src/library.ts
+export const userBookIdSchema = z.string().uuid(); // the {id} of the routes
 export const updateLibraryBodySchema = z.object({
   status: bookStatusSchema,
 });
@@ -101,7 +102,7 @@ All of it runs in one transaction.
 4. `ReadingService` returns the new status. `LibraryService` writes it to `UserBook.status`.
 5. A `ReadingLifecycleError` rolls the transaction back.
 
-After the commit, the service builds the response with the finished-reading count and the saved edition ref.
+Before the commit, still under the lock, the service builds the response with the finished-reading count and the saved edition ref.
 
 Module ownership does not change: `library` writes `UserBook`, and `reading` writes `Reading`.
 
@@ -111,9 +112,9 @@ Module ownership does not change: `library` writes `UserBook`, and `reading` wri
 - `LibraryControl` passes `onChange` to `AddToLibraryButton`. Picking the current status sends no request.
 - `AddToLibraryButton` loses the `statusDisabled` prop if nothing else uses it.
 - **Pending:** the dropdown is disabled, `aria-busy` is set, and it still shows the old status.
-- **Success:** toast "Status changed to {status}" (ES: "Estado cambiado a {status}"). `library-cache.ts` writes the response into every cached search, work, author and series view whose `libraryStatus.userBookId` matches. Those queries are marked stale without an immediate refetch. A request that is already running gets the same patch when it ends.
+- **Success:** toast "Status changed to {status}" (ES: "Estado cambiado a «{status}»"). `library-cache.ts` writes the response into every cached search, work, author and series view whose `libraryStatus.userBookId` matches. Those queries are marked stale without an immediate refetch. A request that is already running gets the same patch when it ends.
 - **Failure:** a toast, and the dropdown works again with the old status.
-- **Focus:** the keyboard focus returns to the dropdown after a success or a failure, unless the user moved elsewhere. The page does not scroll.
+- **Focus:** the keyboard focus returns to the dropdown after a success or a failure, unless the user moved elsewhere. After `NOT_FOUND`, when the add button replaces the dropdown, the focus moves to that button. The page does not scroll.
 - **"×N":** it follows the `readCount` of the response.
 
 | Failure | Toast (EN) | Toast (ES) |
@@ -130,7 +131,7 @@ Module ownership does not change: `library` writes `UserBook`, and `reading` wri
 4. Add the five action routes to `LibraryController`, with HTTP tests. Add the concurrency tests. Verify: `pnpm --filter api test`.
 5. Add the cache patch by `userBookId` to `library-cache.ts`, with tests. Verify: `pnpm --filter web test`.
 6. Add `use-change-status.ts`, the EN and ES strings, and wire `LibraryControl`, with component tests. Verify: change a status on S2, S3 and S6 with `pnpm dev`.
-7. Update `ARCHITECTURE.md` §7, `docs/DESIGN.md`, the SPEC 20 note and `ROADMAP.md`. Run `pnpm lint && pnpm typecheck && pnpm test`.
+7. Update `ARCHITECTURE.md` §8, `docs/DESIGN.md`, the SPEC 20 note and `ROADMAP.md`. Run `pnpm lint && pnpm typecheck && pnpm test`.
 
 Integration tests need Postgres (`docker compose up -d`). Manual checks need `pnpm dev`, network access to Open Library and an onboarded session.
 
@@ -176,7 +177,7 @@ Web:
 
 Docs and checks:
 
-- [x] `ARCHITECTURE.md` §7 describes the six routes and their errors.
+- [x] `ARCHITECTURE.md` §8 describes the six routes and their errors.
 - [x] `docs/DESIGN.md` no longer says that the dropdown is disabled.
 - [x] SPEC 20 points to this spec.
 - [x] M4.3 is ticked in `ROADMAP.md`.
@@ -191,11 +192,12 @@ Docs and checks:
 - [x] **Light theme:** the dropdown, its menu and "×N" are legible and use tokens.
 - [x] **Dark theme:** the dropdown, its menu and "×N" are legible and use tokens.
 - [x] **Mobile:** 44px target and no horizontal scroll in EN and ES, with the longest status label.
+- [x] **Tablet:** no horizontal scroll, and the dropdown keeps the position that SPEC 20 set.
 - [x] **Desktop:** the dropdown keeps the position that SPEC 20 set on each screen.
 
 ## Decisions
 
-- **Yes:** `PATCH` for status plus the five action routes. ARCHITECTURE §7 and ROADMAP ask for both.
+- **Yes:** `PATCH` for status plus the five action routes. ARCHITECTURE §8 and ROADMAP ask for both.
 - **No:** `PATCH` only, or all `PATCH` fields now. The other fields belong to M5 and M6.
 - **Yes:** the dropdown calls `PATCH`. From `ABANDONED`, choosing Reading resumes.
 - **No:** a "Start over" item in the dropdown. DESIGN puts it in the S8 menu.
