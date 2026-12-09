@@ -1,6 +1,6 @@
 # SPEC 25 — Progress value object and StreakCalculator (M5.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 19, SPEC 21
 > **Date:** 2026-12-08
 > **Objective:** Add the pure domain classes `Progress` and `StreakCalculator`, with full unit tests, so M5.2 and M5.5 can build sessions, streaks and edition conversion on them.
@@ -78,21 +78,21 @@ export class StreakCalculator {
 
 ## Acceptance criteria
 
-- [ ] `Progress.fromPage(150, 300)` gives `percentBp` 5000, and `.convertTo(400)` gives page 200 with `percentBp` 5000.
-- [ ] `Progress.fromPage(1, 3)` gives `percentBp` 3333 and `fromPercent(3333, 3)` gives page 1.
-- [ ] `fromPage(301, 300)`, `fromPage(-1, 300)`, `fromPage(5, 0)`, `fromPercent(10001)` and `fromPercent(1.5)` throw `RangeError`.
-- [ ] `fromPercent(2500)` has `page` null; `convertTo(null)` drops the page and keeps `percentBp`.
-- [ ] `pagesSince` returns the page difference, `null` when either side has no page, and `0` when progress went backward.
-- [ ] `StreakCalculator` returns `current` 0 and `last7` all false for no sessions.
-- [ ] A session today and yesterday gives `current` 2; sessions yesterday and the day before, none today, gives `current` 2.
-- [ ] A session two days ago and none yesterday or today gives `current` 0.
-- [ ] Duplicate dates count once; dates after `today` are ignored.
-- [ ] `longest` finds a past run longer than `current`, and `longest >= current` always.
-- [ ] `last7` has 7 entries, oldest first, ends on `today`, and marks the right days read.
-- [ ] Streaks count across `2026-12-31` to `2027-01-01` and across `2028-02-29`.
-- [ ] A user at `America/Hermosillo` and one at `Asia/Tokyo` with the same instant get different `today` and so different streaks (using `localToday`).
-- [ ] The new domain files import nothing from Nest, Prisma or `@verso/shared`.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass. `pnpm test:e2e` still passes.
+- [x] `Progress.fromPage(150, 300)` gives `percentBp` 5000, and `.convertTo(400)` gives page 200 with `percentBp` 5000.
+- [x] `Progress.fromPage(1, 3)` gives `percentBp` 3333 and `fromPercent(3333, 3)` gives page 1.
+- [x] `fromPage(301, 300)`, `fromPage(-1, 300)`, `fromPage(5, 0)`, `fromPercent(10001)` and `fromPercent(1.5)` throw `RangeError`.
+- [x] `fromPercent(2500)` has `page` null; `convertTo(null)` drops the page and keeps `percentBp`.
+- [x] `pagesSince` returns the page difference, `null` when either side has no page, and `0` when progress went backward.
+- [x] `StreakCalculator` returns `current` 0 and `last7` all false for no sessions.
+- [x] A session today and yesterday gives `current` 2; sessions yesterday and the day before, none today, gives `current` 2.
+- [x] A session two days ago and none yesterday or today gives `current` 0.
+- [x] Duplicate dates count once; dates after `today` are ignored.
+- [x] `longest` finds a past run longer than `current`, and `longest >= current` always.
+- [x] `last7` has 7 entries, oldest first, ends on `today`, and marks the right days read.
+- [x] Streaks count across `2026-12-31` to `2027-01-01` and across `2028-02-29`.
+- [x] A user at `America/Hermosillo` and one at `Asia/Tokyo` with the same instant get different `today` and so different streaks (using `localToday`).
+- [x] The new domain files import nothing from Nest, Prisma or `@verso/shared`.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass. `pnpm test:e2e` still passes.
 
 ### UI states
 

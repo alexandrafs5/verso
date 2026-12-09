@@ -70,7 +70,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 
 ### M5. Reading progress and Home
 
-- [ ] **M5.1** `Progress` value object and `StreakCalculator` with unit tests (time zones, edge days).
+- [x] **M5.1** `Progress` value object and `StreakCalculator` with unit tests (time zones, edge days).
 - [ ] **M5.2** ReadingSession table; sessions endpoints; `suggestFinish`; edition change converts progress.
 - [ ] **M5.3** S9 Log progress modal (pages/percent toggle, date, "+N pages" helper, finish dialog with brass shimmer). The toggle starts on `User.progressStyle` and the last choice is **remembered per book** in `UserBook.progressStyle` (DESIGN S9); a book without a page count is always percentage.
 - [ ] **M5.4** S8 book detail: header, Sessions tab, Readings tab (editable dates, "Date unknown"), rating input in user's scale.
