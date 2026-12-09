@@ -8,11 +8,21 @@ import { LibraryListService } from './library-list.service.js';
 import { LibraryController } from './library.controller.js';
 import { LibraryRepository } from './library.repository.js';
 import { LibraryService } from './library.service.js';
+import { TagsController } from './tags.controller.js';
+import { TagsRepository } from './tags.repository.js';
+import { TagsService } from './tags.service.js';
 
 @Module({
   imports: [AuthModule, RateLimitModule, CatalogModule, ReadingModule],
-  controllers: [LibraryController],
-  providers: [LibraryService, LibraryRepository, LibraryListService, LibraryListRepository],
+  controllers: [LibraryController, TagsController],
+  providers: [
+    LibraryService,
+    LibraryRepository,
+    LibraryListService,
+    LibraryListRepository,
+    TagsService,
+    TagsRepository,
+  ],
   exports: [LibraryService],
 })
 export class LibraryModule {}
