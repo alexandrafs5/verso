@@ -5,6 +5,7 @@ import {
   addBook,
   createTag,
   EDITIONS,
+  logSession,
   setBookTags,
   WORKS,
   archiveBook,
@@ -84,6 +85,34 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('menuitem', { name: 'Remove from library' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       // Radix hides the page behind a modal with aria-hidden and traps focus; axe still flags it.
+      await scan(page, ['aria-hidden-focus']);
+    });
+
+    test('book detail with its tabs and dialogs', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await logSession(page.request, id, { page: 100 });
+      const tag = await createTag(page.request, 'Gothic', 'WINE');
+      await setBookTags(page.request, id, [tag]);
+      await page.goto(`/library/${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Frankenstein' })).toBeVisible();
+      await expect(page.getByText('0 → 100')).toBeVisible();
+      await scan(page);
+
+      await page.getByRole('tab', { name: 'Readings' }).click();
+      await expect(page.getByText(/in progress/)).toBeVisible();
+      await scan(page);
+
+      await page.getByRole('button', { name: 'Edit dates of reading 1' }).click();
+      await expect(page.getByRole('dialog', { name: 'Edit dates of reading 1' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('tab', { name: 'Sessions' }).click();
+      await page.getByRole('button', { name: /Edit session of/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Edit session' })).toBeVisible();
       await scan(page, ['aria-hidden-focus']);
     });
 

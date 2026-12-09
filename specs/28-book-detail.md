@@ -1,6 +1,6 @@
 # SPEC 28 — My book detail: header, Sessions and Readings (M5.4)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 19, SPEC 21, SPEC 22, SPEC 23, SPEC 24, SPEC 26, SPEC 27
 > **Date:** 2026-12-09
 > **Objective:** Add the S8 book detail screen at `/library/[id]` with the header (status, progress, rating, tags, lifecycle menu), a Sessions tab and a Readings tab with editable dates, plus the three endpoints it needs (`GET /v1/library/{id}`, `GET /v1/library/{id}/readings`, `PATCH /v1/readings/{id}`) and `rating` on `PATCH /v1/library/{id}`.
