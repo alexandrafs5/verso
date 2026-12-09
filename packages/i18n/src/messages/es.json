@@ -556,6 +556,9 @@
       "archive": "No pudimos archivar el libro. Inténtalo de nuevo.",
       "delete": "No pudimos eliminar el libro. Inténtalo de nuevo.",
       "restore": "No pudimos restaurar el libro. Inténtalo de nuevo."
-    }
+    },
+    "restoreTitle": "Archivaste este libro",
+    "restoreBody": "Restaura «{title}» con su estado, historial y etiquetas.",
+    "restore": "Restaurar"
   }
 }

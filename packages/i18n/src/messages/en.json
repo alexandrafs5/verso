@@ -556,6 +556,9 @@
       "archive": "We could not archive the book. Try again.",
       "delete": "We could not delete the book. Try again.",
       "restore": "We could not restore the book. Try again."
-    }
+    },
+    "restoreTitle": "You archived this book",
+    "restoreBody": "Restore “{title}” with its status, history and tags.",
+    "restore": "Restore"
   }
 }

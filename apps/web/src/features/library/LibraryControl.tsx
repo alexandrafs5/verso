@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { AddToLibraryButton } from '@/components/verso';
 import { cn } from '@/lib/utils';
-import { useAddToLibrary } from './use-add-to-library';
+import { RestoreBookDialog } from './RestoreBookDialog';
+import { archivedBookId, useAddToLibrary } from './use-add-to-library';
 import { useChangeStatus } from './use-change-status';
 
 type LibraryControlProps = {
@@ -67,6 +68,8 @@ export function LibraryControl({
     if (change.isSuccess || change.isError) restoreFocus('button');
   }, [change.isSuccess, change.isError, isSaved, restoreFocus]);
 
+  const archivedId = archivedBookId(add.error);
+
   const onAdd = (status: BookStatus) =>
     add.mutate({ body: { workRef, editionRef, status }, aliases });
 
@@ -104,6 +107,15 @@ export function LibraryControl({
           <span aria-hidden="true">{t('library.readCountShort', { count: readCount })}</span>
           <span className="sr-only">{t('library.readCount', { count: readCount })}</span>
         </span>
+      ) : null}
+      {archivedId ? (
+        <RestoreBookDialog
+          userBookId={archivedId}
+          title={title}
+          onClose={add.reset}
+          restoredFocusRef={wrapper}
+          cancelledFocus={() => wrapper.current?.querySelector('button') ?? null}
+        />
       ) : null}
     </div>
   );
