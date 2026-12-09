@@ -482,6 +482,84 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('archive and restore', () => {
+    const saved = async (status: BookStatus = 'READ') => {
+      const session = await createSession();
+      const res = await post(session.cookie, { workRef: olWork().ref, status }).expect(201);
+      return { ...session, book: addToLibraryResponseSchema.parse(res.body) };
+    };
+    const act = (cookie: string, id: string, action: 'archive' | 'restore') =>
+      request(server)
+        .post(`/api/v1/library/${id}/${action}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie);
+    const stored = (id: string) =>
+      prisma.userBook.findUniqueOrThrow({
+        where: { id },
+        include: { readings: true, tags: true },
+      });
+
+    it('archives a book and restores it as it was', async () => {
+      const { cookie, id, book } = await saved('READ');
+      const tag = await prisma.tag.create({
+        data: { id: uuidv7(), userId: id, name: 'kept', color: 'WINE' },
+      });
+      await prisma.userBookTag.create({ data: { userBookId: book.userBookId, tagId: tag.id } });
+      await prisma.userBook.update({ where: { id: book.userBookId }, data: { rating: 80 } });
+      const before = { ...(await stored(book.userBookId)), updatedAt: undefined };
+
+      const archived = await act(cookie, book.userBookId, 'archive');
+      expect(archived.status).toBe(200);
+      expect(archived.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect(libraryStatusSchema.parse(archived.body)).toEqual({
+        userBookId: book.userBookId,
+        status: 'READ',
+        readCount: 1,
+        editionRef: book.editionRef,
+      });
+      expect((await stored(book.userBookId)).archivedAt).not.toBeNull();
+      const list = await request(server).get('/api/v1/library').set('Cookie', cookie).expect(200);
+      expect(list.body).toMatchObject({ items: [], total: 0, counts: { ALL: 0 } });
+
+      const restored = await act(cookie, book.userBookId, 'restore');
+      expect(restored.status).toBe(200);
+      expect(restored.headers['x-ratelimit-limit-writes']).toBe('120');
+      expect({ ...(await stored(book.userBookId)), updatedAt: undefined }).toEqual(before);
+    });
+
+    it('writes nothing when the book is already as asked', async () => {
+      const { cookie, book } = await saved();
+      const untouched = await stored(book.userBookId);
+      await act(cookie, book.userBookId, 'restore').expect(200);
+      expect(await stored(book.userBookId)).toEqual(untouched);
+
+      await act(cookie, book.userBookId, 'archive').expect(200);
+      const first = await stored(book.userBookId);
+      await act(cookie, book.userBookId, 'archive').expect(200);
+      expect(await stored(book.userBookId)).toEqual(first);
+    });
+
+    it.each(['archive', 'restore'] as const)('guards %s against other callers', async (action) => {
+      const { cookie, book } = await saved();
+      if (action === 'restore') await act(cookie, book.userBookId, 'archive').expect(200);
+      const other = await createSession();
+      const before = await stored(book.userBookId);
+
+      expectProblem(await act('', book.userBookId, action), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await request(server)
+          .post(`/api/v1/library/${book.userBookId}/${action}`)
+          .set('Cookie', cookie),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      expectProblem(await act(other.cookie, book.userBookId, action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, uuidv7(), action), 404, 'NOT_FOUND');
+      expectProblem(await act(cookie, 'nope', action), 400, 'VALIDATION_ERROR');
+      expect(await stored(book.userBookId)).toEqual(before);
+    });
+  });
+
   describe('status changes', () => {
     const STATUSES = ['WANT_TO_READ', 'READING', 'READ', 'ABANDONED'] as const;
 

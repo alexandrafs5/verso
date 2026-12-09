@@ -62,6 +62,38 @@ export class LibraryService {
     return this.write(user, userBookId, { command });
   }
 
+  /** Hides the book (SPEC 24). An archived book keeps its first date. */
+  archive(user: AuthUser, userBookId: string): Promise<LibraryStatus> {
+    return this.setArchived(user, userBookId, true);
+  }
+
+  /** Brings an archived book back as it was. */
+  restore(user: AuthUser, userBookId: string): Promise<LibraryStatus> {
+    return this.setArchived(user, userBookId, false);
+  }
+
+  private setArchived(
+    user: AuthUser,
+    userBookId: string,
+    archived: boolean,
+  ): Promise<LibraryStatus> {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await this.repo.lockOwned(tx, user.id, userBookId);
+      if (!locked) throw bookNotFound();
+      // Nothing to write when the book is already as asked: a repeated call is not an error.
+      if ((locked.archivedAt !== null) !== archived) {
+        await this.repo.setArchivedAt(tx, user.id, userBookId, archived ? new Date() : null);
+      }
+      const finished = await this.readings.countFinished([userBookId], tx);
+      return {
+        userBookId,
+        status: locked.status,
+        readCount: finished.get(userBookId) ?? 0,
+        editionRef: editionRefOf(locked.edition),
+      };
+    });
+  }
+
   private write(
     user: AuthUser,
     userBookId: string,

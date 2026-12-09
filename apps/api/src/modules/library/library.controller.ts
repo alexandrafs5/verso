@@ -81,6 +81,24 @@ export class LibraryController {
 
   // Named actions change an existing book, so they answer 200 and not the 201 of a POST.
 
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  archive(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.archive(user, id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(userBookIdSchema)) id: string,
+  ): Promise<LibraryStatus> {
+    return this.library.restore(user, id);
+  }
+
   @Post(':id/finish')
   @HttpCode(HttpStatus.OK)
   finish(

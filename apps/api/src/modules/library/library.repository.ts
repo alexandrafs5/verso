@@ -14,6 +14,8 @@ export type LockedBook = {
   edition: { id: string; olEditionKey: string | null };
 };
 
+export type OwnedBook = LockedBook & { archivedAt: Date | null };
+
 /** Prisma only. Every query is scoped to one user. */
 @Injectable()
 export class LibraryRepository {
@@ -78,6 +80,32 @@ export class LibraryRepository {
       where: { id, userId },
       select: { status: true, edition: { select: { id: true, olEditionKey: true } } },
     });
+  }
+
+  /** As `lockActive`, but also for an archived book (SPEC 24). Null for a missing or foreign one. */
+  async lockOwned(tx: PrismaTransaction, userId: string, id: string): Promise<OwnedBook | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "UserBook"
+      WHERE "id" = ${id} AND "userId" = ${userId}
+      FOR UPDATE`;
+    if (locked.length === 0) return null;
+    return tx.userBook.findUniqueOrThrow({
+      where: { id, userId },
+      select: {
+        status: true,
+        archivedAt: true,
+        edition: { select: { id: true, olEditionKey: true } },
+      },
+    });
+  }
+
+  async setArchivedAt(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    archivedAt: Date | null,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { archivedAt } });
   }
 
   async setStatus(
