@@ -1,0 +1,85 @@
+import { defineConfig, devices } from '@playwright/test';
+import {
+  API_PORT,
+  API_URL,
+  E2E_DATABASE_URL,
+  OL_PORT,
+  OL_URL,
+  SMTP_URL,
+  WEB_PORT,
+  WEB_URL,
+} from './support/env';
+
+const apiEnv = {
+  NODE_ENV: 'development',
+  PORT: String(API_PORT),
+  DATABASE_URL: E2E_DATABASE_URL,
+  DIRECT_DATABASE_URL: E2E_DATABASE_URL,
+  BETTER_AUTH_SECRET: 'e2e-only-secret-not-used-anywhere-else',
+  BETTER_AUTH_URL: WEB_URL,
+  WEB_ORIGIN: WEB_URL,
+  AUTH_RATE_LIMIT_ENABLED: 'false',
+  SMTP_URL,
+  EMAIL_FROM: 'Verso <no-reply@verso.local>',
+  OPEN_LIBRARY_BASE_URL: OL_URL,
+  OPEN_LIBRARY_CONTACT: 'e2e@verso.local',
+  BREVO_API_KEY: '',
+  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_SECRET: '',
+};
+
+export default defineConfig({
+  testDir: './tests',
+  globalSetup: './support/global-setup.ts',
+  // One worker keeps the shared API throttler and Mailpit predictable; tests use unique users.
+  workers: process.env['CI'] ? 1 : 2,
+  fullyParallel: true,
+  retries: process.env['CI'] ? 1 : 0,
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: WEB_URL,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    // Fixed locale and zone so copy and dates are deterministic.
+    locale: 'en-US',
+    timezoneId: 'UTC',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: /\.mobile\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mobile',
+      testMatch: /\.mobile\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+    },
+  ],
+  webServer: [
+    {
+      command: 'node support/fake-open-library.mjs',
+      url: `${OL_URL}/health`,
+      env: { OL_PORT: String(OL_PORT) },
+      reuseExistingServer: false,
+      timeout: 15_000,
+    },
+    {
+      command:
+        'node support/prepare-db.mjs && pnpm --filter @verso/api exec node --import @swc-node/register/esm-register src/main.ts',
+      url: `${API_URL}/health`,
+      env: { ...apiEnv, E2E_DATABASE_URL },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: 'pnpm --filter @verso/web exec next dev --port ' + WEB_PORT,
+      url: `${WEB_URL}/sign-in`,
+      env: { API_URL, NEXT_DIST_DIR: '.next-e2e', NEXT_TELEMETRY_DISABLED: '1' },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
+});

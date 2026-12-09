@@ -1,0 +1,149 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures';
+import { addBook, createTag, setBookTags, WORKS, archiveBook } from '../support/library-api';
+
+/**
+ * Rules reported to the project, not hidden: each has its own test below or a note here.
+ * - document-title: no page sets a <title> (see "every page has a document title").
+ * - label-content-name-mismatch: the avatar button shows initials but is named "Account menu".
+ */
+const REPORTED = ['document-title', 'label-content-name-mismatch'];
+
+/** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
+async function scan(page: Page, extraSkip: string[] = []) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .disableRules([...REPORTED, ...extraSkip])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`),
+  ).toEqual([]);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`accessibility (${scheme})`, () => {
+    test.use({ colorScheme: scheme });
+
+    test('auth screens', async ({ page }) => {
+      for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await scan(page);
+      }
+    });
+
+    test('onboarding steps', async ({ page }) => {
+      const { newUser, registerVerified, signInApi } = await import('../support/users');
+      const user = newUser('a11y');
+      await registerVerified(page.request, user);
+      await signInApi(page.request, user);
+      await page.goto('/onboarding/1');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await scan(page);
+    });
+
+    test('home, search, work, library and settings', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.dracula, 'READING');
+      await addBook(page.request, WORKS.pride, 'READ');
+      const archived = await addBook(page.request, WORKS.moby, 'READ');
+      const tag = await createTag(page.request, 'Gothic', 'WINE');
+      await setBookTags(page.request, id, [tag]);
+      await archiveBook(page.request, archived);
+
+      const pages: Array<[string, string]> = [
+        ['/home', 'Your library will appear here'],
+        ['/search?q=dracula', 'Books'],
+        [`/works/${encodeURIComponent(WORKS.dracula.ref)}`, 'Dracula'],
+        ['/library', 'Library'],
+        ['/settings/tags', 'Tags'],
+        ['/settings/data', 'Archived books'],
+      ];
+      for (const [path, heading] of pages) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
+        await scan(page);
+      }
+    });
+
+    test('open menus and dialogs', async ({ page, user }) => {
+      void user;
+      await addBook(page.request, WORKS.dracula, 'READING');
+      await page.goto('/library');
+      await page.getByRole('button', { name: 'More actions for Dracula' }).click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+      await page.getByRole('menuitem', { name: 'Remove from library' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      // Radix hides the page behind a modal with aria-hidden and traps focus; axe still flags it.
+      await scan(page, ['aria-hidden-focus']);
+    });
+  });
+}
+
+// Known defect: WCAG 2.4.2 (A). Remove test.fail() once pages set a title (metadata in layouts).
+test('every page has a document title', async ({ page, user }) => {
+  test.fail();
+  void user;
+  for (const path of ['/sign-in', '/home', '/library', '/search', '/settings/tags']) {
+    await page.goto(path);
+    expect(await page.title(), `${path} has no <title>`).not.toBe('');
+  }
+});
+
+test.describe('keyboard', () => {
+  test('sign-in is fully operable with the keyboard', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').focus();
+    await page.keyboard.type('nobody@e2e.verso.local');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Verso-e2e-pass-1');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+  });
+
+  test('menus close with Escape and return focus to their trigger', async ({ page, user }) => {
+    void user;
+    await page.goto('/home');
+    const trigger = page.getByRole('button', { name: 'Account menu' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
+  test('the dialog traps focus and Escape restores it to the opener', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto('/library');
+    const more = page.getByRole('button', { name: 'More actions for Dracula' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Remove from library' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(more).toBeFocused();
+  });
+
+  test('reduced motion is respected (no animation on dialogs)', async ({ page, user }) => {
+    void user;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto('/library');
+    await page.getByRole('button', { name: 'More actions for Dracula' }).click();
+    await page.getByRole('menuitem', { name: 'Remove from library' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const duration = await page
+      .getByRole('dialog')
+      .evaluate((el) => getComputedStyle(el).animationDuration);
+    expect(['0s', '0.01ms', '1e-05s']).toContain(duration);
+  });
+});

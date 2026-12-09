@@ -1,0 +1,25 @@
+# @verso/e2e
+
+Playwright browser tests for the whole running app (web + API + Postgres + Mailpit).
+
+```bash
+docker compose up -d      # Postgres and Mailpit must be running
+pnpm test:e2e             # from the repo root; starts everything it needs
+pnpm --filter @verso/e2e test:e2e:ui   # interactive mode
+pnpm --filter @verso/e2e report        # open the last HTML report
+```
+
+## How it runs
+
+`playwright.config.ts` starts three servers on their own ports, so `pnpm dev` can keep running:
+
+| Server                | Port | Notes                                                                        |
+| --------------------- | ---- | ---------------------------------------------------------------------------- |
+| Fake Open Library     | 4199 | `support/fake-open-library.mjs`. Fixtures plus synthetic books. No network.  |
+| API                   | 4101 | Database `verso_e2e` (created on first run). Mail goes to Mailpit.           |
+| Web (`next dev`)      | 3100 | Build output in `apps/web/.next-e2e`.                                        |
+
+- The API reads `OPEN_LIBRARY_BASE_URL` (test only, refused in production) to talk to the fake catalog.
+- Every test creates its own user (`support/users.ts`): account over the API, verification link read from Mailpit, onboarding completed. Nothing resets the database; drop `verso_e2e` yourself to start clean.
+- The `chromium` project runs desktop. Files named `*.mobile.spec.ts` run in the `mobile` project (Pixel 7).
+- Tests marked `test.fail()` document a known defect. They start failing the run once the defect is fixed: remove the marker then.

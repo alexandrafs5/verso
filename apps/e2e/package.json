@@ -1,0 +1,21 @@
+{
+  "name": "@verso/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^22.0.0",
+    "@verso/config": "workspace:*",
+    "eslint": "^10.15.0",
+    "typescript": "~6.0.3"
+  }
+}

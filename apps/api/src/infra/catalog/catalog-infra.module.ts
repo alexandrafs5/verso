@@ -6,7 +6,11 @@ import { ExternalCacheRepository } from './external-cache.repository.js';
 import { OpenLibraryProvider } from './open-library.provider.js';
 
 export function createCatalogProvider(env: CatalogEnv, cache: ExternalCacheStore): CatalogProvider {
-  return new OpenLibraryProvider({ contact: env.OPEN_LIBRARY_CONTACT, cache });
+  return new OpenLibraryProvider({
+    contact: env.OPEN_LIBRARY_CONTACT,
+    cache,
+    ...(env.OPEN_LIBRARY_BASE_URL ? { baseUrl: env.OPEN_LIBRARY_BASE_URL } : {}),
+  });
 }
 
 /**
