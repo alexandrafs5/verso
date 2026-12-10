@@ -22,6 +22,31 @@ test.describe('mobile layout', () => {
     await expect(page.getByRole('combobox', { name: 'Search books' })).toBeHidden();
   });
 
+  test('Home fits a phone: swipeable carousel, stacked cards, no horizontal scroll', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    for (const work of [WORKS.dracula, WORKS.pride, WORKS.moby, WORKS.emma]) {
+      await addBook(page.request, work, 'READING');
+    }
+    await addBook(page.request, WORKS.frankenstein, 'WANT_TO_READ');
+    await page.goto('/home');
+
+    const carousel = page.getByRole('region', { name: 'Books you are reading' });
+    await expect(carousel).toBeVisible();
+    // More cards than fit: the row scrolls by itself, the page does not.
+    expect(await carousel.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()?.width ?? 0,
+    );
+    const streak = await page.getByRole('heading', { name: 'Streak' }).boundingBox();
+    const goal = await page.getByRole('heading', { name: 'Yearly goal' }).boundingBox();
+    expect(streak && goal && goal.y > streak.y).toBe(true);
+    await page.getByRole('button', { name: 'Log progress: Dracula' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Log progress' })).toBeVisible();
+  });
+
   test('the Library tab leads to the library and the tab bar marks Home as current', async ({
     page,
     user,

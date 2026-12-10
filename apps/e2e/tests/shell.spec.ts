@@ -17,11 +17,11 @@ test.describe('app shell', () => {
     await expect(page).toHaveURL(/\/home/);
   });
 
-  test('Home shows the placeholder state', async ({ page, user }) => {
+  test('Home shows the new-user state', async ({ page, user }) => {
     void user;
     await page.goto('/home');
     await expect(
-      page.getByRole('heading', { name: 'Your library will appear here' }),
+      page.getByRole('heading', { name: "Start by adding the book you're reading" }),
     ).toBeVisible();
   });
 

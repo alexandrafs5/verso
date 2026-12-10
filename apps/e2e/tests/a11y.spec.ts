@@ -61,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await archiveBook(page.request, archived);
 
       const pages: Array<[string, string]> = [
-        ['/home', 'Your library will appear here'],
+        ['/home', 'Currently reading'],
         ['/search?q=dracula', 'Books'],
         [`/works/${encodeURIComponent(WORKS.dracula.ref)}`, 'Dracula'],
         ['/library', 'Library'],
@@ -73,6 +73,23 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
         await scan(page);
       }
+    });
+
+    test('home for a new user and with a log progress modal', async ({ page, user }) => {
+      void user;
+      await page.goto('/home');
+      await expect(
+        page.getByRole('heading', { name: "Start by adding the book you're reading" }),
+      ).toBeVisible();
+      await scan(page);
+
+      await addBook(page.request, WORKS.frankenstein, 'READING', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Log progress: Frankenstein' }).click();
+      await expect(page.getByRole('dialog', { name: 'Log progress' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
     });
 
     test('open menus and dialogs', async ({ page, user }) => {

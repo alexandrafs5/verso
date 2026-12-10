@@ -103,3 +103,28 @@ export async function bookReadings(
   const res = await request.get(`/api/v1/library/${userBookId}/readings`);
   return ((await res.json()) as { items: never[] }).items;
 }
+
+/** Sets the yearly goal of the signed-in user. */
+export async function setYearlyGoal(
+  request: APIRequestContext,
+  year: number,
+  targetBooks: number,
+): Promise<void> {
+  await mutate(request, 'PUT', `/api/v1/me/goals/${year}`, { targetBooks });
+}
+
+/** A lifecycle action (`finish`, `reread`, `abandon`, ...) on a book of the signed-in user. */
+export async function lifecycle(
+  request: APIRequestContext,
+  userBookId: string,
+  action: 'finish' | 'reread' | 'abandon' | 'resume' | 'start-over',
+): Promise<void> {
+  await mutate(request, 'POST', `/api/v1/library/${userBookId}/${action}`);
+}
+
+/** The Home payload (S1) of the signed-in user. */
+export async function homePayload(request: APIRequestContext): Promise<Json> {
+  const res = await request.get('/api/v1/home');
+  if (!res.ok()) throw new Error(`GET home failed: ${res.status()}`);
+  return (await res.json()) as Json;
+}
