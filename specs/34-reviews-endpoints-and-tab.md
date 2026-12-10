@@ -1,6 +1,6 @@
 # SPEC 34 — Review table, endpoints and the S8 Review tab (M6.4)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 24, SPEC 28, SPEC 32, SPEC 33
 > **Date:** 2026-12-10
 > **Objective:** Let a reader write, edit and delete one review per library book in a new S8 Review tab, with a required spoiler answer before it is public.
@@ -106,37 +106,37 @@ reviewResponse { review: review | null }
 
 ## Acceptance criteria
 
-- [ ] Each route answers 401 without a session and 404 for another user's or an archived book, writing nothing.
-- [ ] A public review without a spoiler answer is rejected by the API and by the form.
-- [ ] A review survives a reload, can be edited and can be deleted.
-- [ ] A new review starts Private.
-- [ ] The lock makes a public review private at once, and asks the spoiler question to make it public.
-- [ ] A book in any status accepts a review.
-- [ ] Deleting the book permanently deletes the review.
-- [ ] The finish dialog's "Write a review" opens the Review tab editor.
-- [ ] Spanish copy shows for a Spanish user.
-- [ ] `apps/e2e/tests/reviews.spec.ts`, `reviews.mobile.spec.ts` and `a11y.spec.ts` pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] Each route answers 401 without a session and 404 for another user's or an archived book, writing nothing.
+- [x] A public review without a spoiler answer is rejected by the API and by the form.
+- [x] A review survives a reload, can be edited and can be deleted.
+- [x] A new review starts Private.
+- [x] The lock makes a public review private at once, and asks the spoiler question to make it public.
+- [x] A book in any status accepts a review.
+- [x] Deleting the book permanently deletes the review.
+- [x] The finish dialog's "Write a review" opens the Review tab editor.
+- [x] Spanish copy shows for a Spanish user.
+- [x] `apps/e2e/tests/reviews.spec.ts`, `reviews.mobile.spec.ts` and `a11y.spec.ts` pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: Review tab
 
-- [ ] **Normal:** saved review with lock and actions.
-- [ ] **Loading:** skeleton, no layout jump.
-- [ ] **Empty:** message and "Write a review".
-- [ ] **Error:** "Retry" on load; typed text kept on a failed save.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** no horizontal scroll.
-- [ ] **Desktop:** editor and view fit the tab column.
+- [x] **Normal:** saved review with lock and actions.
+- [x] **Loading:** skeleton, no layout jump.
+- [x] **Empty:** message and "Write a review".
+- [x] **Error:** "Retry" on load; typed text kept on a failed save.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** no horizontal scroll.
+- [x] **Desktop:** editor and view fit the tab column.
 
 ### UI states: finish dialog review step
 
-- [ ] **Normal:** two buttons, keyboard reachable.
-- [ ] **Loading:** N/A, no request.
-- [ ] **Empty:** N/A, a fixed step.
-- [ ] **Error:** N/A, no request.
-- [ ] **Light and dark:** tokens only.
-- [ ] **Mobile and desktop:** fits the dialog.
+- [x] **Normal:** two buttons, keyboard reachable.
+- [x] **Loading:** N/A, no request.
+- [x] **Empty:** N/A, a fixed step.
+- [x] **Error:** N/A, no request.
+- [x] **Light and dark:** tokens only.
+- [x] **Mobile and desktop:** fits the dialog.
 
 ## Decisions
 
