@@ -1,6 +1,6 @@
 # SPEC 36 — Stats queries and per-user cache (M7.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 13, SPEC 19, SPEC 24, SPEC 26, SPEC 29, SPEC 30
 > **Date:** 2026-12-10
 > **Objective:** Serve the reader's stats and reading calendar from two cached endpoints.
@@ -133,18 +133,18 @@ All use the finished readings in range. Abandoned readings never count.
 
 ## Acceptance criteria
 
-- [ ] Both endpoints return 401 without a session.
-- [ ] Another user's books, sessions and goal never appear.
-- [ ] `from` without `to`, `from` after `to`, and a bad `year` return 400 `VALIDATION_ERROR`.
-- [ ] A user without data gets zeros, empty lists and null records.
-- [ ] Integration tests on seeded data check every field of both responses.
-- [ ] A finished reading without a date counts in all time, not in a year, and shows in `unknownDateBooks`.
-- [ ] Abandoned readings count in no book total, genre, author or record.
-- [ ] A percent-only session on a 300-page edition from 0 to 5000 adds 150 pages in Stats and in Home.
-- [ ] A second identical request is served from the cache.
-- [ ] After each write type listed above, the next request shows the new data.
-- [ ] `apps/e2e/tests/stats.spec.ts` passes: a logged session and a finished book show in the stats; an anonymous request gets 401; a second user sees none of the data.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] Both endpoints return 401 without a session.
+- [x] Another user's books, sessions and goal never appear.
+- [x] `from` without `to`, `from` after `to`, and a bad `year` return 400 `VALIDATION_ERROR`.
+- [x] A user without data gets zeros, empty lists and null records.
+- [x] Integration tests on seeded data check every field of both responses.
+- [x] A finished reading without a date counts in all time, not in a year, and shows in `unknownDateBooks`.
+- [x] Abandoned readings count in no book total, genre, author or record.
+- [x] A percent-only session on a 300-page edition from 0 to 5000 adds 150 pages in Stats and in Home.
+- [x] A second identical request is served from the cache.
+- [x] After each write type listed above, the next request shows the new data.
+- [x] `apps/e2e/tests/stats.spec.ts` passes: a logged session and a finished book show in the stats; an anonymous request gets 401; a second user sees none of the data.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 UI states: N/A, no screen changes.
 
