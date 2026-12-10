@@ -69,6 +69,8 @@ function toDetail(row: LibraryDetailRow, user: AuthUser): LibraryDetail {
       name: author.name,
     })),
     rating: row.rating,
+    hiddenFromProfile: row.hiddenFromProfile,
+    annotationVisibility: row.annotationVisibility,
     edition: {
       ref: editionRefOf(row.edition),
       language: row.edition.language,

@@ -69,6 +69,15 @@ export class LibraryRepository {
     await tx.userBook.update({ where: { id, userId }, data: { progressStyle } });
   }
 
+  async setPrivacy(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    privacy: { hiddenFromProfile?: boolean; annotationVisibility?: InheritableVisibility },
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: privacy });
+  }
+
   async setRating(
     tx: PrismaTransaction,
     userId: string,

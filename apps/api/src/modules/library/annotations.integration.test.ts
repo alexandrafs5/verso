@@ -425,10 +425,9 @@ describe('annotations (HTTP, real Postgres, fake provider)', () => {
       const created = await highlight(book, 30);
       expect(created.effective).toEqual({ visibility: 'PRIVATE', source: 'USER' });
 
-      await prisma.userBook.update({
-        where: { id: book.userBookId },
-        data: { annotationVisibility: 'PUBLIC' },
-      });
+      await send('patch', `/v1/library/${book.userBookId}`, book.cookie)
+        .send({ annotationVisibility: 'PUBLIC' })
+        .expect(200);
       const [item] = (await list(book)).items;
       expect(item?.effective).toEqual({ visibility: 'PUBLIC', source: 'BOOK' });
       expect(item?.inherited).toEqual({ visibility: 'PUBLIC', source: 'BOOK' });

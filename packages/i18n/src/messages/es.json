@@ -891,5 +891,18 @@
     "highlightName": "cita: {position}",
     "bookmarkName": "marcador: {position}",
     "noteName": "nota {number}: {position}"
+  },
+  "bookPrivacy": {
+    "hideQuick": "Ocultar del perfil",
+    "showQuick": "Mostrar en el perfil",
+    "hide": "Ocultar de mi perfil",
+    "show": "Mostrar en mi perfil",
+    "visibility": "Visibilidad de las anotaciones",
+    "public": "Público",
+    "private": "Privado",
+    "inherit": "Heredar",
+    "inheritPublic": "Heredar (Público)",
+    "inheritPrivate": "Heredar (Privado)",
+    "error": "No pudimos cambiar la privacidad de este libro. Inténtalo de nuevo."
   }
 }
