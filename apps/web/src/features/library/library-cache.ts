@@ -111,6 +111,8 @@ function patchCatalogViews(client: QueryClient, edit: Edit): void {
  */
 function reloadLibrary(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: queryKeys.libraryAll });
+  // Book detail (S8) shows the same books: status, progress, edition and tags (SPEC 28).
+  void client.invalidateQueries({ queryKey: queryKeys.bookAll });
 }
 
 /**

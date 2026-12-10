@@ -1,5 +1,12 @@
 import { test, expect } from '../fixtures';
-import { addBook, createTag, EDITIONS, setBookTags, WORKS } from '../support/library-api';
+import {
+  addBook,
+  createTag,
+  EDITIONS,
+  logSession,
+  setBookTags,
+  WORKS,
+} from '../support/library-api';
 
 // Runs in the "mobile" project (Pixel 7 viewport, touch). Desktop runs skip these files.
 test.describe('mobile layout', () => {
@@ -57,6 +64,31 @@ test.describe('mobile layout', () => {
     await expect(
       page.getByRole('progressbar', { name: 'Progress in Pride and Prejudice' }),
     ).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  test('book detail fits a phone: header, tabs and the session dialog', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    await logSession(page.request, id, { page: 100 });
+    await page.goto(`/library/${id}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Frankenstein' })).toBeVisible();
+    const fits = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(await fits()).toBe(true);
+
+    await page.getByRole('tab', { name: 'Readings' }).tap();
+    await expect(page.getByText(/in progress/)).toBeVisible();
+    expect(await fits()).toBe(true);
+
+    await page.getByRole('tab', { name: 'Sessions' }).tap();
+    await page.getByRole('button', { name: /Edit session of/ }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Edit session' });
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
   });
 
   test('no horizontal scroll on library, search, work and settings', async ({ page, user }) => {

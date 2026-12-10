@@ -1,11 +1,13 @@
 'use client';
 
 import type { LibraryStatus } from '@verso/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { bookHref } from '@/features/book-detail/book-detail-layout';
 import { RemoveBookDialog } from './RemoveBookDialog';
 
 type RemoveFromLibraryProps = {
@@ -24,6 +26,7 @@ export function RemoveFromLibrary({
   children,
 }: RemoveFromLibraryProps) {
   const t = useTranslations('removeBook');
+  const tWork = useTranslations('work');
   // Kept apart from `libraryStatus`: the dialog is still open when the book stops being saved.
   const [removing, setRemoving] = useState<string | null>(null);
   const control = useRef<HTMLDivElement>(null);
@@ -42,6 +45,14 @@ export function RemoveFromLibrary({
   return (
     <div className="flex flex-col items-start gap-1">
       <div ref={control}>{children}</div>
+      {libraryStatus ? (
+        <Link
+          href={bookHref(libraryStatus.userBookId)}
+          className={cn('text-sm text-accent-text underline-offset-4 hover:underline', focusRing)}
+        >
+          {tWork('goToMyBook')}
+        </Link>
+      ) : null}
       {libraryStatus ? (
         <Button
           ref={button}

@@ -211,3 +211,17 @@ describe('archived books schemas', () => {
     expect(archivedResponseSchema.parse({ items: [item], nextCursor: null }).items).toEqual([item]);
   });
 });
+
+describe('updateLibraryBodySchema rating (SPEC 28)', () => {
+  it('accepts 0 to 100 and null', () => {
+    for (const rating of [0, 80, 100, null]) {
+      expect(updateLibraryBodySchema.safeParse({ rating }).success).toBe(true);
+    }
+  });
+
+  it('rejects out of range and fractions', () => {
+    for (const rating of [-1, 101, 1.5, '80']) {
+      expect(updateLibraryBodySchema.safeParse({ rating }).success).toBe(false);
+    }
+  });
+});

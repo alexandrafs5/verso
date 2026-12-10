@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { LockIcon } from '@/components/ui/icons';
 import { BookCover, ProgressBar } from '@/components/verso';
-import { workHref } from '@/features/catalog/hrefs';
+import { bookHref } from '@/features/book-detail/book-detail-layout';
 import { cn } from '@/lib/utils';
 import { CardMenu } from './CardMenu';
 import { LibraryRating } from './LibraryRating';
@@ -43,7 +43,7 @@ export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
     <div className="group">
       <div className="relative">
         <Link
-          href={workHref(book.workRef)}
+          href={bookHref(book.userBookId)}
           className={cn('relative block rounded-(--radius-card)', focusRing)}
         >
           <BookCover

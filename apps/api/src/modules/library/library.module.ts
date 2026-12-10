@@ -5,10 +5,12 @@ import { CatalogModule } from '../catalog/catalog.module.js';
 import { ReadingModule } from '../reading/reading.module.js';
 import { LibraryListRepository } from './library-list.repository.js';
 import { LibraryListService } from './library-list.service.js';
+import { LibraryReadingsService } from './library-readings.service.js';
 import { LibrarySessionsService } from './library-sessions.service.js';
 import { LibraryController } from './library.controller.js';
 import { LibraryRepository } from './library.repository.js';
 import { LibraryService } from './library.service.js';
+import { ReadingsController } from './readings.controller.js';
 import { SessionsController } from './sessions.controller.js';
 import { TagsController } from './tags.controller.js';
 import { TagsRepository } from './tags.repository.js';
@@ -16,10 +18,11 @@ import { TagsService } from './tags.service.js';
 
 @Module({
   imports: [AuthModule, RateLimitModule, CatalogModule, ReadingModule],
-  controllers: [LibraryController, SessionsController, TagsController],
+  controllers: [LibraryController, SessionsController, ReadingsController, TagsController],
   providers: [
     LibraryService,
     LibrarySessionsService,
+    LibraryReadingsService,
     LibraryRepository,
     LibraryListService,
     LibraryListRepository,

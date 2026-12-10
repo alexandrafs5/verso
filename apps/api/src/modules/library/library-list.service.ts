@@ -6,6 +6,7 @@ import {
   BOOK_STATUSES,
   ErrorCode,
   type LibraryCounts,
+  type LibraryDetail,
   type LibraryItem,
   type LibraryQuery,
   type LibraryResponse,
@@ -13,6 +14,7 @@ import {
 import { ApiException } from '../../common/api-exception.js';
 import type { AuthUser } from '../auth/index.js';
 import { decodeArchivedCursor, encodeArchivedCursor } from './domain/archived-cursor.js';
+import { authorRefOf } from './domain/author-ref.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { decodeLibraryCursor, encodeLibraryCursor } from './domain/library-cursor.js';
 import { libraryProgress } from './domain/library-progress.js';
@@ -20,6 +22,7 @@ import { readingSummary } from './domain/reading-summary.js';
 import {
   type ArchivedBookRow,
   type LibraryBookRow,
+  type LibraryDetailRow,
   LibraryListRepository,
 } from './library-list.repository.js';
 
@@ -41,6 +44,39 @@ function toItem(row: LibraryBookRow, user: AuthUser): LibraryItem {
     hiddenFromProfile: row.hiddenFromProfile,
     addedAt: row.addedAt.toISOString(),
     finishedOn,
+    progress: libraryProgress({
+      status: row.status,
+      reading: row.readings.find((reading) => reading.state === 'IN_PROGRESS') ?? null,
+      pageCount: row.edition.pageCount,
+      bookStyle: row.progressStyle,
+      userStyle: user.progressStyle,
+    }),
+    tags: row.tags.map(({ tag }) => tag),
+  };
+}
+
+function toDetail(row: LibraryDetailRow, user: AuthUser): LibraryDetail {
+  const { readCount } = readingSummary(row.readings);
+  return {
+    userBookId: row.id,
+    status: row.status,
+    readCount,
+    editionRef: editionRefOf(row.edition),
+    workRef: row.work.id,
+    title: row.work.title,
+    authors: row.work.authors.map(({ author }) => ({
+      ref: authorRefOf(author),
+      name: author.name,
+    })),
+    rating: row.rating,
+    edition: {
+      ref: editionRefOf(row.edition),
+      language: row.edition.language,
+      publisher: row.edition.publisher,
+      year: row.edition.publishYear,
+      pageCount: row.edition.pageCount,
+      coverUrl: row.edition.coverUrl,
+    },
     progress: libraryProgress({
       status: row.status,
       reading: row.readings.find((reading) => reading.state === 'IN_PROGRESS') ?? null,
@@ -88,6 +124,13 @@ export class LibraryListService {
           ? encodeArchivedCursor({ archivedAt: last.archivedAt, id: last.id })
           : null,
     };
+  }
+
+  /** One book of the session user (SPEC 28). 404 for a missing, foreign or archived one. */
+  async detail(user: AuthUser, userBookId: string): Promise<LibraryDetail> {
+    const row = await this.repo.findOne(user.id, userBookId);
+    if (!row) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    return toDetail(row, user);
   }
 
   async list(user: AuthUser, query: LibraryQuery): Promise<LibraryResponse> {

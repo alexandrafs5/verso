@@ -85,7 +85,7 @@ describe('LibraryPage', () => {
     const list = screen.getByRole('list', { name: t.booksLabel });
     const links = within(list).getAllByRole('link');
     expect(links).toHaveLength(2);
-    expect(links[0]).toHaveAttribute('href', `/works/${id(101)}`);
+    expect(links[0]).toHaveAttribute('href', `/library/${id(1)}`);
     expect(links[0]).toHaveAccessibleName(/Cover of Book 1, by Juan Rulfo/);
     expect(screen.getByRole('link', { name: t.addBook })).toHaveAttribute('href', '/search');
   });
@@ -301,7 +301,13 @@ describe('LibraryPage', () => {
       status: 'READING',
       rating: 70,
       hiddenFromProfile: true,
-      progress: { percentBp: 5000, unit: 'PAGES', style: 'PAGES', currentPage: 150, pageCount: 300 },
+      progress: {
+        percentBp: 5000,
+        unit: 'PAGES',
+        style: 'PAGES',
+        currentPage: 150,
+        pageCount: 300,
+      },
       tags: [{ id: id(7), name: 'Favorites', color: 'WINE' }],
     });
     open(library({ items: [item] }));
@@ -310,7 +316,7 @@ describe('LibraryPage', () => {
     await userEvent.click(screen.getByRole('button', { name: t.list }));
 
     const row = within(screen.getByRole('list', { name: t.booksLabel })).getByRole('link');
-    expect(row).toHaveAttribute('href', `/works/${id(101)}`);
+    expect(row).toHaveAttribute('href', `/library/${id(1)}`);
     for (const text of ['Reading', 'p. 150 of 300', 'Favorites', t.hidden]) {
       expect(row).toHaveTextContent(text);
     }
@@ -333,7 +339,12 @@ describe('LibraryPage', () => {
   });
 
   it('marks rereads, hidden books and progress on the cards', async () => {
-    const progress = { percentBp: 5000, unit: 'PERCENT' as const, style: 'PERCENT' as const, currentPage: null };
+    const progress = {
+      percentBp: 5000,
+      unit: 'PERCENT' as const,
+      style: 'PERCENT' as const,
+      currentPage: null,
+    };
     const reading = book(1, {
       status: 'READING',
       readCount: 2,

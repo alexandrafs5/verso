@@ -12,13 +12,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { RatingInput } from '@/components/verso';
+import { useSetRating } from '@/features/book-detail/use-book-detail';
+import { useMe } from '@/features/me/use-me';
 import { cn } from '@/lib/utils';
 import { useFinishReading } from './use-finish-reading';
 
 type FinishDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  book: { userBookId: string; title: string };
+  book: { userBookId: string; title: string; rating?: number | null };
   returnFocusRef: RefObject<HTMLElement | null>;
 };
 
@@ -35,13 +38,20 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
   const tCommon = useTranslations('common');
   const finish = useFinishReading();
   const [done, setDone] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const ratingStyle = useMe().data?.settings.ratingStyle;
+  const setRating = useSetRating(book.userBookId);
+  const tRating = useTranslations('rating');
+  // Only a book known to be unrated asks (SPEC 28).
+  const asksRating = book.rating === null && ratingStyle !== undefined;
   const pending = finish.isPending;
 
   useEffect(() => {
-    if (!done) return;
+    // With the rating step the user closes the dialog.
+    if (!done || asksRating) return;
     const timer = setTimeout(() => onOpenChange(false), SHIMMER_MS);
     return () => clearTimeout(timer);
-  }, [done, onOpenChange]);
+  }, [done, asksRating, onOpenChange]);
 
   const close = () => {
     if (!pending) onOpenChange(false);
@@ -66,11 +76,42 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
           </DialogDescription>
         </DialogHeader>
         {done ? (
-          <div
-            aria-hidden="true"
-            data-testid="finish-shimmer"
-            className="brass-shimmer h-1.5 rounded-full"
-          />
+          <>
+            <div
+              aria-hidden="true"
+              data-testid="finish-shimmer"
+              className="brass-shimmer h-1.5 rounded-full"
+            />
+            {asksRating && ratingStyle ? (
+              <div className="grid gap-3">
+                <p className="text-sm font-medium">{t('rateTitle')}</p>
+                <RatingInput
+                  value={picked}
+                  style={ratingStyle}
+                  onChange={setPicked}
+                  labels={{
+                    clear: tRating('clear'),
+                    star: (count) => tRating('star', { count }),
+                    slider: tRating('slider'),
+                    field: tRating('field'),
+                  }}
+                />
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                    {t('rateSkip')}
+                  </Button>
+                  <Button
+                    disabled={picked === null || setRating.isPending}
+                    onClick={() =>
+                      setRating.mutate(picked, { onSuccess: () => onOpenChange(false) })
+                    }
+                  >
+                    {t('rateSave')}
+                  </Button>
+                </DialogFooter>
+              </div>
+            ) : null}
+          </>
         ) : (
           <DialogFooter>
             <Button variant="ghost" {...busy} onClick={close}>

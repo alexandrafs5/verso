@@ -79,3 +79,27 @@ export async function libraryProgress(
   const body = (await res.json()) as { items: { userBookId: string; progress: Json | null }[] };
   return body.items.find((item) => item.userBookId === userBookId)?.progress ?? null;
 }
+
+/** The book detail (S8) of a book of the signed-in user. */
+export async function bookDetail(request: APIRequestContext, userBookId: string): Promise<Json> {
+  const res = await request.get(`/api/v1/library/${userBookId}`);
+  if (!res.ok()) throw new Error(`GET book ${userBookId} failed: ${res.status()}`);
+  return (await res.json()) as Json;
+}
+
+/** The readings of a book of the signed-in user, highest number first. */
+export async function bookReadings(
+  request: APIRequestContext,
+  userBookId: string,
+): Promise<
+  {
+    id: string;
+    number: number;
+    state: string;
+    startedOn: string | null;
+    finishedOn: string | null;
+  }[]
+> {
+  const res = await request.get(`/api/v1/library/${userBookId}/readings`);
+  return ((await res.json()) as { items: never[] }).items;
+}

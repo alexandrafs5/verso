@@ -107,12 +107,12 @@ test.describe('library (S7)', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('a card links to its work page', async ({ page, user }) => {
+  test('a card links to its book detail', async ({ page, user }) => {
     void user;
     await addBook(page.request, WORKS.dracula, 'READING');
     await page.goto('/library');
     await page.getByRole('link', { name: /Cover of Dracula/ }).click();
-    await expect(page).toHaveURL(/\/works\//);
+    await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Dracula' })).toBeVisible();
   });
 

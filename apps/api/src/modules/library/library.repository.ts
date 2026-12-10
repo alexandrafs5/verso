@@ -59,6 +59,15 @@ export class LibraryRepository {
     await tx.userBook.update({ where: { id, userId }, data: { progressStyle } });
   }
 
+  async setRating(
+    tx: PrismaTransaction,
+    userId: string,
+    id: string,
+    rating: number | null,
+  ): Promise<void> {
+    await tx.userBook.update({ where: { id, userId }, data: { rating } });
+  }
+
   /** The saved edition of a book the transaction holds. */
   async findEdition(
     tx: PrismaTransaction,

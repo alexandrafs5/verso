@@ -33,6 +33,33 @@ const bookSelect = {
   },
 } satisfies Prisma.UserBookSelect;
 
+const detailSelect = {
+  ...bookSelect,
+  edition: {
+    select: {
+      id: true,
+      olEditionKey: true,
+      coverUrl: true,
+      pageCount: true,
+      language: true,
+      publisher: true,
+      publishYear: true,
+    },
+  },
+  work: {
+    select: {
+      id: true,
+      title: true,
+      authors: {
+        orderBy: [{ position: 'asc' }, { authorId: 'asc' }],
+        select: { author: { select: { id: true, name: true, olAuthorKey: true } } },
+      },
+    },
+  },
+} satisfies Prisma.UserBookSelect;
+
+export type LibraryDetailRow = Prisma.UserBookGetPayload<{ select: typeof detailSelect }>;
+
 const archivedSelect = {
   id: true,
   archivedAt: true,
@@ -140,6 +167,14 @@ export class LibraryListRepository {
       _count: { _all: true },
     });
     return new Map(groups.map((group) => [group.status, group._count._all]));
+  }
+
+  /** One active book of the user for S8 (SPEC 28), or null for a missing, foreign or archived one. */
+  findOne(userId: string, id: string): Promise<LibraryDetailRow | null> {
+    return this.prisma.userBook.findFirst({
+      where: { id, userId, archivedAt: null },
+      select: detailSelect,
+    });
   }
 
   /** Archived books, newest first, after the given one. */

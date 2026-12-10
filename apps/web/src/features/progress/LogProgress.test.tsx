@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { LibraryItem, LibraryResponse, ProgressStyle } from '@verso/shared';
@@ -276,6 +276,43 @@ describe('Log progress modal (SPEC 27)', () => {
     expect(await screen.findByTestId('finish-shimmer')).toBeInTheDocument();
     expect(page.calls('POST', '/finish')).toHaveLength(1);
     expect(toasts.success).toHaveBeenCalledWith(t.finished);
+  });
+
+  describe('rating step of the finish dialog (SPEC 28)', () => {
+    const finishAndRate = async () => {
+      const page = open(
+        {},
+        {
+          log: () => json(sessionWrite(true), 201),
+          style: () =>
+            json({ userBookId: id, status: 'READ', readCount: 1, editionRef: 'ol:OL1M' }),
+        },
+      );
+      await openModal();
+      await userEvent.type(screen.getByLabelText(t.pageField.replace('{total}', '300')), '300');
+      await save();
+      const finish = await screen.findByRole('dialog', { name: t.finishTitle });
+      await userEvent.click(within(finish).getByRole('button', { name: t.finishYes }));
+      await screen.findByText(t.rateTitle);
+      return page;
+    };
+
+    it('asks for an optional rating and skips it', async () => {
+      const page = await finishAndRate();
+      await userEvent.click(screen.getByRole('button', { name: t.rateSkip }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(page.calls('PATCH')).toHaveLength(0);
+    });
+
+    it('saves the rating', async () => {
+      const page = await finishAndRate();
+      const slider = screen.getByRole('slider', { name: messages.en.rating.slider });
+      slider.focus();
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      await userEvent.click(screen.getByRole('button', { name: t.rateSave }));
+      await waitFor(() => expect(page.calls('PATCH')).toHaveLength(1));
+      expect(bodyOf(page.calls('PATCH')[0]?.[1])).toEqual({ rating: 10 });
+    });
   });
 
   it('leaves the book in Reading on "Not yet"', async () => {

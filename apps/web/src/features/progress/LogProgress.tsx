@@ -8,7 +8,7 @@ import { LogProgressModal } from './LogProgressModal';
 type LogProgressProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  book: Pick<LibraryItem, 'userBookId' | 'title' | 'progress'>;
+  book: Pick<LibraryItem, 'userBookId' | 'title' | 'progress' | 'rating'>;
   returnFocusRef: RefObject<HTMLElement | null>;
 };
 
