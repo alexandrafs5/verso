@@ -73,6 +73,30 @@ const tagSelect = { id: true, name: true, color: true } satisfies Prisma.TagSele
 
 export type LibraryTagRow = Prisma.TagGetPayload<{ select: typeof tagSelect }>;
 
+const homeReadingSelect = {
+  ...bookSelect,
+  readings: {
+    select: {
+      number: true,
+      state: true,
+      percentBp: true,
+      currentPage: true,
+      finishedOn: true,
+      updatedAt: true,
+    },
+  },
+} satisfies Prisma.UserBookSelect;
+
+export type HomeReadingRow = Prisma.UserBookGetPayload<{ select: typeof homeReadingSelect }>;
+
+const homeWantSelect = {
+  id: true,
+  edition: { select: { coverUrl: true } },
+  work: bookSelect.work,
+} satisfies Prisma.UserBookSelect;
+
+export type HomeWantRow = Prisma.UserBookGetPayload<{ select: typeof homeWantSelect }>;
+
 export type LibraryBookRow = Prisma.UserBookGetPayload<{ select: typeof bookSelect }>;
 
 // Ignores case and accents when it orders text.
@@ -208,6 +232,24 @@ export class LibraryListRepository {
       where: { userId },
       orderBy: { name: 'asc' },
       select: tagSelect,
+    });
+  }
+
+  /** Every active book being read, for Home (SPEC 29). The caller sorts by activity. */
+  findReadingForHome(userId: string): Promise<HomeReadingRow[]> {
+    return this.prisma.userBook.findMany({
+      where: { userId, archivedAt: null, status: 'READING' },
+      select: homeReadingSelect,
+    });
+  }
+
+  /** The newest active Want to read books, for Home (SPEC 29). */
+  findWantToRead(userId: string, limit: number): Promise<HomeWantRow[]> {
+    return this.prisma.userBook.findMany({
+      where: { userId, archivedAt: null, status: 'WANT_TO_READ' },
+      orderBy: [{ addedAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      select: homeWantSelect,
     });
   }
 

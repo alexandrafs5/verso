@@ -36,6 +36,14 @@ export class UsersRepository {
     return this.prisma.user.update({ where: { id }, data });
   }
 
+  async findGoalTarget(userId: string, year: number): Promise<number | null> {
+    const goal = await this.prisma.yearlyGoal.findUnique({
+      where: { userId_year: { userId, year } },
+      select: { targetBooks: true },
+    });
+    return goal?.targetBooks ?? null;
+  }
+
   upsertGoal(userId: string, year: number, targetBooks: number): Promise<YearlyGoal> {
     return this.prisma.yearlyGoal.upsert({
       where: { userId_year: { userId, year } },
