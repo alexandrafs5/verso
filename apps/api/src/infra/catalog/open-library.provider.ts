@@ -37,6 +37,8 @@ import {
 const BASE_URL = 'https://openlibrary.org';
 const REQUEST_TIMEOUT_MS = 8000;
 const EDITIONS_LIMIT = 100;
+/** Open Library answers 422 to a shorter `q`. */
+const MIN_QUERY_LENGTH = 3;
 const SEARCH_FIELDS =
   'key,title,author_name,author_key,first_publish_year,cover_i,edition_count,language,publish_year';
 
@@ -89,7 +91,8 @@ export class OpenLibraryProvider implements CatalogProvider {
       z.array(workSearchResultSchema),
       async () => {
         const params = new URLSearchParams({
-          q,
+          // A shorter query ("It") is only accepted when scoped to a field.
+          q: q.length < MIN_QUERY_LENGTH ? `title:${q}` : q,
           page: String(pageNumber),
           limit: String(SEARCH_PAGE_SIZE),
           fields: SEARCH_FIELDS,

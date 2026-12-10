@@ -69,6 +69,16 @@ describe('searchWorks', () => {
     expect(url.searchParams.get('fields')).toContain('cover_i');
   });
 
+  it.each([
+    ['it', 'title:it'],
+    ['X', 'title:X'],
+    ['its', 'its'],
+  ])('sends %s as q=%s', async (query, sent) => {
+    const { provider, fetchImpl } = setup(routes());
+    await provider.searchWorks(query, 1);
+    expect(new URL(String(fetchImpl.mock.calls[0]?.[0])).searchParams.get('q')).toBe(sent);
+  });
+
   it('returns [] and makes no call for an empty or blank query', async () => {
     const { provider, fetchImpl } = setup(routes());
     expect(await provider.searchWorks('', 1)).toEqual([]);
