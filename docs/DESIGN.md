@@ -226,7 +226,7 @@ End: lands on Home in its empty state.
   2. **Streak:** current streak number ("12 days") + the last 7 days as small marks (filled brass = read, outline = not).
   3. **Yearly goal:** headed "{year} goal", "12 of 30 books" with a progress bar; link to set a goal if none.
   4. **This month:** headed with the month name ("December"): pages read, books finished, average pages per day.
-  5. **Recent highlights:** the 3 latest highlights (serif italic with the brass bar, cut after 4 lines), each with a "{title} · p. {page}" link to the book. No highlights yet: "No highlights yet".
+  5. **Recent highlights:** the 3 latest highlights (serif italic with the brass bar, cut after 4 lines), each with a "{title} · p. {page}" link (a percentage for a book without pages) to the book. No highlights yet: "No highlights yet".
   6. **Want to read:** a row of covers to pick the next book.
   7. &#91;F3\] Feed section (see F3). \[F5\] "For you" recommendations (see F5).
 - **Empty state (new user):** "Start by adding the book you're reading", an inline search field, and a secondary button "Import from Goodreads".

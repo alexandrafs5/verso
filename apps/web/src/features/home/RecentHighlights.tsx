@@ -30,7 +30,7 @@ export function RecentHighlights({ highlights }: { highlights: HomeHighlight[] }
               <Link
                 href={`/library/${highlight.userBookId}`}
                 className={cn(
-                  'mt-1 inline-flex min-h-11 items-center text-[13px] break-words text-muted underline-offset-4 hover:text-accent-text hover:underline md:min-h-8',
+                  'mt-1 inline-flex min-h-11 items-center text-[13px] wrap-anywhere text-muted underline-offset-4 hover:text-accent-text hover:underline',
                   focusRing,
                 )}
               >

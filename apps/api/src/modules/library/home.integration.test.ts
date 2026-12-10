@@ -359,6 +359,36 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
       expect((await parsed(book.cookie)).highlights).toHaveLength(1);
     });
 
+    it('shows the owner a private highlight of a hidden book, whatever its status', async () => {
+      const book = await saved('WANT_TO_READ', 300);
+      await annotate(book, {
+        type: 'HIGHLIGHT',
+        text: 'only mine',
+        page: 5,
+        visibility: 'PRIVATE',
+      });
+      await send('patch', `/v1/library/${book.userBookId}`, book.cookie)
+        .send({ hiddenFromProfile: true, annotationVisibility: 'PRIVATE' })
+        .expect(200);
+
+      expect((await parsed(book.cookie)).highlights.map((item) => item.text)).toEqual([
+        'only mine',
+      ]);
+    });
+
+    it('does not move a highlight when it is edited', async () => {
+      const book = await saved('READING', 300);
+      const older = await highlight(book, 'older');
+      await highlight(book, 'newer');
+      await send('patch', `/v1/annotations/${(older.body as { id: string }).id}`, book.cookie)
+        .send({ text: 'older, edited' })
+        .expect(200);
+
+      const body = await parsed(book.cookie);
+
+      expect(body.highlights.map((item) => item.text)).toEqual(['newer', 'older, edited']);
+    });
+
     it('never shows another user a highlight', async () => {
       const other = await saved('READING', 300);
       await highlight(other, 'private line');
