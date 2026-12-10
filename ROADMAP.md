@@ -82,7 +82,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M6. Annotations and reviews
 
 - [x] **M6.1** Annotation and Note tables; `VisibilityResolver` with unit tests (all inheritance paths).
-- [ ] **M6.2** Annotations endpoints; S8 Annotations tab (highlights with brass bar, bookmarks, nested notes, lock toggles, long-note collapse).
+- [x] **M6.2** Annotations endpoints; S8 Annotations tab (highlights with brass bar, bookmarks, nested notes, lock toggles, long-note collapse).
 - [ ] **M6.3** Book-level privacy menu (hide from profile, annotation visibility). Also adds "hide from profile" to the library quick menu (SPEC 22).
 - [ ] **M6.4** Review table and endpoints; S8 Review tab with required spoiler question for public reviews.
 - [ ] **M6.5** Home "Recent highlights" section.

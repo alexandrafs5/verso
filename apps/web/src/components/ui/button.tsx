@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         primary: 'bg-accent text-on-accent hover:bg-accent/90',
         secondary: 'border border-border bg-surface text-foreground hover:bg-raised',
         ghost: 'text-foreground hover:bg-surface',
-        destructive: 'bg-danger text-on-danger hover:bg-danger/90',
+        destructive: 'bg-accent text-on-accent hover:bg-accent/90',
         link: 'text-accent-text underline-offset-4 hover:underline',
       },
       // Touch targets are >= 44px on mobile; compact on pointer-first widths.

@@ -7,7 +7,6 @@
  * on background, surface and surface-raised):
  *   warning (light) #B07A2A -> #8A5A14
  *   tobacco (dark)  #A87652 -> #C08F68
- *   danger  (dark)  #D9675B -> #E4806F
  * Brass is decorative (1px rules, quote bar). Use --focus-ring for focus outlines.
  */
 
@@ -85,8 +84,7 @@
   --focus-ring: #8f6f3a;
   --success: #4f6b3a;
   --warning: #8a5a14;
-  --danger: #b23a2e;
-  --on-danger: #faf6ee;
+  --danger: var(--accent-text);
   --scrim: rgb(30 26 23 / 0.42);
   --shadow-color: rgb(30 26 23 / 0.08);
   --shadow-low: 0 1px 2px var(--shadow-color);
@@ -109,8 +107,7 @@
   --focus-ring: #c4a26b;
   --success: #7e9c66;
   --warning: #d3a04e;
-  --danger: #e4806f;
-  --on-danger: #1e1a17; /* light text on #e4806f would fail AA */
+  --danger: var(--accent-text);
   --scrim: rgb(0 0 0 / 0.6);
   --shadow-color: rgb(0 0 0 / 0.35);
   color-scheme: dark;

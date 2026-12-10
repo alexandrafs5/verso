@@ -160,6 +160,18 @@ export class ReadingService {
     return this.repo.countFinished(userBookIds, tx);
   }
 
+  /**
+   * A position as the saved edition counts it: percent, plus the page when it has a page count.
+   * Same 422 codes as a session.
+   */
+  position(
+    body: { page?: number | undefined; percentBp?: number | undefined },
+    pageCount: number | null,
+  ): { page: number | null; percentBp: number } {
+    const { page, percentBp } = progressOf(body, pageCount);
+    return { page, percentBp };
+  }
+
   // ---- Sessions (SPEC 26). Every method runs in the caller's transaction, with the UserBook locked.
 
   /**

@@ -130,3 +130,25 @@ export async function homePayload(request: APIRequestContext): Promise<Json> {
   if (!res.ok()) throw new Error(`GET home failed: ${res.status()}`);
   return (await res.json()) as Json;
 }
+
+/** Creates a highlight or a bookmark and returns its id. */
+export async function addAnnotation(
+  request: APIRequestContext,
+  userBookId: string,
+  body: Json,
+): Promise<string> {
+  const saved = await mutate(request, 'POST', `/api/v1/library/${userBookId}/annotations`, body);
+  return saved['id'] as string;
+}
+
+/** Adds a note under an annotation and returns the note id. */
+export async function addNote(
+  request: APIRequestContext,
+  annotationId: string,
+  body: string,
+): Promise<string> {
+  const saved = await mutate(request, 'POST', `/api/v1/annotations/${annotationId}/notes`, {
+    body,
+  });
+  return (saved['notes'] as { id: string }[]).at(-1)?.id as string;
+}

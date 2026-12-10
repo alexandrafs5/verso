@@ -388,3 +388,31 @@ describe('Log progress modal (SPEC 27)', () => {
     expect(await screen.findByRole('dialog', { name: t.title })).toBeVisible();
   });
 });
+
+describe('annotation actions of the modal (SPEC 32)', () => {
+  const a = messages.en.annotations;
+
+  it('opens the highlight form on the typed page', async () => {
+    open();
+    const modal = await openModal();
+    await userEvent.type(
+      within(modal).getByRole('textbox', { name: t.pageField.replace('{total}', '300') }),
+      '200',
+    );
+    await userEvent.click(within(modal).getByRole('button', { name: a.addHighlight }));
+
+    const form = await screen.findByRole('dialog', { name: a.form.addHighlightTitle });
+    expect(within(form).getByLabelText('Page (of 300)')).toHaveValue('200');
+    expect(screen.queryByRole('dialog', { name: t.title })).not.toBeInTheDocument();
+  });
+
+  it('opens the bookmark form on the current page when nothing is typed', async () => {
+    open();
+    const modal = await openModal();
+    await userEvent.click(within(modal).getByRole('button', { name: a.addBookmark }));
+
+    const form = await screen.findByRole('dialog', { name: a.form.addBookmarkTitle });
+    expect(within(form).getByLabelText('Page (of 300)')).toHaveValue('150');
+    expect(within(form).queryByLabelText(a.form.text)).not.toBeInTheDocument();
+  });
+});

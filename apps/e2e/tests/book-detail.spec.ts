@@ -33,6 +33,8 @@ async function openReading(page: Page, sessions: number[] = []) {
   });
   for (const value of sessions) await logSession(page.request, id, { page: value });
   await page.goto(`/library/${id}`);
+  // By position: the name follows the language. Sessions is the second tab.
+  await page.getByRole('tab').nth(1).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Frankenstein' })).toBeVisible();
   return id;
 }
@@ -58,7 +60,7 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
       'aria-valuenow',
       '50',
     );
-    await expect(page.getByRole('tab')).toHaveText(['Sessions', 'Readings']);
+    await expect(page.getByRole('tab')).toHaveText(['Annotations', 'Sessions', 'Readings']);
     await expect(page.getByRole('button', { name: 'Library' })).toBeVisible();
   });
 
@@ -71,13 +73,9 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Dracula' })).toBeVisible();
   });
 
-  test('Annotations and Review tabs and the hide menu item do not exist yet', async ({
-    page,
-    user,
-  }) => {
+  test('the Review tab and the hide menu item do not exist yet', async ({ page, user }) => {
     void user;
     await openReading(page);
-    await expect(page.getByRole('tab', { name: 'Annotations' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Review' })).toHaveCount(0);
     await page.getByRole('button', { name: menuOf('Frankenstein') }).click();
     await expect(page.getByRole('menuitem', { name: /Hide from/ })).toHaveCount(0);
