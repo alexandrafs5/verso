@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inheritableVisibilitySchema } from './annotations';
 import { progressStyleSchema } from './me';
 import { authorRefSchema, editionRefSchema, workRefSchema } from './refs';
 
@@ -78,13 +79,19 @@ export const updateLibraryBodySchema = z
     progressStyle: progressStyleSchema.optional(),
     /** 0-100; `null` clears it (SPEC 28). */
     rating: z.number().int().min(0).max(100).nullable().optional(),
+    /** Hides the book from the profile (SPEC 33). */
+    hiddenFromProfile: z.boolean().optional(),
+    /** What the book's annotations inherit (SPEC 33). */
+    annotationVisibility: inheritableVisibilitySchema.optional(),
   })
   .refine(
     (body) =>
       body.status !== undefined ||
       body.editionRef !== undefined ||
       body.progressStyle !== undefined ||
-      body.rating !== undefined,
+      body.rating !== undefined ||
+      body.hiddenFromProfile !== undefined ||
+      body.annotationVisibility !== undefined,
     { message: 'Nothing to change' },
   );
 
@@ -164,6 +171,8 @@ export const libraryDetailSchema = libraryStatusSchema.extend({
   title: z.string(),
   authors: z.array(z.object({ ref: authorRefSchema, name: z.string() })),
   rating: z.number().int().min(0).max(100).nullable(),
+  hiddenFromProfile: z.boolean(),
+  annotationVisibility: inheritableVisibilitySchema,
   edition: z.object({
     ref: editionRefSchema,
     language: z.string().nullable(),

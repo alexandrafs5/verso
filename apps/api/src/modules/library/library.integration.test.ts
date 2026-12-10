@@ -3,6 +3,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   addToLibraryResponseSchema,
+  libraryDetailSchema,
   type BookStatus,
   libraryStatusSchema,
   problemSchema,
@@ -565,6 +566,89 @@ describe('/v1/library (HTTP, real Postgres, fake provider)', () => {
         await patch('', book.userBookId, { progressStyle: 'PERCENT' }),
         401,
         'UNAUTHENTICATED',
+      );
+    });
+  });
+
+  describe('privacy (SPEC 33)', () => {
+    const patch = (cookie: string, id: string, body: object) =>
+      request(server)
+        .patch(`/api/v1/library/${id}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+
+    const saved = async () => {
+      const session = await createSession();
+      const res = await post(session.cookie, { workRef: olWork().ref, status: 'READING' });
+      return { ...session, book: addToLibraryResponseSchema.parse(res.body) };
+    };
+
+    const privacyOf = (id: string) =>
+      prisma.userBook.findUniqueOrThrow({
+        where: { id },
+        select: { hiddenFromProfile: true, annotationVisibility: true },
+      });
+
+    const detailOf = async (cookie: string, id: string) => {
+      const res = await request(server)
+        .get(`/api/v1/library/${id}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      return libraryDetailSchema.parse(res.body);
+    };
+
+    it('saves each field alone and returns both in the detail', async () => {
+      const { cookie, book } = await saved();
+      expect(await detailOf(cookie, book.userBookId)).toMatchObject({
+        hiddenFromProfile: false,
+        annotationVisibility: 'INHERIT',
+      });
+
+      await patch(cookie, book.userBookId, { hiddenFromProfile: true }).expect(200);
+      await patch(cookie, book.userBookId, { annotationVisibility: 'PUBLIC' }).expect(200);
+      expect(await detailOf(cookie, book.userBookId)).toMatchObject({
+        status: 'READING',
+        hiddenFromProfile: true,
+        annotationVisibility: 'PUBLIC',
+      });
+
+      await patch(cookie, book.userBookId, { hiddenFromProfile: false }).expect(200);
+      expect(await privacyOf(book.userBookId)).toEqual({
+        hiddenFromProfile: false,
+        annotationVisibility: 'PUBLIC',
+      });
+    });
+
+    it('answers 400 for another value', async () => {
+      const { cookie, book } = await saved();
+      for (const body of [{ annotationVisibility: 'FRIENDS' }, { hiddenFromProfile: 'yes' }]) {
+        expectProblem(await patch(cookie, book.userBookId, body), 400, 'VALIDATION_ERROR');
+      }
+    });
+
+    it("answers 404 for another user's book, 401 without a session, and writes nothing", async () => {
+      const { book } = await saved();
+      const stranger = await createSession();
+      const body = { hiddenFromProfile: true, annotationVisibility: 'PUBLIC' };
+      expectProblem(await patch(stranger.cookie, book.userBookId, body), 404, 'NOT_FOUND');
+      expectProblem(await patch('', book.userBookId, body), 401, 'UNAUTHENTICATED');
+      expect(await privacyOf(book.userBookId)).toEqual({
+        hiddenFromProfile: false,
+        annotationVisibility: 'INHERIT',
+      });
+    });
+
+    it('answers 404 for an archived book', async () => {
+      const { cookie, book } = await saved();
+      await prisma.userBook.update({
+        where: { id: book.userBookId },
+        data: { archivedAt: new Date() },
+      });
+      expectProblem(
+        await patch(cookie, book.userBookId, { hiddenFromProfile: true }),
+        404,
+        'NOT_FOUND',
       );
     });
   });

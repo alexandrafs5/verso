@@ -35,6 +35,7 @@ const bookSelect = {
 
 const detailSelect = {
   ...bookSelect,
+  annotationVisibility: true,
   edition: {
     select: {
       id: true,

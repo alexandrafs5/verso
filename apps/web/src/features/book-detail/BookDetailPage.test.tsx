@@ -37,6 +37,8 @@ const detail = (overrides: Partial<LibraryDetail> = {}): LibraryDetail => ({
   title: 'Pedro Páramo',
   authors: [{ ref: 'ol:OL9A', name: 'Juan Rulfo' }],
   rating: null,
+  hiddenFromProfile: false,
+  annotationVisibility: 'INHERIT',
   edition: {
     ref: 'ol:OL1M',
     language: 'es',
