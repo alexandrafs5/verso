@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@verso/i18n';
-import { HomePlaceholder } from './HomePlaceholder';
+import { HomePage } from './HomePage';
 
 type SessionState = {
   data: { user: Record<string, unknown> } | null;
@@ -25,6 +25,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
   usePathname: () => '/home',
 }));
+vi.mock('./HomeContent', () => ({ HomeContent: () => <p>home content</p> }));
 vi.mock('@/lib/auth-client', () => ({
   authClient: { signOut: mocks.signOut },
   useSession: () => mocks.session,
@@ -45,7 +46,7 @@ function setup() {
   render(
     <NextIntlClientProvider locale="en" messages={messages.en}>
       <QueryClientProvider client={new QueryClient()}>
-        <HomePlaceholder />
+        <HomePage />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -60,7 +61,7 @@ beforeEach(() => {
   mocks.refetch.mockReset().mockResolvedValue(undefined);
 });
 
-describe('HomePlaceholder', () => {
+describe('HomePage', () => {
   it('shows a skeleton while the session loads and does not redirect', () => {
     setSession({ isPending: true });
     setup();
@@ -85,16 +86,13 @@ describe('HomePlaceholder', () => {
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the shell with the empty state for a signed-in user', () => {
+  it('renders the shell around the Home content for a signed-in user', () => {
     setSession({
       data: { user: { name: 'Ada Lovelace', username: null, image: null, role: 'USER' } },
     });
     setup();
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: messages.en.home.title }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(messages.en.home.emptyTitle)).toBeInTheDocument();
+    expect(screen.getByText('home content')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('AL');
     expect(mocks.replace).not.toHaveBeenCalled();
   });

@@ -1,5 +1,5 @@
-import { HomePlaceholder } from '@/features/home/HomePlaceholder';
+import { HomePage } from '@/features/home/HomePage';
 
-export default function HomePage() {
-  return <HomePlaceholder />;
+export default function HomeRoute() {
+  return <HomePage />;
 }
