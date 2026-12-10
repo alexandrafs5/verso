@@ -1,10 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { LibraryItem } from '@verso/shared';
+import type { AnnotationType, LibraryItem } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { type RefObject, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { currentPosition, type StartPosition } from '@/features/annotations/annotation-form';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,6 +46,8 @@ type LogProgressModalProps = {
   returnFocusRef: RefObject<HTMLElement | null>;
   /** The save reached the last page or 100%: the page asks "Did you finish it?". */
   onSuggestFinish: () => void;
+  /** "Add highlight" or "Add bookmark", with the position to start the form on. */
+  onAnnotate: (type: AnnotationType, start: StartPosition) => void;
 };
 
 /** S9 Log progress (SPEC 27). Mounted only while open, so every visit starts clean. */
@@ -65,8 +68,10 @@ function LogProgressContent({
   book,
   returnFocusRef,
   onSuggestFinish,
+  onAnnotate,
 }: LogProgressModalProps) {
   const t = useTranslations('logProgress');
+  const tAnnotations = useTranslations('annotations');
   const tCommon = useTranslations('common');
   const format = useLibraryFormat();
   const progress = book.progress as NonNullable<LoggedBook['progress']>;
@@ -82,6 +87,8 @@ function LogProgressContent({
   const log = useLogSession();
   const setStyle = useSetProgressStyle();
   const value = useRef<HTMLInputElement | null>(null);
+  // The annotation form takes the focus: do not send it back to the opener.
+  const leaving = useRef(false);
 
   const {
     register,
@@ -114,6 +121,18 @@ function LogProgressContent({
   const pending = log.isPending;
   const close = () => {
     if (!pending) onOpenChange(false);
+  };
+
+  const annotate = (type: AnnotationType) => {
+    if (pending) return;
+    leaving.current = true;
+    // The position typed here when it is a valid one, else where the reader is.
+    const start =
+      previewBp(scale, typed) === null
+        ? currentPosition(pageCount, { ...progress, style: unit })
+        : { unit, value: typed.trim() };
+    onOpenChange(false);
+    onAnnotate(type, start);
   };
 
   const onSubmit = handleSubmit((values) => {
@@ -152,7 +171,7 @@ function LogProgressContent({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnFocusRef.current?.focus({ preventScroll: true });
+          if (!leaving.current) returnFocusRef.current?.focus({ preventScroll: true });
         }}
       >
         <DialogHeader>
@@ -241,6 +260,14 @@ function LogProgressContent({
               {saveError}
             </p>
           ) : null}
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            <Button type="button" variant="ghost" size="sm" onClick={() => annotate('HIGHLIGHT')}>
+              {tAnnotations('addHighlight')}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => annotate('BOOKMARK')}>
+              {tAnnotations('addBookmark')}
+            </Button>
+          </div>
           <DialogFooter className="flex-row justify-end">
             <Button
               type="button"
