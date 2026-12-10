@@ -385,11 +385,11 @@ describe('book detail, readings and rating (HTTP, real Postgres, fake provider)'
 
   describe('PATCH /v1/library/{id} with rating', () => {
     it('sets, repeats and clears the rating without touching anything else', async () => {
-      const book = await saved('READING');
+      const book = await saved('READ');
 
       const set = await patchBook(book.cookie, book.userBookId, { rating: 80 });
       expect(set.status).toBe(200);
-      expect(set.body).toMatchObject({ status: 'READING', editionRef: book.work.editionRef });
+      expect(set.body).toMatchObject({ status: 'READ', editionRef: book.work.editionRef });
       expect(libraryDetailSchema.parse((await detail(book, book.userBookId)).body).rating).toBe(80);
 
       await patchBook(book.cookie, book.userBookId, { rating: 80 }).expect(200);
@@ -401,19 +401,21 @@ describe('book detail, readings and rating (HTTP, real Postgres, fake provider)'
       await patchBook(book.cookie, book.userBookId, { rating: null }).expect(200);
       const after = libraryDetailSchema.parse((await detail(book, book.userBookId)).body);
       expect(after.rating).toBeNull();
-      expect(after.status).toBe('READING');
+      expect(after.status).toBe('READ');
     });
 
-    it('works in any status', async () => {
-      for (const status of ['WANT_TO_READ', 'READ', 'ABANDONED'] as const) {
+    it('is 422 RATING_NOT_ALLOWED unless the book is Read, and a clear is always allowed', async () => {
+      for (const status of ['WANT_TO_READ', 'READING', 'ABANDONED'] as const) {
         const book = await saved(status);
-        await patchBook(book.cookie, book.userBookId, { rating: 60 }).expect(200);
-        expect(libraryDetailSchema.parse((await detail(book, book.userBookId)).body)).toMatchObject(
-          {
-            status,
-            rating: 60,
-          },
+        expectProblem(
+          await patchBook(book.cookie, book.userBookId, { rating: 60 }),
+          422,
+          'RATING_NOT_ALLOWED',
         );
+        expect(
+          libraryDetailSchema.parse((await detail(book, book.userBookId)).body).rating,
+        ).toBeNull();
+        await patchBook(book.cookie, book.userBookId, { rating: null }).expect(200);
       }
     });
 

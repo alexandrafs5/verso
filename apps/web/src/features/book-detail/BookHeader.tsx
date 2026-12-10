@@ -146,7 +146,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
           </div>
         ) : null}
 
-        {ratingStyle ? (
+        {ratingStyle && book.status === 'READ' ? (
           <div className="space-y-1">
             <p className="text-sm font-medium">{td('rating')}</p>
             <RatingInput

@@ -17,7 +17,7 @@ S8 is the screen the rest of F1 hangs on: Library cards, the work page and Home 
 - `GET /v1/library/{id}`: book detail of the session user.
 - `GET /v1/library/{id}/readings`: reading history, newest number first.
 - `PATCH /v1/readings/{id}`: edit `startedOn` and `finishedOn`.
-- `PATCH /v1/library/{id}` accepts `rating` (integer 0–100, or `null` to clear), in any status.
+- `PATCH /v1/library/{id}` accepts `rating` (integer 0–100, or `null` to clear), only while the book is Read (clearing works in any status).
 - S8 header: cover, title, authors, edition line with "Change" (opens S4, SPEC 18 flow), status dropdown (the Add-to-library control in its in-library form), progress bar with numbers and "Log progress" button (Reading only), rating input in the user's `ratingStyle`, tags (add and remove, color chips), "Read ×N" counter, "⋯" menu.
 - "⋯" menu items: Reread (Read), Abandon (Reading), Resume and Start over (Abandoned), Remove from library (the SPEC 24 dialog).
 - Tabs: **Sessions** (list, edit, delete, "Load more") and **Readings** (history, editable dates, "Date unknown").
@@ -73,7 +73,7 @@ updateReadingBodySchema = { startedOn?: date | null, finishedOn?: date | null }
   - `startedOn` is editable in every state.
   - Check order: 400 `VALIDATION_ERROR`, then 400 `READING_DATE_IN_FUTURE`, then 422 `FINISHED_DATE_NOT_ALLOWED`, then 400 `READING_DATES_ORDER`. `finishedOn: null` on a reading that is not `FINISHED` is allowed (a clear of nothing). A reading id that is not a UUID is 400 `VALIDATION_ERROR`, as is a book id.
   - 404 `NOT_FOUND` for a missing reading, a foreign one or one of an archived book. Counts against `writes` (429 `RATE_LIMITED`). The `UserBook` row is locked while the change runs. The streak is not affected (streaks use sessions only).
-- **Rating.** `rating` sets `UserBook.rating`; `null` clears it. Works in any status and writes nothing else. The same value leaves the book unchanged. 400 `VALIDATION_ERROR` outside 0–100 or non-integer. The web sends `Rating.fromInput(style, value)` from `packages/shared/src/rating.ts`; it never sends a raw star count.
+- **Rating.** `rating` sets `UserBook.rating`; `null` clears it. A number needs the book to be `READ` after the request, else 422 `RATING_NOT_ALLOWED`; `null` works in any status. Writes nothing else. The same value leaves the book unchanged. 400 `VALIDATION_ERROR` outside 0–100 or non-integer. The web sends `Rating.fromInput(style, value)` from `packages/shared/src/rating.ts`; it never sends a raw star count.
 - **Status dropdown.** Reuses the existing control and `PATCH` with `status` (SPEC 21). After a change the detail, readings, sessions and library caches refresh.
 - **Lifecycle menu.** Reread, Abandon, Resume and Start over call the SPEC 21 endpoints. Reread and Start over open a new reading, so the Readings tab shows it after the refresh.
 - **Progress and "Log progress".** The header shows `progress` (bar, "p. 150 of 300 (50%)" or "50%"). "Log progress" opens the SPEC 27 modal for a `READING` book. After saving, detail, sessions and readings refresh.
@@ -146,7 +146,7 @@ updateReadingBodySchema = { startedOn?: date | null, finishedOn?: date | null }
 - **Yes:** Sessions and Readings tabs only. Annotations and Review ship in M6.2 and M6.4 and the scope rule forbids placeholders. (User decision.)
 - **Yes:** "⋯" holds the lifecycle actions and Remove. Hide and annotation visibility join in M6.3. (User decision.)
 - **Yes:** route `/library/[id]` by `userBookId`, linked from cards, rows and S3. The Library is where books are found and the id is already in every list item. (User decision.)
-- **Yes:** `rating` on `PATCH /v1/library/{id}`, set and clear, any status, no review prompt. ARCHITECTURE already says rating "comes later" on that endpoint. (User decision.)
+- **Yes:** `rating` on `PATCH /v1/library/{id}`, set (Read books only) and clear, no review prompt. The S8 header shows the rating input only while the book is Read. ARCHITECTURE already says rating "comes later" on that endpoint. (User decision.)
 - **Yes:** a rating step in `FinishDialog`. SPEC 27 deferred "the rating prompt after finishing" to M5.4 and DESIGN S8 asks for it. It is optional and skippable. (Claude proposal; not asked, change it in review if unwanted.)
 - **Yes:** `finishedOn` only on `FINISHED` readings. An open or abandoned reading has no finish date in the lifecycle (§6.1).
 - **Yes:** reading dates never after today, finish never before start. Same rule as SPEC 20 for the add dates.

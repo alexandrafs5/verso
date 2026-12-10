@@ -110,6 +110,9 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     void user;
     await rateInTens(page);
     const id = await openReading(page);
+    await expect(page.getByLabel('Rating value')).toHaveCount(0);
+    await mutate(page.request, 'POST', `/api/v1/library/${id}/finish`);
+    await page.reload();
     await page.getByLabel('Rating value').fill('8.5');
     await expect.poll(async () => (await bookDetail(page.request, id))['rating']).toBe(85);
     await page.reload();
@@ -227,7 +230,10 @@ test.describe('S8 log progress and finish (M5.4)', () => {
   test('a book that already has a rating skips the rating step', async ({ page, user }) => {
     void user;
     const id = await openReading(page, [200]);
+    // Rated when Read, then read again: the rating stays and the next finish does not ask.
+    await mutate(page.request, 'POST', `/api/v1/library/${id}/finish`);
     await mutate(page.request, 'PATCH', `/api/v1/library/${id}`, { rating: 70 });
+    await mutate(page.request, 'POST', `/api/v1/library/${id}/reread`);
     await page.reload();
     await page.getByRole('button', { name: 'Log progress' }).click();
     const dialog = page.getByRole('dialog', { name: 'Log progress' });
@@ -515,7 +521,9 @@ test.describe('S8 in Spanish (M5.4)', () => {
 
   test('tabs, rating and dialogs are translated', async ({ page, user }) => {
     void user;
-    await openReading(page, [140]);
+    const id = await openReading(page, [140]);
+    await mutate(page.request, 'POST', `/api/v1/library/${id}/finish`);
+    await page.reload();
     await expect(page.getByRole('tab', { name: 'Sesiones' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Lecturas' })).toBeVisible();
     await expect(page.getByText('Tu valoración')).toBeVisible();

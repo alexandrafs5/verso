@@ -172,6 +172,7 @@ describe('S8 book detail header (SPEC 28)', () => {
 
   it('saves a rating in the user scale (half stars: one step is 10)', async () => {
     const page = open({
+      book: { status: 'READ', readCount: 1 },
       extra: {
         [`PATCH /api/v1/library/${id}`]: () =>
           json({ userBookId: id, status: 'READING', readCount: 0, editionRef: 'ol:OL1M' }),
@@ -184,6 +185,16 @@ describe('S8 book detail header (SPEC 28)', () => {
     await waitFor(() => expect(page.calls('PATCH', `/library/${id}`)).toHaveLength(1));
     expect(bodyOf(page.calls('PATCH', `/library/${id}`)[0]?.[1])).toEqual({ rating: 10 });
   });
+
+  it.each(['WANT_TO_READ', 'READING', 'ABANDONED'] as const)(
+    'does not offer a rating while the book is %s',
+    async (status) => {
+      open({ book: { status } });
+      await screen.findByRole('heading', { level: 1, name: 'Pedro Páramo' });
+      expect(screen.queryByRole('slider', { name: messages.en.rating.slider })).toBeNull();
+      expect(screen.queryByText(messages.en.bookDetail.rating)).toBeNull();
+    },
+  );
 
   it('removes a tag with the full remaining set', async () => {
     const page = open({

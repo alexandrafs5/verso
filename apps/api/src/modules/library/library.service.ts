@@ -134,6 +134,10 @@ export class LibraryService {
           })
         : null;
       if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
+      // Only a finished book is rated; clearing a rating is always allowed.
+      if (typeof rating === 'number' && (next ?? locked.status) !== 'READ') {
+        throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.RATING_NOT_ALLOWED);
+      }
       if (progressStyle !== undefined) {
         await this.repo.setProgressStyle(tx, user.id, userBookId, progressStyle);
       }
