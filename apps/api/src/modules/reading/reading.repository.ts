@@ -247,16 +247,21 @@ export class ReadingRepository {
     return rows.map((row) => toLocalDate(row.localDate) as LocalDate);
   }
 
-  /** Pages read in sessions dated from `from` to `to`, both included (SPEC 29). */
-  async pagesReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
-    const sum = await this.prisma.readingSession.aggregate({
+  /** The sessions dated from `from` to `to`, both included, with the book each belongs to. */
+  async sessionsBetween(userId: string, from: LocalDate, to: LocalDate) {
+    const rows = await this.prisma.readingSession.findMany({
       where: {
         userId,
         localDate: { gte: toDate(from) as Date, lte: toDate(to) as Date },
       },
-      _sum: { pagesRead: true },
+      select: {
+        pagesRead: true,
+        fromPercentBp: true,
+        toPercentBp: true,
+        reading: { select: { userBookId: true } },
+      },
     });
-    return sum._sum.pagesRead ?? 0;
+    return rows.map(({ reading, ...session }) => ({ ...session, userBookId: reading.userBookId }));
   }
 
   /** FINISHED readings with a finish date from `from` to `to`, both included (SPEC 29). */

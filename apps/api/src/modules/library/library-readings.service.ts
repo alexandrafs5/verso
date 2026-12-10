@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   ErrorCode,
@@ -6,6 +7,7 @@ import {
   type UpdateReadingBody,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { AuthUser } from '../auth/index.js';
 import { ReadingService } from '../reading/reading.service.js';
@@ -24,6 +26,7 @@ export class LibraryReadingsService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(LibraryRepository) private readonly repo: LibraryRepository,
     @Inject(ReadingService) private readonly readings: ReadingService,
+    @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
   async list(user: AuthUser, userBookId: string): Promise<ReadingsResponse> {
@@ -34,7 +37,7 @@ export class LibraryReadingsService {
   async update(user: AuthUser, readingId: string, body: UpdateReadingBody): Promise<Reading> {
     const userBookId = await this.readings.bookOfReading(user.id, readingId);
     const today = this.readings.today(user.timeZone);
-    return this.prisma.$transaction(async (tx) => {
+    const reading = await this.prisma.$transaction(async (tx) => {
       if (!(await this.repo.lockActive(tx, user.id, userBookId))) throw notFound();
       return this.readings.updateReadingDates(tx, {
         userId: user.id,
@@ -43,5 +46,7 @@ export class LibraryReadingsService {
         today,
       });
     });
+    await emitLibraryChanged(this.events, user.id);
+    return reading;
   }
 }

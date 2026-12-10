@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type AddToLibraryBody,
@@ -10,6 +11,7 @@ import {
 } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
+import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import { AnnotationsService } from '../annotations/annotations.service.js';
@@ -37,6 +39,7 @@ export class LibraryService {
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(ReadingService) private readonly readings: ReadingService,
     @Inject(AnnotationsService) private readonly annotations: AnnotationsService,
+    @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
   /**
@@ -83,19 +86,20 @@ export class LibraryService {
   }
 
   /** Deletes the book for good, archived or not. The catalog rows and the tags stay. */
-  remove(user: AuthUser, userBookId: string): Promise<void> {
-    return this.prisma.$transaction(async (tx) => {
+  async remove(user: AuthUser, userBookId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
       if (!(await this.repo.lockOwned(tx, user.id, userBookId))) throw bookNotFound();
       await this.repo.delete(tx, user.id, userBookId);
     });
+    await emitLibraryChanged(this.events, user.id);
   }
 
-  private setArchived(
+  private async setArchived(
     user: AuthUser,
     userBookId: string,
     archived: boolean,
   ): Promise<LibraryStatus> {
-    return this.prisma.$transaction(async (tx) => {
+    const status = await this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockOwned(tx, user.id, userBookId);
       if (!locked) throw bookNotFound();
       // Nothing to write when the book is already as asked: a repeated call is not an error.
@@ -110,9 +114,11 @@ export class LibraryService {
         editionRef: editionRefOf(locked.edition),
       };
     });
+    await emitLibraryChanged(this.events, user.id);
+    return status;
   }
 
-  private write(
+  private async write(
     user: AuthUser,
     userBookId: string,
     change: {
@@ -128,7 +134,7 @@ export class LibraryService {
     const { command, editionId, progressStyle, rating } = change;
     const { hiddenFromProfile, annotationVisibility } = change;
     const today = this.readings.today(user.timeZone);
-    return this.prisma.$transaction(async (tx) => {
+    const status = await this.prisma.$transaction(async (tx) => {
       const locked = await this.repo.lockActive(tx, user.id, userBookId);
       if (!locked) throw bookNotFound();
       const next = command
@@ -174,6 +180,8 @@ export class LibraryService {
         editionRef: editionRefOf(edition),
       };
     });
+    await emitLibraryChanged(this.events, user.id);
+    return status;
   }
 
   /**
@@ -217,6 +225,8 @@ export class LibraryService {
       }
       throw error;
     }
+
+    await emitLibraryChanged(this.events, user.id);
 
     const finished = await this.readings.countFinished([userBookId]);
     return {

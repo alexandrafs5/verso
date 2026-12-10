@@ -15,3 +15,4 @@ export * from './readings';
 export * from './home';
 export * from './annotations';
 export * from './reviews';
+export * from './stats';

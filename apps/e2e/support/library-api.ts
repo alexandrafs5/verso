@@ -160,3 +160,17 @@ export async function putReview(
 ): Promise<void> {
   await mutate(request, 'PUT', `/api/v1/library/${userBookId}/review`, body);
 }
+
+/** The stats of the signed-in user. `query` starts with `?`, or is empty for all time. */
+export async function stats(request: APIRequestContext, query = ''): Promise<Json> {
+  const res = await request.get(`/api/v1/me/stats${query}`);
+  if (!res.ok()) throw new Error(`GET stats failed: ${res.status()}`);
+  return (await res.json()) as Json;
+}
+
+/** The reading calendar of the signed-in user for one year. */
+export async function readingCalendar(request: APIRequestContext, year: number): Promise<Json> {
+  const res = await request.get(`/api/v1/me/stats/calendar?year=${year}`);
+  if (!res.ok()) throw new Error(`GET calendar failed: ${res.status()}`);
+  return (await res.json()) as Json;
+}

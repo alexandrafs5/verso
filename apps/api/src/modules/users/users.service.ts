@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type {
   AvatarUploadRequest,
@@ -9,6 +10,7 @@ import type {
   UsernameAvailability,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import type { User } from '../../generated/prisma/client.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import { buildAvatarPath, isAvatarPathOwnedBy } from '../../infra/storage/avatar-path.js';
@@ -48,6 +50,7 @@ export class UsersService {
   constructor(
     @Inject(UsersRepository) private readonly users: UsersRepository,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
   async getMe(userId: string): Promise<Me> {
@@ -133,6 +136,7 @@ export class UsersService {
     const user = await this.requireUser(userId);
     this.assertGoalYear(year, user.timeZone);
     const goal = await this.users.upsertGoal(userId, year, targetBooks);
+    await emitLibraryChanged(this.events, userId);
     return { year: goal.year, targetBooks: goal.targetBooks };
   }
 

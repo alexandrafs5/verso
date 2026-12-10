@@ -19,6 +19,13 @@ export class InMemoryExternalCache implements ExternalCacheStore {
     return Promise.resolve();
   }
 
+  deleteByPrefix(prefix: string): Promise<void> {
+    for (const key of this.entries.keys()) {
+      if (key.startsWith(prefix)) this.entries.delete(key);
+    }
+    return Promise.resolve();
+  }
+
   deleteExpired(): Promise<number> {
     let removed = 0;
     for (const [key, entry] of this.entries) {
