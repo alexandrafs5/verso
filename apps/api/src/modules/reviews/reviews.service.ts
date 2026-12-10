@@ -27,6 +27,10 @@ export class ReviewsService {
     return { review: row && view(row) };
   }
 
+  async exists(tx: PrismaTransaction, userBookId: string): Promise<boolean> {
+    return this.repo.exists(tx, userBookId);
+  }
+
   async put(
     tx: PrismaTransaction,
     book: { userBookId: string; userId: string; workId: string },

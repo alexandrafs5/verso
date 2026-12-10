@@ -16,6 +16,7 @@ import { AnnotationsService } from '../annotations/annotations.service.js';
 import type { AuthUser } from '../auth/index.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { ReadingService, type StatusCommand } from '../reading/reading.service.js';
+import { bookPermissions } from './domain/book-permissions.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { LibraryRepository } from './library.repository.js';
 
@@ -139,9 +140,12 @@ export class LibraryService {
           })
         : null;
       if (next !== null) await this.repo.setStatus(tx, user.id, userBookId, next);
-      // Only a finished book is rated; clearing a rating is always allowed.
-      if (typeof rating === 'number' && (next ?? locked.status) !== 'READ') {
-        throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.RATING_NOT_ALLOWED);
+      // A first rating needs a finished or abandoned read; changing or clearing one never does.
+      if (typeof rating === 'number' && locked.rating === null) {
+        const readings = await this.readings.readingsInTransaction(tx, userBookId);
+        if (!bookPermissions(readings).canReview) {
+          throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.RATING_NOT_ALLOWED);
+        }
       }
       if (progressStyle !== undefined) {
         await this.repo.setProgressStyle(tx, user.id, userBookId, progressStyle);

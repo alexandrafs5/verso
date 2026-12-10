@@ -250,6 +250,22 @@ describe('annotations (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('a book never started', () => {
+    it('is 422 ANNOTATION_NOT_ALLOWED for a new highlight or bookmark', async () => {
+      const book = await saved('WANT_TO_READ');
+      for (const body of [
+        { type: 'HIGHLIGHT', text: 'A line', page: 3 },
+        { type: 'BOOKMARK', page: 3 },
+      ]) {
+        const res = await send('post', `/v1/library/${book.userBookId}/annotations`, book.cookie)
+          .send(body)
+          .expect(422);
+        expect(problemSchema.parse(res.body).code).toBe('ANNOTATION_NOT_ALLOWED');
+      }
+      expect(await prisma.annotation.count({ where: { userBookId: book.userBookId } })).toBe(0);
+    });
+  });
+
   describe('edit and delete', () => {
     it('edits the text, the position and the visibility', async () => {
       const book = await saved();

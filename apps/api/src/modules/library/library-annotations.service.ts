@@ -14,6 +14,8 @@ import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import { AnnotationsService, type BookVisibility } from '../annotations/annotations.service.js';
 import type { AuthUser } from '../auth/index.js';
+import { ReadingService } from '../reading/reading.service.js';
+import { bookPermissions } from './domain/book-permissions.js';
 import { LibraryRepository } from './library.repository.js';
 
 const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
@@ -30,6 +32,7 @@ export class LibraryAnnotationsService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(LibraryRepository) private readonly repo: LibraryRepository,
     @Inject(AnnotationsService) private readonly annotations: AnnotationsService,
+    @Inject(ReadingService) private readonly readings: ReadingService,
   ) {}
 
   async list(
@@ -43,9 +46,16 @@ export class LibraryAnnotationsService {
   }
 
   create(user: AuthUser, userBookId: string, body: CreateAnnotationBody): Promise<Annotation> {
-    return this.locked(user, userBookId, (tx, { pageCount, context }) =>
-      this.annotations.create(tx, { userId: user.id, userBookId, pageCount, context, body }),
-    );
+    return this.locked(user, userBookId, async (tx, { pageCount, context }) => {
+      await this.assertStarted(tx, userBookId);
+      return this.annotations.create(tx, {
+        userId: user.id,
+        userBookId,
+        pageCount,
+        context,
+        body,
+      });
+    });
   }
 
   async update(user: AuthUser, id: string, body: UpdateAnnotationBody): Promise<Annotation> {
@@ -66,9 +76,10 @@ export class LibraryAnnotationsService {
     body: CreateNoteBody,
   ): Promise<Annotation> {
     const userBookId = await this.annotations.bookOfAnnotation(user.id, annotationId);
-    return this.locked(user, userBookId, (tx, { context }) =>
-      this.annotations.createNote(tx, { userId: user.id, annotationId, context, body }),
-    );
+    return this.locked(user, userBookId, async (tx, { context }) => {
+      await this.assertStarted(tx, userBookId);
+      return this.annotations.createNote(tx, { userId: user.id, annotationId, context, body });
+    });
   }
 
   async updateNote(user: AuthUser, id: string, body: UpdateNoteBody): Promise<Annotation> {
@@ -83,6 +94,14 @@ export class LibraryAnnotationsService {
     await this.locked(user, userBookId, (tx) =>
       this.annotations.removeNote(tx, { userId: user.id, id, annotationId }),
     );
+  }
+
+  /** 422 for a new item on a book that was never started. */
+  private async assertStarted(tx: PrismaTransaction, userBookId: string): Promise<void> {
+    const readings = await this.readings.readingsInTransaction(tx, userBookId);
+    if (!bookPermissions(readings).canAnnotate) {
+      throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.ANNOTATION_NOT_ALLOWED);
+    }
   }
 
   /** Runs `work` in a transaction that holds the book row. */

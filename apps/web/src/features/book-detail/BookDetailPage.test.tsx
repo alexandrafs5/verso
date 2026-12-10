@@ -39,6 +39,8 @@ const detail = (overrides: Partial<LibraryDetail> = {}): LibraryDetail => ({
   rating: null,
   hiddenFromProfile: false,
   annotationVisibility: 'INHERIT',
+  canAnnotate: true,
+  canReview: false,
   edition: {
     ref: 'ol:OL1M',
     language: 'es',
@@ -119,7 +121,7 @@ const menu = () => screen.findByRole('button', { name: t.menu.replace('{title}',
 
 describe('S8 book detail header (SPEC 28)', () => {
   it('shows the title, author link, edition, progress, tags and "Read ×2"', async () => {
-    open({ book: { status: 'READ', readCount: 2, progress: null } });
+    open({ book: { status: 'READ', readCount: 2, progress: null, canReview: true } });
 
     expect(await screen.findByRole('heading', { name: 'Pedro Páramo' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Juan Rulfo' })).toHaveAttribute(
@@ -162,7 +164,7 @@ describe('S8 book detail header (SPEC 28)', () => {
 
   it('runs a lifecycle action from the menu', async () => {
     const page = open({
-      book: { status: 'READ', progress: null },
+      book: { status: 'READ', progress: null, canReview: true },
       extra: {
         [`POST /api/v1/library/${id}/reread`]: () =>
           json({ userBookId: id, status: 'READING', readCount: 1, editionRef: 'ol:OL1M' }),
@@ -175,7 +177,7 @@ describe('S8 book detail header (SPEC 28)', () => {
 
   it('saves a rating in the user scale (half stars: one step is 10)', async () => {
     const page = open({
-      book: { status: 'READ', readCount: 1 },
+      book: { status: 'READ', readCount: 1, canReview: true },
       extra: {
         [`PATCH /api/v1/library/${id}`]: () =>
           json({ userBookId: id, status: 'READING', readCount: 0, editionRef: 'ol:OL1M' }),

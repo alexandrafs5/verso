@@ -173,6 +173,10 @@ export const libraryDetailSchema = libraryStatusSchema.extend({
   rating: z.number().int().min(0).max(100).nullable(),
   hiddenFromProfile: z.boolean(),
   annotationVisibility: inheritableVisibilitySchema,
+  /** The book has been started: highlights, bookmarks and notes can be added. */
+  canAnnotate: z.boolean(),
+  /** A read-through was finished or abandoned: a first rating or review can be added. */
+  canReview: z.boolean(),
   edition: z.object({
     ref: editionRefSchema,
     language: z.string().nullable(),

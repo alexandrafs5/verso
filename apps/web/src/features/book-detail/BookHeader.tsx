@@ -154,7 +154,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
           </div>
         ) : null}
 
-        {ratingStyle && book.status === 'READ' ? (
+        {ratingStyle && (book.canReview || book.rating !== null) ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <p className="w-20 text-[13px] text-muted">{td('rating')}</p>
             <RatingInput

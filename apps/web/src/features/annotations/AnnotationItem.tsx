@@ -17,6 +17,8 @@ export type ItemAction =
 
 type AnnotationItemProps = {
   annotation: Annotation;
+  /** False for a book never started: no new notes. */
+  canAnnotate: boolean;
   /** `opener` takes the focus back when the dialog closes. */
   onAction: (action: ItemAction, opener: HTMLElement) => void;
   /** `noteId` is absent for the lock of the annotation itself. */
@@ -24,7 +26,7 @@ type AnnotationItemProps = {
 };
 
 /** One highlight or bookmark with its notes nested below (DESIGN S8). */
-export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemProps) {
+export function AnnotationItem({ annotation, canAnnotate, onAction, onLock }: AnnotationItemProps) {
   const t = useTranslations('annotations');
   const position = usePositionLabel()(annotation);
   const highlight = annotation.type === 'HIGHLIGHT';
@@ -48,14 +50,16 @@ export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemP
             item={t(highlight ? 'highlightName' : 'bookmarkName', { position })}
             onToggle={() => onLock(nextVisibility(annotation))}
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t('addNoteTo', { position })}
-            onClick={(event) => onAction({ kind: 'addNote' }, event.currentTarget)}
-          >
-            {t('addNote')}
-          </Button>
+          {canAnnotate ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t('addNoteTo', { position })}
+              onClick={(event) => onAction({ kind: 'addNote' }, event.currentTarget)}
+            >
+              {t('addNote')}
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"

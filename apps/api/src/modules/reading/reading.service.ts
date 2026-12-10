@@ -160,6 +160,11 @@ export class ReadingService {
     return this.repo.countFinished(userBookIds, tx);
   }
 
+  /** Every reading of a book, as the transaction that holds the book sees it. */
+  readingsInTransaction(tx: PrismaTransaction, userBookId: string) {
+    return this.repo.list(tx, userBookId);
+  }
+
   /**
    * A position as the saved edition counts it: percent, plus the page when it has a page count.
    * Same 422 codes as a session.

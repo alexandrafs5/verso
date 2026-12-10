@@ -404,8 +404,20 @@ describe('book detail, readings and rating (HTTP, real Postgres, fake provider)'
       expect(after.status).toBe('READ');
     });
 
-    it('is 422 RATING_NOT_ALLOWED unless the book is Read, and a clear is always allowed', async () => {
-      for (const status of ['WANT_TO_READ', 'READING', 'ABANDONED'] as const) {
+    it('rates an abandoned book and keeps the rating editable in later statuses', async () => {
+      const book = await saved('ABANDONED');
+      await patchBook(book.cookie, book.userBookId, { rating: 40 }).expect(200);
+
+      await patchBook(book.cookie, book.userBookId, { status: 'READING' }).expect(200);
+      await patchBook(book.cookie, book.userBookId, { rating: 60 }).expect(200);
+      expect(libraryDetailSchema.parse((await detail(book, book.userBookId)).body)).toMatchObject({
+        rating: 60,
+        canAnnotate: true,
+      });
+    });
+
+    it('is 422 RATING_NOT_ALLOWED before a read ends, and a clear is always allowed', async () => {
+      for (const status of ['WANT_TO_READ', 'READING'] as const) {
         const book = await saved(status);
         expectProblem(
           await patchBook(book.cookie, book.userBookId, { rating: 60 }),

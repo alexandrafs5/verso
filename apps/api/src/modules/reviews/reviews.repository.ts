@@ -36,4 +36,8 @@ export class ReviewsRepository {
     const { count } = await tx.review.deleteMany({ where: { userBookId } });
     return count;
   }
+
+  async exists(tx: PrismaTransaction, userBookId: string): Promise<boolean> {
+    return (await tx.review.count({ where: { userBookId } })) > 0;
+  }
 }

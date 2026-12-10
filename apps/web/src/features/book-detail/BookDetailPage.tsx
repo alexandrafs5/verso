@@ -102,7 +102,9 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
         >
           <ReviewTab
             userBookId={book.data.userBookId}
-            startWriting={startWriting}
+            canReview={book.data.canReview}
+            // A cached book may predate the finish: wait for the fresh one before deciding.
+            startWriting={startWriting && (book.data.canReview || !book.isFetching)}
             onDoneWriting={doneWriting}
           />
         </TabsContent>
