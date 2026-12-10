@@ -113,6 +113,8 @@ function reloadLibrary(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: queryKeys.libraryAll });
   // Book detail (S8) shows the same books: status, progress, edition and tags (SPEC 28).
   void client.invalidateQueries({ queryKey: queryKeys.bookAll });
+  // Home shows the books being read, the streak, the goal and the month (SPEC 29).
+  void client.invalidateQueries({ queryKey: queryKeys.home });
 }
 
 /**

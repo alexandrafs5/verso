@@ -2,7 +2,13 @@ import { QueryClient } from '@tanstack/react-query';
 import type { AddToLibraryResponse, WorkSummary } from '@verso/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/lib/query-keys';
-import { applyAddedBook, applyChangedStatus, refetchCatalogViews } from './library-cache';
+import {
+  applyAddedBook,
+  applyChangedStatus,
+  applyLoggedProgress,
+  applyRemovedBook,
+  refetchCatalogViews,
+} from './library-cache';
 
 const UUID = '0190f0f0-1234-7abc-8def-0123456789ab';
 const WORK = '0190f0f0-1234-7abc-8def-0123456789ac';
@@ -179,5 +185,20 @@ describe('applyChangedStatus', () => {
     expect(client.getQueryData(queryKeys.author('ol:OL1A'))).toMatchObject({ works: [patched] });
     expect(client.getQueryData(queryKeys.series('ol:Saga'))).toMatchObject({ works: [patched] });
     expect(client.getQueryState(queryKeys.series('ol:Saga'))?.isInvalidated).toBe(true);
+  });
+});
+
+describe('Home refresh (SPEC 29)', () => {
+  const stale = (apply: (client: QueryClient) => void) => {
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.home, { libraryTotal: 1 });
+    apply(client);
+    return client.getQueryState(queryKeys.home)?.isInvalidated;
+  };
+
+  it('marks Home stale after a logged session, a status change and a removed book', () => {
+    expect(stale((client) => applyLoggedProgress(client))).toBe(true);
+    expect(stale((client) => applyChangedStatus(client, status as never))).toBe(true);
+    expect(stale((client) => applyRemovedBook(client, UUID))).toBe(true);
   });
 });
