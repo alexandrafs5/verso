@@ -12,3 +12,4 @@ export * from './library';
 export * from './tags';
 export * from './sessions';
 export * from './readings';
+export * from './home';
