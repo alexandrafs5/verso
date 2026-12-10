@@ -11,7 +11,9 @@ export type StatsSessionRow = SessionPagesInput & {
 };
 
 const between = (column: Prisma.Sql, range: Range): Prisma.Sql =>
-  range ? Prisma.sql`AND ${column} BETWEEN ${range.from}::date AND ${range.to}::date` : Prisma.empty;
+  range
+    ? Prisma.sql`AND ${column} BETWEEN ${range.from}::date AND ${range.to}::date`
+    : Prisma.empty;
 
 /**
  * Read only (SPEC 36). The second recorded exception to module boundaries: it reads the reading,

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LoggerModule } from 'nestjs-pino';
 import { OriginGuard } from './common/origin/origin.guard.js';
 import { ProblemJsonFilter } from './common/problem-json.filter.js';
@@ -34,6 +35,7 @@ import { UsersModule } from './modules/users/users.module.js';
         },
       },
     }),
+    EventEmitterModule.forRoot(),
     PrismaModule,
     StorageModule,
     CatalogInfraModule,

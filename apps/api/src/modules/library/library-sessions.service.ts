@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   ErrorCode,
@@ -8,6 +9,7 @@ import {
   type UpdateSessionBody,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import type { AuthUser } from '../auth/index.js';
@@ -27,6 +29,7 @@ export class LibrarySessionsService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(LibraryRepository) private readonly repo: LibraryRepository,
     @Inject(ReadingService) private readonly readings: ReadingService,
+    @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
   async list(user: AuthUser, userBookId: string, query: SessionListQuery): Promise<SessionList> {
@@ -70,16 +73,21 @@ export class LibrarySessionsService {
     );
   }
 
-  /** Runs `work` in a transaction that holds the book row, with the page count of its edition. */
-  private locked<T>(
+  /**
+   * Runs a write in a transaction that holds the book row, with the page count of its edition,
+   * and announces it once committed.
+   */
+  private async locked<T>(
     user: AuthUser,
     userBookId: string,
     work: (tx: PrismaTransaction, pageCount: number | null) => Promise<T>,
   ): Promise<T> {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const book = await this.repo.lockActive(tx, user.id, userBookId);
       if (!book) throw notFound();
       return work(tx, book.edition.pageCount);
     });
+    await emitLibraryChanged(this.events, user.id);
+    return result;
   }
 }

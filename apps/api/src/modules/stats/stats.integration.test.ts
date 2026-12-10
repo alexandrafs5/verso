@@ -6,6 +6,8 @@ import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
+import { CATALOG_PROVIDER, type CatalogProvider } from '../../infra/catalog/catalog-provider.js';
+import { InMemoryCatalogProvider } from '../../infra/catalog/in-memory-catalog.provider.js';
 import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.provider.js';
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -30,6 +32,7 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
   let prisma: PrismaService;
   let server: Parameters<typeof request>[0];
   const mailbox = new InMemoryEmailProvider();
+  const fake = new InMemoryCatalogProvider();
 
   const cookieOf = (res: request.Response): string =>
     ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
@@ -229,6 +232,10 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
     server = app.getHttpServer() as Parameters<typeof request>[0];
     prisma = app.get(PrismaService);
     app.get<EmailProvider>(EMAIL_PROVIDER).send = (message) => mailbox.send(message);
+    const provider = app.get<CatalogProvider>(CATALOG_PROVIDER);
+    provider.getWork = (key) => fake.getWork(key);
+    provider.listEditions = (key, opts) => fake.listEditions(key, opts);
+    provider.getAuthor = (key) => fake.getAuthor(key);
     await clean();
     seeded = await seed();
   });
@@ -385,9 +392,115 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
     await reading(added.id, 1, { finishedOn: '2026-05-01' });
 
     expect((await stats(user.cookie)).totals.booksFinished).toBe(0);
-    expect(
-      await prisma.externalCache.count({ where: { key: `stats:${user.id}:all:all` } }),
-    ).toBe(1);
+    expect(await prisma.externalCache.count({ where: { key: `stats:${user.id}:all:all` } })).toBe(
+      1,
+    );
+  });
+
+  it('shows every write made through the API in the next answer', async () => {
+    const user = await createUser();
+    const year = new Date().getUTCFullYear();
+    const range = `?from=${year}-01-01&to=${year}-12-31`;
+    const send = (method: 'post' | 'put' | 'patch' | 'delete', path: string) =>
+      request(server)[method](`/api/v1${path}`).set('Origin', ORIGIN).set('Cookie', user.cookie);
+    const now = () => stats(user.cookie, range);
+
+    const saved = await book(user.id, { title: 'writes', pageCount: 200 });
+    await prisma.userBook.update({ where: { id: saved.id }, data: { status: 'WANT_TO_READ' } });
+    await stats(user.cookie, range);
+
+    // Yearly goal.
+    await send('put', `/me/goals/${year}`).send({ targetBooks: 7 }).expect(200);
+    expect((await now()).goal?.target).toBe(7);
+
+    // Status change, then a session: log, edit, delete.
+    await send('patch', `/library/${saved.id}`).send({ status: 'READING' }).expect(200);
+    const logged = await send('post', `/library/${saved.id}/sessions`)
+      .send({ page: 50 })
+      .expect(201);
+    expect((await now()).totals.pagesRead).toBe(50);
+    const sessionId = (logged.body as { session: { id: string } }).session.id;
+    await send('patch', `/sessions/${sessionId}`).send({ page: 80 }).expect(200);
+    expect((await now()).totals.pagesRead).toBe(80);
+    await send('delete', `/sessions/${sessionId}`).expect(204);
+    expect((await now()).totals.pagesRead).toBe(0);
+
+    // Named action, rating, reading date.
+    await send('post', `/library/${saved.id}/finish`).expect(200);
+    expect((await now()).totals.booksFinished).toBe(1);
+    await send('patch', `/library/${saved.id}`).send({ rating: 60 }).expect(200);
+    expect((await now()).records.highestRated?.rating).toBe(60);
+    const done = await prisma.reading.findFirstOrThrow({ where: { userBookId: saved.id } });
+    await send('patch', `/readings/${done.id}`)
+      .send({ finishedOn: `${year - 1}-06-01`, startedOn: null })
+      .expect(200);
+    expect((await now()).totals.booksFinished).toBe(0);
+    await send('patch', `/readings/${done.id}`)
+      .send({ finishedOn: `${year}-01-01` })
+      .expect(200);
+
+    // Archive, restore, delete: the record loses its link, gets it back, then goes.
+    await send('post', `/library/${saved.id}/archive`).expect(200);
+    expect((await now()).records.longestBook?.userBookId).toBeNull();
+    await send('post', `/library/${saved.id}/restore`).expect(200);
+    expect((await now()).records.longestBook?.userBookId).toBe(saved.id);
+    await send('delete', `/library/${saved.id}`).expect(204);
+    expect((await now()).totals.booksFinished).toBe(0);
+  });
+
+  it('refreshes after a book is added and after its edition changes', async () => {
+    const user = await createUser();
+    // Open Library keys no other test file uses, because the columns are unique.
+    const [workKey, short, long] = [
+      `OL${Date.now()}8W`,
+      `OL${Date.now()}81M`,
+      `OL${Date.now()}82M`,
+    ];
+    fake.addWork({
+      olWorkKey: workKey,
+      title: `${TAG} added`,
+      subtitle: null,
+      description: null,
+      firstPublishYear: 1955,
+      coverUrl: null,
+      authorKeys: [],
+      subjects: [],
+    });
+    for (const [olEditionKey, pageCount] of [
+      [short, 100],
+      [long, 400],
+    ] as const) {
+      fake.addEdition({
+        olEditionKey,
+        olWorkKey: workKey,
+        title: `${TAG} added`,
+        isbn10: null,
+        isbn13: null,
+        publisher: null,
+        publishYear: 1955,
+        language: 'es',
+        pageCount,
+        format: 'PAPERBACK',
+        coverUrl: null,
+        translatedFrom: null,
+      });
+    }
+    const send = (method: 'post' | 'patch', path: string) =>
+      request(server)[method](`/api/v1${path}`).set('Origin', ORIGIN).set('Cookie', user.cookie);
+    expect((await stats(user.cookie)).totals.booksFinished).toBe(0);
+
+    const added = await send('post', '/library')
+      .send({ workRef: `ol:${workKey}`, editionRef: `ol:${short}`, status: 'READ' })
+      .expect(201);
+    const after = await stats(user.cookie);
+    expect(after.totals.booksFinished).toBe(1);
+    expect(after.records.longestBook?.pageCount).toBe(100);
+
+    const { userBookId } = added.body as { userBookId: string };
+    await send('patch', `/library/${userBookId}`)
+      .send({ editionRef: `ol:${long}` })
+      .expect(200);
+    expect((await stats(user.cookie)).records.longestBook?.pageCount).toBe(400);
   });
 
   it('lists the days of a year with their pages', async () => {

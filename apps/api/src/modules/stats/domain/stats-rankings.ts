@@ -68,9 +68,7 @@ export function topAuthors(
       name: row.name,
       books: finished.length,
       coverUrls: [
-        ...new Set(
-          [...finished].sort(byRecency).flatMap((r) => (r.coverUrl ? [r.coverUrl] : [])),
-        ),
+        ...new Set([...finished].sort(byRecency).flatMap((r) => (r.coverUrl ? [r.coverUrl] : []))),
       ].slice(0, STATS_AUTHOR_COVERS),
     }))
     .sort((a, b) => b.books - a.books || a.name.localeCompare(b.name) || a.ref.localeCompare(b.ref))
