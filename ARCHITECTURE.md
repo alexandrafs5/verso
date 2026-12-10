@@ -380,14 +380,16 @@ Rules:
 
 ### 6.2 Stats rules
 
-Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), cached per user in `ExternalCache` for 10 minutes and invalidated on writes:
+Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure classes in `stats/domain` (no precomputed tables), cached per user in `ExternalCache` for 10 minutes and invalidated on writes (SPEC 36). Archived and hidden books count.
 
-- Books finished = FINISHED readings with `finishedOn` in range.
-- Pages read = sum of `pagesRead` of sessions in range (percent-only books convert using the edition page count when known; otherwise excluded from page totals).
-- Pace = pages read / days in range with at least one session.
-- Genres and authors = from finished readings in range.
-- Records: longest book (page count), fastest read (pages/day between `startedOn` and `finishedOn`), highest-rated.
+- Books finished = FINISHED readings with `finishedOn` in range; all time also counts the undated ones.
+- Pages read = pages of the sessions in range: the stored `pagesRead`, else the percent range on the edition page count when known, else nothing. Home's month uses the same rule (`sessionPages`).
+- Pace = pages read / days in range with at least one session. Home keeps its own average over calendar days (SPEC 29).
+- Longest streak = the longest run of consecutive session dates inside the range.
+- Genres (top 8) and authors (top 5) = from finished readings in range.
+- Records: longest book (page count), fastest read (pages/day from `startedOn` to `finishedOn`, both counted), highest-rated.
 - Calendar heatmap = pages per `localDate`.
+- Invalidation: every write that changes books, readings, sessions, ratings, editions or the yearly goal emits `library.changed` after commit; `stats` forgets that user's keys.
 
 ---
 
@@ -402,7 +404,7 @@ Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), c
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
 | `annotations` | Highlights, bookmarks, notes, visibility toggles (routes and `UserBook` lock live in `library`, SPEC 32) | reading (positions), social (visibility) |
 | `reviews` | The review of a library book: read, write, delete (routes and `UserBook` lock live in `library`, SPEC 34); work-page review list (M8.6) | social (access, M8.6) |
-| `stats` | Stats and calendar queries | reading, library |
+| `stats` | Stats and calendar queries, their cache and its invalidation | users (the yearly goal); reads reading, library and catalog tables |
 | `social` | Public profiles, user search, follow, requests, followers lists, remove follower, privacy policies | notifications |
 | `notifications` | In-app notifications, unread count, push subscriptions, dispatch to push | infra/push, infra/jobs |
 | `imports` | Goodreads upload, shelf detection, mapping, background processing, review queue | catalog, library, infra/jobs |
@@ -416,6 +418,8 @@ Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.req
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog`, `reading`, `annotations` and `reviews`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
 **One read exception (SPEC 22, widened by SPEC 24, SPEC 28 and SPEC 29).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, `GET /v1/library/archived` and `GET /v1/library/{id}` and `GET /v1/home`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
+
+**A second read exception (SPEC 36).** `StatsRepository` (`modules/stats`) reads `ReadingSession`, `Reading`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Genre` and `WorkGenre` to aggregate stats. It never writes, and every query is scoped to the session user.
 
 ### Infrastructure interfaces
 
@@ -533,7 +537,12 @@ Conventions:
 | PATCH / DELETE | `/v1/notes/{id}` | `PATCH` `{ body?, visibility? }`: 200 with the annotation. `DELETE`: 204. 404 `NOT_FOUND` (SPEC 32) |
 | GET / PUT / DELETE | `/v1/library/{id}/review` | `GET`: 200 `{ review }`, `null` without one; no rate limit bucket. `PUT` `{ body, visibility, containsSpoilers }`: creates or replaces, 200 `{ review }`; `body` 1–20,000 characters; `containsSpoilers` is a boolean or `null`, and a boolean when `PUBLIC`. `DELETE`: 204, 404 without a review. A new review needs a finished or abandoned reading (422 `REVIEW_NOT_ALLOWED`); an existing one can always be replaced or deleted. 401 without a session; 404 `NOT_FOUND` for a missing, foreign or archived book; 400 `VALIDATION_ERROR`. Writes count against `writes` and lock the `UserBook` row (SPEC 34) |
 
-**Stats**: `GET /v1/me/stats?from=&to=` · `GET /v1/me/stats/calendar?year=`
+**Stats** (SPEC 36)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/v1/me/stats?from=&to=` | Both dates (included) or neither, which is all time. 200 `{ from, to, totals, goal, months, booksPerYear, genres, authors, records }` (`statsResponseSchema`); `goal` only for one calendar year, `booksPerYear` only for all time. 400 `VALIDATION_ERROR`, 401. No rate limit bucket. Cached 10 minutes |
+| GET | `/v1/me/stats/calendar?year=` | 200 `{ year, days: [{ date, pages }] }`, the days with a session. Same errors and cache |
 
 **Profiles and social**
 
