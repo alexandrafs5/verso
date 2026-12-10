@@ -144,6 +144,7 @@ model User {
   readingSessions             ReadingSession[]
   annotations                 Annotation[]
   notes                       Note[]
+  reviews                     Review[]
 }
 
 model Session {
@@ -241,6 +242,7 @@ model Work {
   userBooks        UserBook[]
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  reviews          Review[]
 
   @@index([seriesId])
   @@index([createdById])
@@ -344,6 +346,7 @@ model UserBook {
   readings             Reading[]
   tags                 UserBookTag[]
   annotations          Annotation[]
+  review               Review?
 
   @@unique([userId, workId])
   @@index([userId, status])
@@ -428,6 +431,29 @@ model Note {
 
   @@index([annotationId])
   @@index([userId])
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Review {
+  id               String     @id
+  userBookId       String     @unique
+  userBook         UserBook   @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workId           String // denormalized for the work page (M8.6)
+  work             Work       @relation(fields: [workId], references: [id], onDelete: Restrict)
+  body             String
+  visibility       Visibility @default(PRIVATE)
+  containsSpoilers Boolean?
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([workId])
 }
 
 model Tag {

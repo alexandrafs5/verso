@@ -152,3 +152,11 @@ export async function addNote(
   });
   return (saved['notes'] as { id: string }[]).at(-1)?.id as string;
 }
+
+export async function putReview(
+  request: APIRequestContext,
+  userBookId: string,
+  body: Json,
+): Promise<void> {
+  await mutate(request, 'PUT', `/api/v1/library/${userBookId}/review`, body);
+}

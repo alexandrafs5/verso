@@ -14,3 +14,4 @@ export * from './sessions';
 export * from './readings';
 export * from './home';
 export * from './annotations';
+export * from './reviews';

@@ -692,7 +692,9 @@
     "rateTitle": "¿Cómo lo valoras?",
     "rateSave": "Guardar valoración",
     "rateSkip": "Omitir",
-    "rated": "Valoración guardada"
+    "rated": "Valoración guardada",
+    "writeReview": "Escribir reseña",
+    "reviewLater": "Ahora no"
   },
   "dataPage": {
     "title": "Datos",
@@ -819,7 +821,8 @@
     },
     "loading": "Cargando tu libro",
     "retry": "Reintentar",
-    "tabAnnotations": "Anotaciones"
+    "tabAnnotations": "Anotaciones",
+    "tabReview": "Reseña"
   },
   "annotations": {
     "heading": "Anotaciones",
@@ -904,5 +907,47 @@
     "inheritPublic": "Heredar (Público)",
     "inheritPrivate": "Heredar (Privado)",
     "error": "No pudimos cambiar la privacidad de este libro. Inténtalo de nuevo."
+  },
+  "reviews": {
+    "heading": "Reseña",
+    "empty": "Aún no hay reseña",
+    "emptyBody": "Escribe qué te pareció este libro. Es privada hasta que la publiques.",
+    "write": "Escribir reseña",
+    "loading": "Cargando tu reseña",
+    "errorBody": "No pudimos cargar tu reseña. Inténtalo de nuevo.",
+    "spoilers": "Contiene spoilers",
+    "edited": "Última edición: {date}",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "form": {
+      "label": "Tu reseña",
+      "visibility": "Visibilidad",
+      "public": "Pública",
+      "private": "Privada",
+      "spoilersQuestion": "¿Esta reseña contiene spoilers?",
+      "yes": "Sí",
+      "no": "No",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "bodyRequired": "Escribe tu reseña.",
+      "bodyTooLong": "Usa como máximo {max} caracteres.",
+      "spoilersRequired": "Responde para publicar tu reseña.",
+      "gone": "Este libro ya no está en tu biblioteca.",
+      "error": "No pudimos guardar. Inténtalo de nuevo."
+    },
+    "lock": {
+      "private": "Privada",
+      "public": "Pública",
+      "tooltip": "{value}: elegido en esta reseña",
+      "error": "No pudimos cambiar quién la ve. Inténtalo de nuevo."
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar reseña?",
+      "body": "No se puede deshacer.",
+      "confirm": "Eliminar",
+      "cancel": "Cancelar",
+      "error": "No pudimos eliminarla. Inténtalo de nuevo."
+    }
   }
 }

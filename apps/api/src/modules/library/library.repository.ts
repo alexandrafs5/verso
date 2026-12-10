@@ -10,6 +10,7 @@ export type NewUserBook = Pick<
 >;
 
 export type LockedBook = {
+  workId: string;
   status: BookStatus;
   annotationVisibility: InheritableVisibility;
   edition: { id: string; olEditionKey: string | null; pageCount: number | null };
@@ -118,6 +119,7 @@ export class LibraryRepository {
     return tx.userBook.findUniqueOrThrow({
       where: { id, userId },
       select: {
+        workId: true,
         status: true,
         annotationVisibility: true,
         edition: { select: { id: true, olEditionKey: true, pageCount: true } },
@@ -135,6 +137,7 @@ export class LibraryRepository {
     return tx.userBook.findUniqueOrThrow({
       where: { id, userId },
       select: {
+        workId: true,
         status: true,
         archivedAt: true,
         annotationVisibility: true,

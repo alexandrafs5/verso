@@ -11,6 +11,7 @@ import {
   setBookTags,
   WORKS,
   archiveBook,
+  putReview,
 } from '../support/library-api';
 
 /**
@@ -175,6 +176,29 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Add highlight' }).click();
       await expect(page.getByRole('dialog', { name: 'Add highlight' })).toBeVisible();
       await scan(page, ['aria-hidden-focus']);
+    });
+
+    test('review tab', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.frankenstein, 'READ', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await page.goto(`/library/${id}?tab=review`);
+      await expect(page.getByRole('heading', { name: 'No review yet' })).toBeVisible();
+      await scan(page);
+      await page.getByRole('button', { name: 'Write a review' }).click();
+      await page.getByRole('group', { name: 'Visibility' }).getByText('Public').click();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText('Answer this to publish your review.')).toBeVisible();
+      await scan(page);
+      await putReview(page.request, id, {
+        body: 'Worth it.',
+        visibility: 'PUBLIC',
+        containsSpoilers: true,
+      });
+      await page.reload();
+      await expect(page.getByText('Contains spoilers')).toBeVisible();
+      await scan(page);
     });
 
     test('log progress modal and finish dialog', async ({ page, user }) => {

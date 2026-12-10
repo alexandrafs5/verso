@@ -4,6 +4,7 @@ import { AnnotationsModule } from '../annotations/annotations.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ReadingModule } from '../reading/reading.module.js';
+import { ReviewsModule } from '../reviews/reviews.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AnnotationsController } from './annotations.controller.js';
 import { GoalsController } from './goals.controller.js';
@@ -14,11 +15,13 @@ import { LibraryAnnotationsService } from './library-annotations.service.js';
 import { LibraryListRepository } from './library-list.repository.js';
 import { LibraryListService } from './library-list.service.js';
 import { LibraryReadingsService } from './library-readings.service.js';
+import { LibraryReviewsService } from './library-reviews.service.js';
 import { LibrarySessionsService } from './library-sessions.service.js';
 import { LibraryController } from './library.controller.js';
 import { LibraryRepository } from './library.repository.js';
 import { LibraryService } from './library.service.js';
 import { ReadingsController } from './readings.controller.js';
+import { ReviewsController } from './reviews.controller.js';
 import { SessionsController } from './sessions.controller.js';
 import { TagsController } from './tags.controller.js';
 import { TagsRepository } from './tags.repository.js';
@@ -32,6 +35,7 @@ import { TagsService } from './tags.service.js';
     ReadingModule,
     UsersModule,
     AnnotationsModule,
+    ReviewsModule,
   ],
   controllers: [
     HomeController,
@@ -40,6 +44,7 @@ import { TagsService } from './tags.service.js';
     SessionsController,
     AnnotationsController,
     ReadingsController,
+    ReviewsController,
     TagsController,
   ],
   providers: [
@@ -49,6 +54,7 @@ import { TagsService } from './tags.service.js';
     LibrarySessionsService,
     LibraryAnnotationsService,
     LibraryReadingsService,
+    LibraryReviewsService,
     LibraryRepository,
     LibraryListService,
     LibraryListRepository,
