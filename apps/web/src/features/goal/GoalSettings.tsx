@@ -27,7 +27,7 @@ export function GoalSettings() {
       <h2 id="goal-heading" className="font-serif text-[30px] leading-[1.15] font-medium">
         {t('title')}
       </h2>
-      <p className="mt-1.5 mb-7 text-[15px] text-muted">
+      <p className="mt-1.5 mb-7 text-[15px] leading-normal text-muted">
         {year === null ? '\u00a0' : t('intro', { year })}
       </p>
       {year === null ? <GoalFallback error={me.isError} onRetry={() => void me.refetch()} /> : null}
@@ -140,7 +140,10 @@ function GoalForm({ year }: { year: number }) {
       <p
         id={HINT_ID}
         aria-live="polite"
-        className={cn('mt-3.5 mb-6 text-sm tabular-nums', invalid ? 'text-danger' : 'text-muted')}
+        className={cn(
+          'mt-3.5 mb-6 text-sm leading-normal tabular-nums',
+          invalid ? 'text-danger' : 'text-muted',
+        )}
       >
         {hintText}
       </p>
@@ -149,7 +152,7 @@ function GoalForm({ year }: { year: number }) {
           {t('saveFailed')}
         </p>
       ) : null}
-      <Button type="submit" disabled={!canSave}>
+      <Button type="submit" disabled={!canSave} className="h-[42px] px-[18px] md:h-[42px]">
         {t('save')}
       </Button>
     </form>

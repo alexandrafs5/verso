@@ -584,7 +584,7 @@
       "empty": "Enter a number of books",
       "reached": "You’ve already read {count, plural, one {# book} other {# books}} this year.",
       "toGo": "{count} more to go",
-      "pace": "{count} more to go · about one every {days, plural, one {# day} other {# days}} until December 31"
+      "pace": "{count} more to go · about one every {days, plural, one {day} other {# days}} until December 31"
     }
   },
   "tagsPage": {

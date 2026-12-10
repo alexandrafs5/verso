@@ -75,7 +75,7 @@ test.describe('Settings → Yearly goal (M5.6)', () => {
     await expect(page.getByText('You’ve already read 1 book this year.')).toBeVisible();
     await field.fill('10');
     await expect(
-      page.getByText(/^9 more to go · about one every \d+ days? until December 31$/),
+      page.getByText(/^9 more to go · about one every (day|\d+ days) until December 31$/),
     ).toBeVisible();
   });
 
