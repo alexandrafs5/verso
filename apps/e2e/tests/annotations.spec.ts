@@ -116,7 +116,7 @@ test.describe('S8 Annotations tab (M6.2)', () => {
     await page.goto(`/library/${id}`);
     const locks = items(page)
       .first()
-      .getByRole('button', { name: /^(Private|Public)$/ });
+      .getByRole('button', { name: /^(Private|Public), / });
     await expect(locks).toHaveCount(2);
     const before = (await locks.first().textContent()) as string;
     const after = before === 'Private' ? 'Public' : 'Private';

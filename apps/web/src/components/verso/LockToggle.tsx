@@ -11,12 +11,21 @@ type LockToggleProps = {
   tooltip: string;
   /** Visible text beside the icon, e.g. "Private". */
   label: string;
+  /** Names the item too, when several locks share a page. Must start with `label`. */
+  accessibleName?: string;
   onToggle: () => void;
   className?: string;
 };
 
 // Requires a TooltipProvider above it (app/providers.tsx provides one).
-export function LockToggle({ visibility, tooltip, label, onToggle, className }: LockToggleProps) {
+export function LockToggle({
+  visibility,
+  tooltip,
+  label,
+  accessibleName,
+  onToggle,
+  className,
+}: LockToggleProps) {
   const isPrivate = visibility === 'PRIVATE';
 
   return (
@@ -24,7 +33,8 @@ export function LockToggle({ visibility, tooltip, label, onToggle, className }: 
       <TooltipTrigger asChild>
         <button
           type="button"
-          aria-pressed={isPrivate}
+          // The name already says the value: a pressed state would contradict "Public".
+          aria-label={accessibleName}
           onClick={onToggle}
           className={cn(
             'inline-flex min-h-11 items-center gap-1.5 rounded-(--radius-button) px-2 text-sm text-muted',

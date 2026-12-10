@@ -179,20 +179,20 @@ describe('S8 annotations tab (SPEC 32)', () => {
 
   it('opens a lock at once and sends the new value', async () => {
     const mock = open({ 'PATCH /api/v1/annotations/*': () => new Promise<Response>(() => {}) });
-    const [lock] = await screen.findAllByRole('button', { name: t.lock.private });
+    const [lock] = await screen.findAllByRole('button', { name: /^Private/ });
     await userEvent.click(lock as HTMLElement);
 
-    expect(await screen.findAllByRole('button', { name: t.lock.public })).toHaveLength(2);
+    expect(await screen.findAllByRole('button', { name: /^Public/ })).toHaveLength(2);
     expect(bodiesOf(mock, 'PATCH')).toEqual([{ visibility: 'PUBLIC' }]);
   });
 
   it('puts the lock back when the change fails', async () => {
     open({ 'PATCH /api/v1/notes/*': () => problem(500, 'INTERNAL_ERROR') });
-    const locks = await screen.findAllByRole('button', { name: t.lock.private });
+    const locks = await screen.findAllByRole('button', { name: /^Private/ });
     await userEvent.click(locks[1] as HTMLElement);
 
     await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: t.lock.private })).toHaveLength(2),
+      expect(screen.getAllByRole('button', { name: /^Private/ })).toHaveLength(2),
     );
   });
 });

@@ -13,11 +13,14 @@ import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import { ReadingService } from '../reading/reading.service.js';
+import { VisibilityResolver } from '../social/index.js';
 import { AnnotationsRepository } from './annotations.repository.js';
 import { decodeAnnotationCursor, encodeAnnotationCursor } from './domain/annotation-cursor.js';
 import { type BookVisibility, toAnnotation } from './domain/annotation-view.js';
 
 const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+
+export type { BookVisibility };
 
 /**
  * Highlights, bookmarks and notes (SPEC 32). It does not check who owns the book: the caller does,
@@ -28,6 +31,7 @@ export class AnnotationsService {
   constructor(
     @Inject(AnnotationsRepository) private readonly repo: AnnotationsRepository,
     @Inject(ReadingService) private readonly readings: ReadingService,
+    @Inject(VisibilityResolver) private readonly visibility: VisibilityResolver,
   ) {}
 
   async list(
@@ -43,7 +47,7 @@ export class AnnotationsService {
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return {
-      items: page.map((row) => toAnnotation(row, context)),
+      items: page.map((row) => toAnnotation(row, context, this.visibility)),
       nextCursor:
         rows.length > query.limit && last
           ? encodeAnnotationCursor({
@@ -209,6 +213,6 @@ export class AnnotationsService {
     id: string,
     context: BookVisibility,
   ): Promise<Annotation> {
-    return toAnnotation(await this.require(tx, userId, id), context);
+    return toAnnotation(await this.require(tx, userId, id), context, this.visibility);
   }
 }

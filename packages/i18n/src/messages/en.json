@@ -830,8 +830,6 @@
     "errorBody": "We could not load your annotations. Try again.",
     "loading": "Loading annotations",
     "loadMore": "Load more",
-    "highlight": "Highlight",
-    "bookmark": "Bookmark",
     "page": "p. {page}",
     "percent": "{percent}%",
     "addNote": "Add note",
@@ -867,7 +865,8 @@
       "valueInvalid": "Use whole numbers only.",
       "valueTooHigh": "That is past the end of the book.",
       "gone": "This item no longer exists.",
-      "error": "We could not save. Try again."
+      "error": "We could not save. Try again.",
+      "pageCountUnknown": "This edition has no page count. Reload and use a percentage."
     },
     "deleteDialog": {
       "highlightTitle": "Delete highlight?",
@@ -888,6 +887,9 @@
       "book": "{value} — inherited from this book",
       "account": "{value} — inherited from your account",
       "error": "We could not change the visibility. Try again."
-    }
+    },
+    "highlightName": "highlight: {position}",
+    "bookmarkName": "bookmark: {position}",
+    "noteName": "note {number}: {position}"
   }
 }

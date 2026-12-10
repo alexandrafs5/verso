@@ -30,7 +30,10 @@ export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemP
   const highlight = annotation.type === 'HIGHLIGHT';
 
   return (
-    <article className="py-5">
+    <article
+      aria-label={t(highlight ? 'highlightName' : 'bookmarkName', { position })}
+      className="py-5"
+    >
       {highlight ? (
         <blockquote className="border-l-2 border-brass pl-4 font-serif text-[20px] leading-snug break-words whitespace-pre-wrap italic">
           {annotation.text}
@@ -42,6 +45,7 @@ export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemP
           <ItemLock
             effective={annotation.effective}
             type={annotation.type}
+            item={t(highlight ? 'highlightName' : 'bookmarkName', { position })}
             onToggle={() => onLock(nextVisibility(annotation))}
           />
           <Button
@@ -80,6 +84,7 @@ export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemP
                 <ItemLock
                   effective={note.effective}
                   type={annotation.type}
+                  item={t('noteName', { number: index + 1, position })}
                   onToggle={() => onLock(nextVisibility(note), note.id)}
                 />
                 <Button

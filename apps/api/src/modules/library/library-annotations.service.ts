@@ -12,8 +12,7 @@ import {
 import { ApiException } from '../../common/api-exception.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
-import type { BookVisibility } from '../annotations/domain/annotation-view.js';
-import { AnnotationsService } from '../annotations/annotations.service.js';
+import { AnnotationsService, type BookVisibility } from '../annotations/annotations.service.js';
 import type { AuthUser } from '../auth/index.js';
 import { LibraryRepository } from './library.repository.js';
 

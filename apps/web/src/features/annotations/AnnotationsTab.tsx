@@ -2,10 +2,11 @@
 
 import type { Annotation, AnnotationType, LibraryDetail, Note } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/verso';
+import { useMe } from '@/features/me/use-me';
 import { currentPosition, savedPosition } from './annotation-form';
 import { AnnotationDialog, type AnnotationTarget } from './AnnotationDialog';
 import { AnnotationItem, type ItemAction } from './AnnotationItem';
@@ -27,6 +28,17 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
   const items = annotations.data?.pages.flatMap((page) => page.items) ?? [];
   const [open, setOpen] = useState<Open | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  // A delete, or the first add, removes the button that opened the dialog.
+  const returnFocus = useMemo(
+    () => ({
+      get current(): HTMLElement | null {
+        return opener.current?.isConnected ? opener.current : addButton.current;
+      },
+    }),
+    [],
+  );
+  const defaultStyle = useMe().data?.settings.progressStyle;
   const pageCount = book.edition.pageCount;
 
   if (annotations.isPending) {
@@ -36,6 +48,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
           {t('loading')}
         </p>
         <div aria-hidden="true" className="space-y-3">
+          <Skeleton className="h-11 w-64 md:h-10" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
@@ -44,7 +57,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
     );
   }
 
-  if (annotations.isError && items.length === 0) {
+  if (annotations.isError && !annotations.data) {
     return (
       <ErrorState
         heading={t('heading')}
@@ -81,7 +94,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
 
   const shared = {
     userBookId: book.userBookId,
-    returnFocusRef: opener,
+    returnFocusRef: returnFocus,
     onClose: () => setOpen(null),
   };
   const dialog =
@@ -93,7 +106,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
         start={
           open.target.mode === 'edit'
             ? savedPosition(pageCount, open.target.annotation)
-            : currentPosition(pageCount, book.progress)
+            : currentPosition(pageCount, book.progress, defaultStyle)
         }
       />
     ) : open.kind === 'note' ? (
@@ -104,7 +117,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
 
   const addButtons = (
     <div className="flex flex-wrap gap-2">
-      <Button onClick={(event) => add('HIGHLIGHT', event.currentTarget)}>
+      <Button ref={addButton} onClick={(event) => add('HIGHLIGHT', event.currentTarget)}>
         {t('addHighlight')}
       </Button>
       <Button variant="secondary" onClick={(event) => add('BOOKMARK', event.currentTarget)}>

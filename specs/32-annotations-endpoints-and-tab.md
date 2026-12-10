@@ -1,6 +1,6 @@
 # SPEC 32 — Annotation endpoints and the S8 Annotations tab (M6.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 26, SPEC 27, SPEC 28, SPEC 31
 > **Date:** 2026-12-09
 > **Objective:** Let a user create, read, edit and delete highlights, bookmarks and their notes, with a per-item visibility lock, in a new Annotations tab on S8.
@@ -141,41 +141,46 @@ Layout follows the sessions pattern. `library` owns the routes, the ownership ch
 
 API:
 
-- [ ] Each route answers 401 without a session and 404 for another user's or an archived book's resource, writing nothing.
-- [ ] A highlight without text and a bookmark with text are rejected.
-- [ ] Text over 5,000 and a note over 20,000 characters are 400.
-- [ ] Position by page stores `percentBp`; position by percentage stores `page` when the edition has a page count.
-- [ ] The list is ordered by position and pages with `cursor`.
-- [ ] Changing the edition keeps `percentBp` and recomputes `page`.
-- [ ] `effective` and `inherited` follow item, annotation, book and account.
-- [ ] Deleting an annotation deletes its notes.
+- [x] Each route answers 401 without a session and 404 for another user's or an archived book's resource, writing nothing.
+- [x] A highlight without text and a bookmark with text are rejected.
+- [x] Text over 5,000 and a note over 20,000 characters are 400.
+- [x] Position by page stores `percentBp`; position by percentage stores `page` when the edition has a page count.
+- [x] The list is ordered by position and pages with `cursor`.
+- [x] Changing the edition keeps `percentBp` and recomputes `page`.
+- [x] `effective` and `inherited` follow item, annotation, book and account.
+- [x] Deleting an annotation deletes its notes.
 
 e2e (`pnpm --filter @verso/e2e exec playwright test annotations a11y`):
 
-- [ ] Add a highlight and a bookmark; both show in page order.
-- [ ] Add, edit and delete a note; a long note collapses and expands.
-- [ ] Edit and delete an annotation.
-- [ ] The lock flips the value, survives a reload and shows the inherited source.
-- [ ] Add a highlight from the Log progress modal.
-- [ ] Empty state, load error with retry, and Spanish copy.
-- [ ] Another user gets 404 and an anonymous visitor gets 401.
-- [ ] Mobile: the add form is full screen with no horizontal scroll.
-- [ ] Axe finds no violation on the tab, light and dark.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] Add a highlight and a bookmark; both show in page order.
+- [x] Add, edit and delete a note; a long note collapses and expands.
+- [x] Edit and delete an annotation.
+- [x] The lock flips the value, survives a reload and shows the inherited source.
+- [x] Add a highlight from the Log progress modal.
+- [x] Empty state, load error with retry, and Spanish copy.
+- [x] Another user gets 404 and an anonymous visitor gets 401.
+- [x] Mobile: the add form is full screen with no horizontal scroll.
+- [x] Axe finds no violation on the tab, light and dark.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: Annotations tab and its forms
 
-- [ ] **Normal:** highlights, bookmarks and notes render with locks and actions.
-- [ ] **Loading:** skeleton, no layout jump.
-- [ ] **Empty:** message and the two add buttons.
-- [ ] **Error:** message and "Retry"; a failed save keeps the typed text.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** forms are full-screen sheets, no horizontal scroll.
-- [ ] **Desktop:** forms are dialogs.
+- [x] **Normal:** highlights, bookmarks and notes render with locks and actions.
+- [x] **Loading:** skeleton, no layout jump.
+- [x] **Empty:** message and the two add buttons.
+- [x] **Error:** message and "Retry"; a failed save keeps the typed text.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** forms are full-screen sheets, no horizontal scroll.
+- [x] **Tablet:** forms are dialogs, no horizontal scroll.
+- [x] **Desktop:** forms are dialogs.
+
+Integration and e2e tests need Postgres and Mailpit (`docker compose up -d`).
 
 ## Decisions
 
+- **Yes:** `social` exports `VisibilityResolver` through `SocialModule`, the first piece of that module.
+- **Yes:** the full-screen mobile form is pulled into F1 from F1.5.
 - **Yes:** convert by percentage on edition change, like reading progress.
 - **No:** keep the typed page. It can exceed the new page count.
 - **Yes:** the lock stores `INHERIT` when the new value equals the inherited one.

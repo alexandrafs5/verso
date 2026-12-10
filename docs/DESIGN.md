@@ -299,13 +299,15 @@ The most important screen.
 
 **Built in SPEC 28 (M5.4):** the route is `/library/{id}` (id of the library book). Tabs: Sessions and Readings only; Annotations and Review join in M6.2 and M6.4, and so do "Hide from my profile" and the annotation visibility items of the "⋯" menu (M6.3). The "⋯" menu holds Reread, Abandon, Resume, Start over and Remove from library, each only in its status. Tags are added from a menu and removed with the "x" of each chip. Sessions: date, "from → to" in the scale they were logged in, pages read (points in percentage), Edit and Delete (Delete asks first). Readings: "Reading N", dates ("started …" for an open or abandoned reading, "from – to" for a finished one), state; "Edit dates" opens a dialog with the start date and, for a finished reading only, the finish date; each date can be cleared and the page then says "Date unknown". A date cannot be after today and the finish cannot be before the start. After "Yes, I finished it" the dialog shows the shimmer and, for an unrated book, "How would you rate it?" with Save rating and Skip. A missing, foreign or archived book, or an id that is not valid, shows "We could not find this book" with a link to the library. Removing the book returns to the library.
 
+**Built in SPEC 32 (M6.2):** the Annotations tab is the first and default tab. Highlights and bookmarks are ordered by position, 30 at a time with "Load more"; a highlight holds up to 5,000 characters and a note up to 20,000; a note longer than six lines collapses. Each highlight, bookmark and note has a lock that flips between Private and Public and goes back to inheriting when the new value equals the inherited one. Delete asks first. On a phone the add and edit forms are full screen (pulled into F1 from the F1.5 mobile list).
+
 ### S9. Log progress (modal)
 
 - Opened from Home and Book detail. Book detail has it since SPEC 28 ("Log progress" in the header and in the empty Sessions tab). Home has it since SPEC 29 (on each Currently reading card). It also opens from the Library: "Log progress" in the card menu and a button on the list row, for books being read (SPEC 27). The Library entry stays.
 - Fields: current page **or** percentage (toggle, defaults to the user's preference), date (defaults to today, editable for past days).
 - **The toggle is remembered per book.** The first time a book is logged the toggle starts on the user's default (Settings, set in onboarding). When the user switches it, the choice is saved for that book and the modal opens on it from then on, until it is switched again. Changing the default in Settings never rewrites a book's saved choice. A book without a page count is always percentage and the toggle is hidden.
 - Live helper: "+32 pages since your last session" and the updated progress bar.
-- Secondary actions [F1, from M6.2]: "Add highlight" and "Add bookmark" (open the annotation form prefilled with the current page). Not in the modal before annotations exist.
+- Secondary actions [F1, from M6.2]: "Add highlight" and "Add bookmark" (open the annotation form prefilled with the position typed in the modal when it is valid, else the current page). Not in the modal before annotations exist.
 - Save → toast "Session saved"; streak updates; if 100%, triggers the finish dialog.
 
 ### S10. Stats

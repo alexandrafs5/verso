@@ -18,12 +18,16 @@ export type AnnotationErrorKey =
 /** The position a form starts on: the unit and the typed number. */
 export type StartPosition = { unit: ProgressStyle; value: string };
 
-/** Where the reader is now: no number when the book has no progress. */
+/**
+ * Where the reader is now: no number when the book has no progress. A book that is not being read
+ * has none, so the unit is then the user's default.
+ */
 export function currentPosition(
   pageCount: number | null,
   progress: { percentBp: number; currentPage: number | null; style: ProgressStyle } | null,
+  defaultStyle: ProgressStyle = 'PAGES',
 ): StartPosition {
-  const unit = effectiveUnit(progress?.style ?? 'PAGES', pageCount);
+  const unit = effectiveUnit(progress?.style ?? defaultStyle, pageCount);
   if (!progress) return { unit, value: '' };
   const value = unit === 'PAGES' ? progress.currentPage : Math.round(progress.percentBp / 100);
   return { unit, value: value === null ? '' : String(value) };

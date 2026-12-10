@@ -17,6 +17,7 @@ describe('annotation form', () => {
       value: '50',
     });
     expect(currentPosition(300, null)).toEqual({ unit: 'PAGES', value: '' });
+    expect(currentPosition(300, null, 'PERCENT')).toEqual({ unit: 'PERCENT', value: '' });
   });
 
   it('edits a saved item in pages when it has one', () => {

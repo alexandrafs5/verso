@@ -5,7 +5,7 @@ import type {
   Note,
   Visibility,
 } from '@verso/shared';
-import { VisibilityResolver } from '../../social/domain/visibility-resolver.js';
+import type { VisibilityResolver } from '../../social/index.js';
 
 /** The levels above an item: its book, then the user's default. */
 export type BookVisibility = { book: InheritableVisibility; userDefault: Visibility };
@@ -30,10 +30,9 @@ export type AnnotationRecord = {
   notes: NoteRecord[];
 };
 
-const resolver = new VisibilityResolver();
-
 /** What an item's own value resolves to, and what `INHERIT` would resolve to (SPEC 32). */
 function visibilityState(
+  resolver: VisibilityResolver,
   item: InheritableVisibility,
   context: BookVisibility,
   parentAnnotation?: InheritableVisibility,
@@ -46,17 +45,26 @@ function visibilityState(
   };
 }
 
-function toNote(note: NoteRecord, parent: InheritableVisibility, context: BookVisibility): Note {
+function toNote(
+  note: NoteRecord,
+  parent: InheritableVisibility,
+  context: BookVisibility,
+  resolver: VisibilityResolver,
+): Note {
   return {
     id: note.id,
     body: note.body,
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
-    ...visibilityState(note.visibility, context, parent),
+    ...visibilityState(resolver, note.visibility, context, parent),
   };
 }
 
-export function toAnnotation(record: AnnotationRecord, context: BookVisibility): Annotation {
+export function toAnnotation(
+  record: AnnotationRecord,
+  context: BookVisibility,
+  resolver: VisibilityResolver,
+): Annotation {
   return {
     id: record.id,
     type: record.type,
@@ -65,7 +73,7 @@ export function toAnnotation(record: AnnotationRecord, context: BookVisibility):
     text: record.text,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
-    notes: record.notes.map((note) => toNote(note, record.visibility, context)),
-    ...visibilityState(record.visibility, context),
+    notes: record.notes.map((note) => toNote(note, record.visibility, context, resolver)),
+    ...visibilityState(resolver, record.visibility, context),
   };
 }

@@ -374,7 +374,7 @@ Rules:
 - Books marked READ with no finish date count in totals but not in time-based stats.
 - ABANDONED readings never count in stats.
 - Rating and review are per UserBook (one each, editable), not per reading.
-- Changing the edition converts the progress of the in-progress and the abandoned readings that have any, through `Progress.convertTo` (the percent stays, the page is recomputed, or dropped without a page count). Finished readings and past sessions are not touched (SPEC 26).
+- Changing the edition converts the progress of the in-progress and the abandoned readings that have any, through `Progress.convertTo` (the percent stays, the page is recomputed, or dropped without a page count). Finished readings and past sessions are not touched (SPEC 26). Every highlight and bookmark keeps its percent and takes the new page in the same transaction (SPEC 32).
 - Removing a book: **archive** sets `archivedAt` (hidden everywhere, restorable from Settings) or **delete permanently** cascades readings, sessions, annotations, notes, review and tags.
 
 ### 6.2 Stats rules
@@ -397,7 +397,7 @@ Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), c
 | `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification and reset emails through `EmailProvider` | users, infra/email |
 | `users` | Me, settings, onboarding, username availability, avatar upload URL, delete account | infra/storage |
 | `catalog` | Book and author search, work and edition reads (cached), ISBN resolution, authors, series, the viewer's `libraryStatus` on those reads, persisting works and editions when added, manual book creation | infra/catalog, library (`LibraryStatusModule` only) |
-| `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal) |
+| `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal), annotations |
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
 | `annotations` | Highlights, bookmarks, notes, visibility toggles (routes and `UserBook` lock live in `library`, SPEC 32) | reading (positions), social (visibility) |
 | `reviews` | Create, update, delete review; work-page review list | social (access) |
@@ -412,7 +412,7 @@ Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), c
 
 Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles.
 
-The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog` and `reading`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
+The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog`, `reading` and `annotations`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
 **One read exception (SPEC 22, widened by SPEC 24, SPEC 28 and SPEC 29).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, `GET /v1/library/archived` and `GET /v1/library/{id}` and `GET /v1/home`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
 

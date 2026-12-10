@@ -830,8 +830,6 @@
     "errorBody": "No pudimos cargar tus anotaciones. Inténtalo de nuevo.",
     "loading": "Cargando anotaciones",
     "loadMore": "Cargar más",
-    "highlight": "Cita",
-    "bookmark": "Marcador",
     "page": "p. {page}",
     "percent": "{percent} %",
     "addNote": "Añadir nota",
@@ -867,7 +865,8 @@
       "valueInvalid": "Usa solo números enteros.",
       "valueTooHigh": "Eso está después del final del libro.",
       "gone": "Este elemento ya no existe.",
-      "error": "No pudimos guardar. Inténtalo de nuevo."
+      "error": "No pudimos guardar. Inténtalo de nuevo.",
+      "pageCountUnknown": "Esta edición no tiene número de páginas. Recarga y usa un porcentaje."
     },
     "deleteDialog": {
       "highlightTitle": "¿Eliminar la cita?",
@@ -888,6 +887,9 @@
       "book": "{value}: heredado de este libro",
       "account": "{value}: heredado de tu cuenta",
       "error": "No pudimos cambiar la visibilidad. Inténtalo de nuevo."
-    }
+    },
+    "highlightName": "cita: {position}",
+    "bookmarkName": "marcador: {position}",
+    "noteName": "nota {number}: {position}"
   }
 }

@@ -1,5 +1,6 @@
 import { annotationSchema } from '@verso/shared';
 import { describe, expect, it } from 'vitest';
+import { VisibilityResolver } from '../../social/index.js';
 import { type AnnotationRecord, toAnnotation } from './annotation-view.js';
 
 const at = new Date('2026-05-01T10:00:00.000Z');
@@ -23,16 +24,18 @@ const record: AnnotationRecord = {
   ],
 };
 
+const resolver = new VisibilityResolver();
+
 describe('toAnnotation', () => {
   it('resolves the item and what it would inherit', () => {
-    const view = toAnnotation(record, { book: 'PRIVATE', userDefault: 'PUBLIC' });
+    const view = toAnnotation(record, { book: 'PRIVATE', userDefault: 'PUBLIC' }, resolver);
     expect(annotationSchema.parse(view)).toEqual(view);
     expect(view.effective).toEqual({ visibility: 'PUBLIC', source: 'ITEM' });
     expect(view.inherited).toEqual({ visibility: 'PRIVATE', source: 'BOOK' });
   });
 
   it('makes a note inherit from its annotation first', () => {
-    const view = toAnnotation(record, { book: 'PRIVATE', userDefault: 'PRIVATE' });
+    const view = toAnnotation(record, { book: 'PRIVATE', userDefault: 'PRIVATE' }, resolver);
     expect(view.notes[0]?.effective).toEqual({ visibility: 'PUBLIC', source: 'ANNOTATION' });
   });
 
@@ -40,6 +43,7 @@ describe('toAnnotation', () => {
     const view = toAnnotation(
       { ...record, visibility: 'INHERIT' },
       { book: 'INHERIT', userDefault: 'PRIVATE' },
+      resolver,
     );
     expect(view.effective).toEqual({ visibility: 'PRIVATE', source: 'USER' });
     expect(view.notes[0]?.inherited).toEqual({ visibility: 'PRIVATE', source: 'USER' });

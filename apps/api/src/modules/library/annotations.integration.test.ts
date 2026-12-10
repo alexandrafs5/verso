@@ -418,11 +418,12 @@ describe('annotations (HTTP, real Postgres, fake provider)', () => {
   describe('inherited visibility', () => {
     it('follows the book, then the account', async () => {
       const book = await saved();
-      const created = await highlight(book, 30);
-      expect(created.effective).toEqual({
-        visibility: created.effective.visibility,
-        source: 'USER',
+      await prisma.user.update({
+        where: { id: book.id },
+        data: { defaultAnnotationVisibility: 'PRIVATE' },
       });
+      const created = await highlight(book, 30);
+      expect(created.effective).toEqual({ visibility: 'PRIVATE', source: 'USER' });
 
       await prisma.userBook.update({
         where: { id: book.userBookId },

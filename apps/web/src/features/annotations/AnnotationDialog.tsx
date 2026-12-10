@@ -42,8 +42,6 @@ type AnnotationDialogProps = {
 
 type FormValues = { text: string; value: string };
 
-const POSITION_CODES = ['PROGRESS_OUT_OF_RANGE', 'PAGE_COUNT_UNKNOWN'];
-
 /** Add or edit a highlight or a bookmark (SPEC 32). Mounted only while open. */
 export function AnnotationDialog({
   userBookId,
@@ -119,9 +117,11 @@ export function AnnotationDialog({
       ? t('gone')
       : code === 'RATE_LIMITED'
         ? tCommon('rateLimited')
-        : code && POSITION_CODES.includes(code)
+        : code === 'PROGRESS_OUT_OF_RANGE'
           ? t('valueTooHigh')
-          : t('error');
+          : code === 'PAGE_COUNT_UNKNOWN'
+            ? t('pageCountUnknown')
+            : t('error');
   const title =
     target.mode === 'add'
       ? t(highlight ? 'addHighlightTitle' : 'addBookmarkTitle')
