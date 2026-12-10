@@ -359,8 +359,8 @@
       "EVENING": "Buenas noches, {name}"
     },
     "line": {
-      "streak": "{days} días seguidos",
-      "pagesLeft": "{pages, plural, one {Queda # página} other {Quedan # páginas}} de {title}",
+      "streak": "{days, plural, one {# día seguido} other {# días seguidos}}",
+      "pagesLeft": "{pages, plural, one {Queda # página} other {Quedan # páginas}} de {title} · hoy no has registrado lectura",
       "notLoggedToday": "Hoy no has registrado lectura"
     },
     "reading": {

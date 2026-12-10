@@ -37,17 +37,24 @@ export class HomeGreeting {
     return 'EVENING';
   }
 
-  /** The first rule that applies: streak, pages left, not logged today, nothing. */
+  /**
+   * The second line of the greeting, as in the design reference: after a session today it is the
+   * streak; otherwise it counts the pages left in the book closest to its end, then says nothing
+   * was logged today.
+   */
   static line({ streakCurrent, reading, loggedToday }: LineInput): HomeLine | null {
-    if (streakCurrent >= 2) return { kind: 'STREAK', days: streakCurrent };
+    if (loggedToday && streakCurrent >= 1) return { kind: 'STREAK', days: streakCurrent };
 
+    let closest: { title: string; pages: number } | null = null;
     for (const book of reading) {
       if (book.pageCount === null || book.currentPage === null) continue;
       const pages = book.pageCount - book.currentPage;
-      if (pages >= 1) return { kind: 'PAGES_LEFT', title: book.title, pages };
+      if (pages >= 1 && (closest === null || pages < closest.pages)) {
+        closest = { title: book.title, pages };
+      }
     }
+    if (closest) return { kind: 'PAGES_LEFT', ...closest };
 
-    if (reading.length > 0 && !loggedToday) return { kind: 'NOT_LOGGED_TODAY' };
-    return null;
+    return { kind: 'NOT_LOGGED_TODAY' };
   }
 }

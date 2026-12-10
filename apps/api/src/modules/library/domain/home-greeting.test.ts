@@ -38,46 +38,45 @@ describe('HomeGreeting.timeOfDay', () => {
 describe('HomeGreeting.line', () => {
   const book = { title: 'Pedro Páramo', currentPage: 260, pageCount: 300 };
 
-  it('prefers a streak of 2 days or more', () => {
-    expect(HomeGreeting.line({ streakCurrent: 2, reading: [book], loggedToday: false })).toEqual({
+  it('shows the streak after a session today', () => {
+    expect(HomeGreeting.line({ streakCurrent: 12, reading: [book], loggedToday: true })).toEqual({
       kind: 'STREAK',
-      days: 2,
+      days: 12,
+    });
+    expect(HomeGreeting.line({ streakCurrent: 1, reading: [], loggedToday: true })).toEqual({
+      kind: 'STREAK',
+      days: 1,
     });
   });
 
-  it('a streak of 1 day is no line by itself', () => {
-    expect(HomeGreeting.line({ streakCurrent: 1, reading: [], loggedToday: true })).toBeNull();
-  });
-
-  it('then says how many pages are left', () => {
-    expect(HomeGreeting.line({ streakCurrent: 0, reading: [book], loggedToday: false })).toEqual({
+  it('counts the pages left when nothing was logged today, even with a streak running', () => {
+    expect(HomeGreeting.line({ streakCurrent: 5, reading: [book], loggedToday: false })).toEqual({
       kind: 'PAGES_LEFT',
       title: 'Pedro Páramo',
       pages: 40,
     });
   });
 
-  it('takes the first book that has pages left, in the order given', () => {
-    const noPages = { title: 'A', currentPage: null, pageCount: null };
-    const done = { title: 'B', currentPage: 300, pageCount: 300 };
+  it('picks the book with the fewest pages left', () => {
+    const far = { title: 'A', currentPage: 10, pageCount: 500 };
+    const noPages = { title: 'B', currentPage: null, pageCount: null };
+    const done = { title: 'C', currentPage: 300, pageCount: 300 };
     expect(
-      HomeGreeting.line({ streakCurrent: 0, reading: [noPages, done, book], loggedToday: true }),
+      HomeGreeting.line({
+        streakCurrent: 0,
+        reading: [far, noPages, done, book],
+        loggedToday: false,
+      }),
     ).toEqual({ kind: 'PAGES_LEFT', title: 'Pedro Páramo', pages: 40 });
   });
 
-  it('then nudges when nothing was logged today', () => {
+  it('says nothing was logged today when no book has pages to count', () => {
     const pct = { title: 'A', currentPage: null, pageCount: null };
     expect(HomeGreeting.line({ streakCurrent: 0, reading: [pct], loggedToday: false })).toEqual({
       kind: 'NOT_LOGGED_TODAY',
     });
-  });
-
-  it('says nothing when a book was logged today and there are no pages to count', () => {
-    const pct = { title: 'A', currentPage: null, pageCount: null };
-    expect(HomeGreeting.line({ streakCurrent: 0, reading: [pct], loggedToday: true })).toBeNull();
-  });
-
-  it('says nothing without a book in Reading', () => {
-    expect(HomeGreeting.line({ streakCurrent: 0, reading: [], loggedToday: false })).toBeNull();
+    expect(HomeGreeting.line({ streakCurrent: 0, reading: [], loggedToday: false })).toEqual({
+      kind: 'NOT_LOGGED_TODAY',
+    });
   });
 });

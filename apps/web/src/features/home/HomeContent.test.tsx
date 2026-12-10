@@ -96,8 +96,9 @@ describe('HomeContent', () => {
   it.each([
     [
       { kind: 'PAGES_LEFT', title: 'Pedro Páramo', pages: 40 } as const,
-      '40 pages left in Pedro Páramo',
+      '40 pages left in Pedro Páramo · no reading logged today',
     ],
+    [{ kind: 'STREAK', days: 1 } as const, '1 day in a row'],
     [{ kind: 'NOT_LOGGED_TODAY' } as const, 'No reading logged today'],
   ])('writes the line %o', async (line, text) => {
     open(home({ line }));
@@ -297,7 +298,9 @@ describe('HomeContent', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Buenas tardes, Ada' }),
     ).toBeVisible();
-    expect(screen.getByText('Queda 1 página de Pedro Páramo')).toBeVisible();
+    expect(
+      screen.getByText('Queda 1 página de Pedro Páramo · hoy no has registrado lectura'),
+    ).toBeVisible();
     for (const heading of [
       messages.es.home.reading.heading,
       messages.es.home.streak.heading,

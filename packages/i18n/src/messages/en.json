@@ -359,8 +359,8 @@
       "EVENING": "Good evening, {name}"
     },
     "line": {
-      "streak": "{days} days in a row",
-      "pagesLeft": "{pages, plural, one {# page} other {# pages}} left in {title}",
+      "streak": "{days, plural, one {# day} other {# days}} in a row",
+      "pagesLeft": "{pages, plural, one {# page} other {# pages}} left in {title} · no reading logged today",
       "notLoggedToday": "No reading logged today"
     },
     "reading": {

@@ -40,7 +40,7 @@ Shared schemas in `packages/shared/src/home.ts`:
 ```ts
 // What the second line under the greeting says, or null for no line
 homeLineSchema =
-  | { kind: 'STREAK', days: int }                       // days >= 2
+  | { kind: 'STREAK', days: int }                       // days >= 1
   | { kind: 'PAGES_LEFT', title: string, pages: int }   // pages >= 1
   | { kind: 'NOT_LOGGED_TODAY' }
 
@@ -76,11 +76,10 @@ Conventions:
 
 - **Endpoint.** `GET /v1/home`: 200 with `homeResponseSchema`; 401 without a session. No rate limit bucket (the per-user throttler guard of the library controllers applies, as on every read). Owned by the `library` module (ARCHITECTURE §7: Home aggregate). It reads the reading module through its exported `ReadingService`, and the book lists through `LibraryListRepository`, whose recorded read-only exception widens to this endpoint (as SPEC 28 did for the detail).
 - **timeOfDay.** `MORNING` from 05:00 to 11:59, `AFTERNOON` from 12:00 to 17:59, `EVENING` from 18:00 to 04:59, on the clock of the user's time zone. The web shows "Good morning / afternoon / evening, {first word of displayName}".
-- **line.** First rule that applies wins:
-  1. `STREAK` when `streak.current` is 2 or more.
-  2. `PAGES_LEFT` for the Currently reading book with the newest activity that has a page count and a current page below it: `pages = pageCount − currentPage`.
-  3. `NOT_LOGGED_TODAY` when the user has a book in Reading and no session today.
-  4. `null`.
+- **line.** As in the design reference (`docs/design`). First rule that applies wins; `null` for an empty library:
+  1. `STREAK` after a session today: "{n} days in a row" ("1 day in a row").
+  2. `PAGES_LEFT` otherwise, for the Currently reading book closest to its end (fewest pages left) that has a page count and a current page below it: `pages = pageCount − currentPage`. The text is "{pages} pages left in {title} · no reading logged today".
+  3. `NOT_LOGGED_TODAY` otherwise: "No reading logged today".
 - **reading.** Books with status `READING` and not archived, newest activity first (the open reading's `updatedAt`, then `addedAt`), at most 20. A card shows cover, title, authors, a thin progress bar with "p. 150 of 300" or "50%" (the book's progress style, as the library list), and "Log progress". `isReread` shows "Reread · Read {readCount}×" on the card.
 - **streak.** `ReadingService.streak(userId, today)` (SPEC 25, 26): current number plus the last 7 days. The card shows "{n} days" (singular "1 day") and seven marks: filled brass for a day read, outline for a day not read, oldest first, today last. Each mark has an accessible label with its date and state.
 - **goal.** `year` is the current year in the user's time zone. `target` is `YearlyGoal.targetBooks` or `null`. `finished` counts `FINISHED` readings whose `finishedOn` falls in that year; rereads count each time; a reading with no `finishedOn` does not count. Archived books still count. With a target the card shows "{finished} of {target} books" and a progress bar capped at 100%; at or above the target the bar is full and the text stays the same. With `target: null` the card shows "Set a yearly goal" linking to `/settings`.
@@ -123,7 +122,7 @@ Conventions:
 - [x] `timeOfDay` is `MORNING` at 05:00, `AFTERNOON` at 12:00, `EVENING` at 18:00 and at 04:59, in the user's time zone.
 - [x] `goal.year` follows the user's clock at New Year: at 23:30 UTC on 31 December a user in Pacific/Auckland gets the next year and only that year's finished readings.
 - [x] `timeOfDay` follows daylight saving time of the user's zone (a July and a December case in New York).
-- [x] `line` follows the rule order: a 2-day streak wins over pages left; pages left wins over not logged today; a user with no Reading book gets `null`.
+- [x] `line` follows the rule order: a session today gives the streak; without one, the book with the fewest pages left gives "{n} pages left in {title} · no reading logged today"; without pages to count it is "No reading logged today"; an empty library gets `null`.
 - [x] Another user's books, sessions and goal never appear in the payload.
 - [x] Home shows a greeting with the right time-of-day word and the first word of the display name.
 - [x] A Currently reading card shows cover, title, author, bar and "p. 150 of 300" (or "50%"); "Reread · Read 2×" appears for a reread.
@@ -163,7 +162,7 @@ Run `docker compose up -d` first: the integration and e2e tests need Postgres an
 - **Yes:** the goal counts every finished reading dated in the year, rereads included. Matches how the reader experiences "books read". (User decision.)
 - **Yes:** the Want to read row shows 12 covers. Enough to pick from without a long row. (User decision.)
 - **Yes:** a user whose books are all archived sees the new-user state, because archived books are out of `libraryTotal`. Accepted edge case; Settings → Data lists them.
-- **Yes:** the greeting line order is streak, pages left, not logged today. A streak is the strongest nudge and "No reading logged today" is the weakest. (Claude proposal; not asked, change it in review if unwanted.)
+- **Yes:** the greeting line follows the design reference: streak after a session today, else pages left plus "no reading logged today", else "No reading logged today". (Fixed in review after the user compared Home with the design.)
 - **Yes:** goal and month counts include archived books. Archiving tidies the Library; it does not undo reading. (Claude proposal; not asked.)
 - **Yes:** the server sends `timeOfDay` and `line` as data and the web writes the words. Copy stays in `packages/i18n`, and the time zone is the user's setting, not the browser's.
 - **Yes:** the home queries live in `LibraryListRepository` and `ReadingService`. The recorded exception already covers reading the catalog and reading tables, and a second repository would duplicate the joins.

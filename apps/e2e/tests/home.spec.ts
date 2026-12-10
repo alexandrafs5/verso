@@ -58,7 +58,8 @@ test.describe('Home (M5.5)', () => {
     await expect(
       carousel.getByRole('progressbar', { name: 'Progress in Frankenstein' }),
     ).toHaveAttribute('aria-valuenow', '50');
-    await expect(page.getByText('140 pages left in Frankenstein')).toBeVisible();
+    // A session today turns the second line into the streak.
+    await expect(page.getByText('1 day in a row', { exact: true })).toBeVisible();
 
     const month = section(page, 'This month');
     await expect(month.getByText('140', { exact: true })).toBeVisible();
@@ -68,6 +69,27 @@ test.describe('Home (M5.5)', () => {
 
     await carousel.getByRole('link', { name: /Cover of Frankenstein/ }).click();
     await expect(page).toHaveURL(new RegExp(`/library/${id}`));
+  });
+
+  test('counts the pages left and says nothing was read today when the last session was earlier', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    const yesterday = new Date();
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    await logSession(page.request, id, {
+      page: 100,
+      localDate: yesterday.toISOString().slice(0, 10),
+    });
+    await page.goto('/home');
+
+    await expect(
+      page.getByText('180 pages left in Frankenstein · no reading logged today'),
+    ).toBeVisible();
   });
 
   test('Log progress from a card updates the bar, the line and the streak without a reload', async ({
@@ -81,6 +103,7 @@ test.describe('Home (M5.5)', () => {
     await page.goto('/home');
     const streak = section(page, 'Streak');
     await expect(streak.getByText('days in a row')).toBeVisible();
+    await expect(page.getByText('No reading logged today', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Log progress: Frankenstein' }).click();
     const dialog = page.getByRole('dialog', { name: 'Log progress' });
@@ -89,7 +112,7 @@ test.describe('Home (M5.5)', () => {
 
     await expect(dialog).toBeHidden();
     await expect(page.getByText('p. 168 of 280')).toBeVisible();
-    await expect(page.getByText('112 pages left in Frankenstein')).toBeVisible();
+    await expect(page.getByText('1 day in a row', { exact: true })).toBeVisible();
     await expect(streak.getByText('day in a row')).toBeVisible();
     await expect(streak.getByText(/: read$/)).toHaveCount(1);
     await expect(streak.getByText(/: not read$/)).toHaveCount(6);

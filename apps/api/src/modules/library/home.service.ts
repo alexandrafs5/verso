@@ -108,24 +108,27 @@ export class HomeService {
     return {
       displayName: user.name,
       timeOfDay: HomeGreeting.timeOfDay(user.timeZone, now),
-      line: HomeGreeting.line({
-        streakCurrent: streak.current,
-        reading: sorted.map((row) => {
-          const progress = libraryProgress({
-            status: row.status,
-            reading: openReading(row),
-            pageCount: row.edition.pageCount,
-            bookStyle: row.progressStyle,
-            userStyle: user.progressStyle,
-          });
-          return {
-            title: row.work.title,
-            currentPage: progress?.currentPage ?? null,
-            pageCount: progress?.pageCount ?? null,
-          };
-        }),
-        loggedToday: streak.last7.at(-1)?.read ?? false,
-      }),
+      line:
+        libraryTotal === 0
+          ? null
+          : HomeGreeting.line({
+              streakCurrent: streak.current,
+              reading: sorted.map((row) => {
+                const progress = libraryProgress({
+                  status: row.status,
+                  reading: openReading(row),
+                  pageCount: row.edition.pageCount,
+                  bookStyle: row.progressStyle,
+                  userStyle: user.progressStyle,
+                });
+                return {
+                  title: row.work.title,
+                  currentPage: progress?.currentPage ?? null,
+                  pageCount: progress?.pageCount ?? null,
+                };
+              }),
+              loggedToday: streak.last7.at(-1)?.read ?? false,
+            }),
       libraryTotal,
       reading,
       streak,

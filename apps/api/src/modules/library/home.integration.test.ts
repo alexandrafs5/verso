@@ -17,7 +17,7 @@ import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provide
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/index.js';
-import { localToday } from '../reading/domain/local-date.js';
+import { addDays, localToday } from '../reading/domain/local-date.js';
 import { HomeService } from './home.service.js';
 import { setupApp } from '../../setup-app.js';
 
@@ -232,8 +232,22 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
       expect(body.streak.last7.at(-1)?.read).toBe(true);
       expect(body.month.pagesRead).toBe(150);
       expect(body.month.avgPagesPerDay).toBe(Math.round(150 / Number(localToday('UTC').slice(8))));
-      // One day of streak is no line; 150 pages remain.
-      expect(body.line).toEqual({ kind: 'PAGES_LEFT', title: `${TAG} work`, pages: 150 });
+      // A session today turns the line into the streak.
+      expect(body.line).toEqual({ kind: 'STREAK', days: 1 });
+    });
+
+    it('counts the pages left when the last session was yesterday', async () => {
+      const book = await saved('READING', 300);
+      await log(book, { page: 260, localDate: addDays(localToday('UTC'), -1) }).expect(201);
+
+      const body = await parsed(book.cookie);
+
+      expect(body.line).toEqual({ kind: 'PAGES_LEFT', title: `${TAG} work`, pages: 40 });
+    });
+
+    it('has no line for a user without books', async () => {
+      const session = await createSession();
+      expect((await parsed(session.cookie)).line).toBeNull();
     });
 
     it('says nothing was logged today for a book without pages', async () => {

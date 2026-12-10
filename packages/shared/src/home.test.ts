@@ -21,15 +21,15 @@ const empty = {
 
 describe('homeLineSchema', () => {
   it('accepts each kind', () => {
-    expect(homeLineSchema.safeParse({ kind: 'STREAK', days: 2 }).success).toBe(true);
+    expect(homeLineSchema.safeParse({ kind: 'STREAK', days: 1 }).success).toBe(true);
     expect(homeLineSchema.safeParse({ kind: 'PAGES_LEFT', title: 'X', pages: 40 }).success).toBe(
       true,
     );
     expect(homeLineSchema.safeParse({ kind: 'NOT_LOGGED_TODAY' }).success).toBe(true);
   });
 
-  it('rejects a one-day streak, no pages left and an unknown kind', () => {
-    expect(homeLineSchema.safeParse({ kind: 'STREAK', days: 1 }).success).toBe(false);
+  it('rejects a zero-day streak, no pages left and an unknown kind', () => {
+    expect(homeLineSchema.safeParse({ kind: 'STREAK', days: 0 }).success).toBe(false);
     expect(homeLineSchema.safeParse({ kind: 'PAGES_LEFT', title: 'X', pages: 0 }).success).toBe(
       false,
     );

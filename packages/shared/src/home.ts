@@ -10,7 +10,7 @@ export const homeTimeOfDaySchema = z.enum(['MORNING', 'AFTERNOON', 'EVENING']);
 
 /** The second line under the greeting (SPEC 29). Words live in `packages/i18n`. */
 export const homeLineSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('STREAK'), days: z.number().int().min(2) }),
+  z.object({ kind: z.literal('STREAK'), days: z.number().int().min(1) }),
   z.object({
     kind: z.literal('PAGES_LEFT'),
     title: z.string(),
