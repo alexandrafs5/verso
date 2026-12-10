@@ -130,6 +130,32 @@ test.describe('edition selector (S4)', () => {
     await expect(dialog).toHaveCount(0);
   });
 
+  test('with many editions the list scrolls and Confirm stays in view', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.middlemarch, 'READING');
+    await page.goto(workUrl(WORKS.middlemarch));
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await expect(dialog.getByRole('listitem')).toHaveCount(30);
+
+    // Cancel and Confirm are in view without scrolling the dialog or the page.
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
+    const box = await dialog.boundingBox();
+    expect(box && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0)).toBe(
+      true,
+    );
+
+    // The list scrolls inside the dialog and the footer stays put.
+    const scroll = dialog.getByTestId('edition-scroll');
+    const overflows = await scroll.evaluate((el) => el.scrollHeight > el.clientHeight);
+    expect(overflows).toBe(true);
+    const last = dialog.getByRole('listitem').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeInViewport({ ratio: 1 });
+  });
+
   test('picking another edition saves it to the library and updates the edition line', async ({
     page,
     user,

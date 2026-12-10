@@ -26,9 +26,8 @@ export function GoalCard({ goal }: { goal: HomeResponse['goal'] }) {
       heading={goal.target === null ? t('heading') : t('headingYear', { year: goal.year })}
     >
       {goal.target === null ? (
-        // Settings has no goal section until M5.6.
         <Link
-          href="/settings"
+          href="/settings/goal"
           className={cn('mt-3 text-accent-text underline-offset-4 hover:underline', focusRing)}
         >
           {t('set')}

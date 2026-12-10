@@ -487,7 +487,7 @@ Conventions:
 | GET | `/v1/usernames/{username}/availability` | Live check |
 | POST | `/v1/me/avatar/upload-url` | Signed upload URL (Supabase) |
 | PUT | `/v1/me/favorites` | Four favorites |
-| GET / PUT | `/v1/me/goals/{year}` | Yearly goal. `PUT` lands with onboarding step 6 (M2.5); `GET` with M5.6 |
+| GET / PUT | `/v1/me/goals/{year}` | Yearly goal. `PUT` landed with onboarding step 6 (M2.5). `GET` (M5.6, library module) answers `{ year, targetBooks \| null, finished }`: 200 with a null target when none is set, 400 `GOAL_YEAR_INVALID` for a year other than the current or next one |
 | DELETE | `/v1/me` | Delete account (requires typed username) |
 
 **Catalog**

@@ -122,11 +122,16 @@ export class UsersService {
     return this.users.findGoalTarget(userId, year);
   }
 
-  async upsertGoal(userId: string, year: number, targetBooks: number): Promise<Goal> {
-    const user = await this.requireUser(userId);
-    if (!GoalPolicy.isYearAllowed(year, user.timeZone)) {
+  /** Only the current and the next year, in the given time zone, can have a goal. */
+  assertGoalYear(year: number, timeZone: string): void {
+    if (!GoalPolicy.isYearAllowed(year, timeZone)) {
       throw new ApiException(400, 'GOAL_YEAR_INVALID');
     }
+  }
+
+  async upsertGoal(userId: string, year: number, targetBooks: number): Promise<Goal> {
+    const user = await this.requireUser(userId);
+    this.assertGoalYear(year, user.timeZone);
     const goal = await this.users.upsertGoal(userId, year, targetBooks);
     return { year: goal.year, targetBooks: goal.targetBooks };
   }

@@ -16,6 +16,12 @@ const pedroEditions = fixture('editions-OL1731119W.json');
 const rulfo = fixture('author-OL199285A.json');
 const pedroIsbn = fixture('isbn-9788475060927.json');
 
+/** An ISBN-13 from its first 12 digits, with the check digit appended. */
+function isbn13(first12) {
+  const sum = [...first12].reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
+  return first12 + String((10 - (sum % 10)) % 10);
+}
+
 /** Synthetic books. `pages: null` produces an edition without a page count (percent-only). */
 const BOOKS = [
   {
@@ -75,6 +81,22 @@ const BOOKS = [
     editions: [
       { id: 'OL9400001M', isbn: '9780142437247', pages: 720, lang: 'eng', format: 'paperback' },
     ],
+  },
+  {
+    work: 'OL9000006W',
+    author: 'OL9000006A',
+    title: 'Middlemarch',
+    authorName: 'George Eliot',
+    year: 1871,
+    subjects: ['Fiction', 'Classic literature'],
+    // Many editions, to check that the edition dialog scrolls its list and keeps Confirm in view.
+    editions: Array.from({ length: 30 }, (_, i) => ({
+      id: `OL96${String(i + 1).padStart(5, '0')}M`,
+      isbn: isbn13(`97800000${String(i).padStart(4, '0')}`),
+      pages: 300 + i,
+      lang: ['eng', 'spa', 'fre'][i % 3],
+      format: i % 2 === 0 ? 'paperback' : 'hardcover',
+    })),
   },
 ];
 

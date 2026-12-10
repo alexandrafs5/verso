@@ -155,12 +155,12 @@ test.describe('Home (M5.5)', () => {
     expect(payload['month']).toMatchObject({ booksFinished: 1 });
   });
 
-  test('without a goal the card links to Settings', async ({ page, user }) => {
+  test('without a goal the card links to the Yearly goal settings', async ({ page, user }) => {
     void user;
     await addBook(page.request, WORKS.dracula, 'READING');
     await page.goto('/home');
     await section(page, 'Yearly goal').getByRole('link', { name: 'Set a yearly goal' }).click();
-    await expect(page).toHaveURL(/\/settings/);
+    await expect(page).toHaveURL(/\/settings\/goal$/);
   });
 
   test('marks a reread and its read count on the card', async ({ page, user }) => {

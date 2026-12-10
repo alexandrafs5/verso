@@ -32,7 +32,14 @@ test.describe('app shell', () => {
   });
 
   test('protected pages redirect an anonymous visitor to sign in', async ({ page }) => {
-    for (const path of ['/home', '/library', '/search', '/settings/tags', '/settings/data']) {
+    for (const path of [
+      '/home',
+      '/library',
+      '/search',
+      '/settings/tags',
+      '/settings/goal',
+      '/settings/data',
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/sign-in/);
     }

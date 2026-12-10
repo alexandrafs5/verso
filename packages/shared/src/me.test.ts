@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avatarUploadRequestSchema,
+  goalStatusSchema,
   goalYearParamSchema,
   updateMeSchema,
   updateSettingsSchema,
@@ -127,5 +128,25 @@ describe('usernameParamSchema', () => {
   it('rejects an empty or absurdly long value', () => {
     expect(usernameParamSchema.safeParse('').success).toBe(false);
     expect(usernameParamSchema.safeParse('x'.repeat(256)).success).toBe(false);
+  });
+});
+
+describe('goalStatusSchema', () => {
+  it('accepts a goal and a missing goal', () => {
+    expect(goalStatusSchema.safeParse({ year: 2026, targetBooks: 12, finished: 3 }).success).toBe(
+      true,
+    );
+    expect(goalStatusSchema.safeParse({ year: 2026, targetBooks: null, finished: 0 }).success).toBe(
+      true,
+    );
+  });
+
+  it('rejects a negative count and a fractional target', () => {
+    expect(goalStatusSchema.safeParse({ year: 2026, targetBooks: 1, finished: -1 }).success).toBe(
+      false,
+    );
+    expect(goalStatusSchema.safeParse({ year: 2026, targetBooks: 1.5, finished: 0 }).success).toBe(
+      false,
+    );
   });
 });

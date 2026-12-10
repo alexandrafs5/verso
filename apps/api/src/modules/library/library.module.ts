@@ -4,6 +4,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ReadingModule } from '../reading/reading.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { GoalsController } from './goals.controller.js';
+import { GoalsService } from './goals.service.js';
 import { HomeController } from './home.controller.js';
 import { HomeService } from './home.service.js';
 import { LibraryListRepository } from './library-list.repository.js';
@@ -23,6 +25,7 @@ import { TagsService } from './tags.service.js';
   imports: [AuthModule, RateLimitModule, CatalogModule, ReadingModule, UsersModule],
   controllers: [
     HomeController,
+    GoalsController,
     LibraryController,
     SessionsController,
     ReadingsController,
@@ -30,6 +33,7 @@ import { TagsService } from './tags.service.js';
   ],
   providers: [
     HomeService,
+    GoalsService,
     LibraryService,
     LibrarySessionsService,
     LibraryReadingsService,

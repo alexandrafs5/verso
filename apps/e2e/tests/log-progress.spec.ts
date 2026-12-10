@@ -69,7 +69,9 @@ test.describe('Log progress modal (M5.3)', () => {
     await page.goto('/library?status=READING');
 
     const dialog = await openModal(page, 'Frankenstein');
-    await dialog.getByRole('radio', { name: 'Percent' }).check({ force: true });
+    // The radio is visually hidden, so click its label as a reader would.
+    await dialog.locator('label', { hasText: 'Percent' }).click();
+    await expect(dialog.getByRole('radio', { name: 'Percent' })).toBeChecked();
     await expect(dialog.getByLabel('Current percentage')).toBeVisible();
     await dialog.getByLabel('Current percentage').fill('25');
     await dialog.getByRole('button', { name: 'Save' }).click();

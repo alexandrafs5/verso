@@ -11,6 +11,8 @@ export const WORKS = {
   dracula: { ref: 'ol:OL9000003W', title: 'Dracula', id: 'OL9000003W' },
   moby: { ref: 'ol:OL9000004W', title: 'Moby-Dick', id: 'OL9000004W' },
   emma: { ref: 'ol:OL9000005W', title: 'Emma', id: 'OL9000005W' },
+  /** Thirty editions. */
+  middlemarch: { ref: 'ol:OL9000006W', title: 'Middlemarch', id: 'OL9000006W' },
 } as const;
 
 /** Adds a book to the signed-in user's library and returns the UserBook id. */

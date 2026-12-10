@@ -126,6 +126,7 @@ test.describe('mobile layout', () => {
       '/search?q=dracula',
       `/works/${encodeURIComponent(WORKS.dracula.ref)}`,
       '/settings/tags',
+      '/settings/goal',
       '/settings/data',
       '/home',
     ]) {
@@ -161,5 +162,31 @@ test.describe('mobile layout', () => {
     const box = await dialog.boundingBox();
     const viewport = page.viewportSize();
     expect(box?.width ?? 0).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
+  });
+
+  test('the edition dialog keeps Confirm in view with many editions', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.middlemarch, 'READING');
+    await page.goto(`/works/${encodeURIComponent(WORKS.middlemarch.ref)}`);
+    await page.getByRole('button', { name: 'Change' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
+    await expect(dialog.getByRole('listitem')).toHaveCount(30);
+
+    // Cancel and Confirm are in view without scrolling the dialog or the page.
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
+    const box = await dialog.boundingBox();
+    expect(box && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0)).toBe(
+      true,
+    );
+
+    // The list scrolls inside the dialog and the footer stays put.
+    const scroll = dialog.getByTestId('edition-scroll');
+    const overflows = await scroll.evaluate((el) => el.scrollHeight > el.clientHeight);
+    expect(overflows).toBe(true);
+    const last = dialog.getByRole('listitem').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeInViewport({ ratio: 1 });
   });
 });

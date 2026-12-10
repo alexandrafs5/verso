@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 /** Only the sections that exist. Later tasks of S13 add theirs here. */
 const SECTIONS = [
   { href: '/settings/tags', label: 'tagsPage.title' },
+  { href: '/settings/goal', label: 'goalPage.title' },
   { href: '/settings/data', label: 'dataPage.title' },
 ] as const;
 
