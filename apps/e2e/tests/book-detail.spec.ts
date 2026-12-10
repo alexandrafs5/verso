@@ -60,7 +60,7 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
       'aria-valuenow',
       '50',
     );
-    await expect(page.getByRole('tab')).toHaveText(['Annotations', 'Sessions', 'Readings']);
+    await expect(page.getByRole('tab')).toHaveText(['Annotations', 'Sessions', 'Readings', 'Review']);
     await expect(page.getByRole('button', { name: 'Library' })).toBeVisible();
   });
 
@@ -71,12 +71,6 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
     await page.getByRole('link', { name: 'Go to my book' }).click();
     await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Dracula' })).toBeVisible();
-  });
-
-  test('the Review tab does not exist yet', async ({ page, user }) => {
-    void user;
-    await openReading(page);
-    await expect(page.getByRole('tab', { name: 'Review' })).toHaveCount(0);
   });
 
   test('shows "Read ×2" for a twice-read book', async ({ page, user }) => {
@@ -236,6 +230,7 @@ test.describe('S8 log progress and finish (M5.4)', () => {
     await expect(done.getByText('How would you rate it?')).toBeVisible();
     await done.getByLabel('Rating value').fill('9');
     await done.getByRole('button', { name: 'Save rating' }).click();
+    await done.getByRole('button', { name: 'Not now' }).click();
     await expect(done).toBeHidden();
     await expect.poll(async () => (await bookDetail(page.request, id))['rating']).toBe(90);
     await expect(page.getByRole('button', { name: 'Read', exact: true })).toBeVisible();
@@ -257,7 +252,8 @@ test.describe('S8 log progress and finish (M5.4)', () => {
     await finish.getByRole('button', { name: 'Yes, I finished it' }).click();
     await expect(page.getByTestId('finish-shimmer')).toBeVisible();
     await expect(page.getByText('How would you rate it?')).toHaveCount(0);
-    // Without the rating step the dialog closes by itself after the shimmer.
+    // Without the rating step only the review is offered (SPEC 34).
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 });

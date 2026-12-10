@@ -199,6 +199,7 @@ test.describe('Log progress modal (M5.3)', () => {
     // The book leaves the Reading tab; the dialog stays for the optional rating (SPEC 28).
     await expect(page.getByText('How would you rate it?')).toBeVisible();
     await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('tab', { name: 'Read 1' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Reading 0' })).toBeVisible();

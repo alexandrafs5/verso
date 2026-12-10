@@ -146,6 +146,7 @@ test.describe('Home (M5.5)', () => {
 
     await expect(page.getByText('How would you rate it?')).toBeVisible();
     await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByText("You're not reading anything right now")).toBeVisible();
     await expect(goal.getByText('2 to go')).toBeVisible();
