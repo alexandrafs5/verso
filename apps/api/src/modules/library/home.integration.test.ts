@@ -237,6 +237,17 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
       expect(body.line).toEqual({ kind: 'STREAK', days: 1 });
     });
 
+    it('counts a percent-only session on the page count the edition has now', async () => {
+      const book = await saved('READING', null);
+      await log(book, { percentBp: 5000 }).expect(201);
+      await prisma.edition.updateMany({
+        where: { userBooks: { some: { id: book.userBookId } } },
+        data: { pageCount: 300 },
+      });
+
+      expect((await parsed(book.cookie)).month.pagesRead).toBe(150);
+    });
+
     it('counts the pages left when the last session was yesterday', async () => {
       const book = await saved('READING', 300);
       await log(book, { page: 260, localDate: addDays(localToday('UTC'), -1) }).expect(201);

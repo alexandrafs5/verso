@@ -25,6 +25,7 @@ import {
 } from './domain/reading-lifecycle.js';
 import { decodeSessionCursor, encodeSessionCursor } from './domain/session-cursor.js';
 import { SessionLedger, suggestFinish } from './domain/session-ledger.js';
+import { sessionPages } from './domain/session-pages.js';
 import { StreakCalculator } from './domain/streak-calculator.js';
 import { ReadingRepository, type ReadingRef, type SessionRow } from './reading.repository.js';
 
@@ -324,9 +325,10 @@ export class ReadingService {
     };
   }
 
-  /** Pages read in the sessions of a date range, archived books included (SPEC 29). */
-  pagesReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
-    return this.repo.pagesReadBetween(userId, from, to);
+  /** Pages read in the sessions of a date range, archived books included (SPEC 29, SPEC 36). */
+  async pagesReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
+    const sessions = await this.repo.sessionsBetween(userId, from, to);
+    return sessions.reduce((sum, row) => sum + sessionPages(row, row.editionPageCount), 0);
   }
 
   /** Readings finished in a date range, rereads included, archived books included (SPEC 29). */
