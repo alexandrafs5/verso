@@ -20,8 +20,13 @@ import {
   annotationListQuerySchema,
   type CreateAnnotationBody,
   createAnnotationBodySchema,
+  type CreateNoteBody,
+  createNoteBodySchema,
+  noteIdSchema,
   type UpdateAnnotationBody,
   updateAnnotationBodySchema,
+  type UpdateNoteBody,
+  updateNoteBodySchema,
   userBookIdSchema,
 } from '@verso/shared';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
@@ -72,5 +77,32 @@ export class AnnotationsController {
     @Param('id', new ZodValidationPipe(annotationIdSchema)) id: string,
   ): Promise<void> {
     return this.annotations.remove(user, id);
+  }
+
+  @Post('annotations/:id/notes')
+  createNote(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(annotationIdSchema)) id: string,
+    @Body(new ZodValidationPipe(createNoteBodySchema)) body: CreateNoteBody,
+  ): Promise<Annotation> {
+    return this.annotations.createNote(user, id, body);
+  }
+
+  @Patch('notes/:id')
+  updateNote(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(noteIdSchema)) id: string,
+    @Body(new ZodValidationPipe(updateNoteBodySchema)) body: UpdateNoteBody,
+  ): Promise<Annotation> {
+    return this.annotations.updateNote(user, id, body);
+  }
+
+  @Delete('notes/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeNote(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(noteIdSchema)) id: string,
+  ): Promise<void> {
+    return this.annotations.removeNote(user, id);
   }
 }

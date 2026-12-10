@@ -287,6 +287,94 @@ describe('annotations (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('notes', () => {
+    const addNote = async (book: Book, annotationId: string, body: object) => {
+      const res = await send('post', `/v1/annotations/${annotationId}/notes`, book.cookie)
+        .send(body)
+        .expect(201);
+      return annotationSchema.parse(res.body);
+    };
+
+    it('adds several notes, edits one and deletes one', async () => {
+      const book = await saved();
+      const created = await highlight(book, 30);
+      await addNote(book, created.id, { body: 'First.\n\nSecond line.' });
+      const two = await addNote(book, created.id, { body: 'Other.' });
+      expect(two.notes.map((note) => note.body)).toEqual(['First.\n\nSecond line.', 'Other.']);
+      const [first, other] = two.notes;
+
+      const edited = await send('patch', `/v1/notes/${first?.id}`, book.cookie)
+        .send({ body: 'Changed.' })
+        .expect(200);
+      expect(annotationSchema.parse(edited.body).notes[0]?.body).toBe('Changed.');
+
+      await send('delete', `/v1/notes/${other?.id}`, book.cookie).expect(204);
+      expect((await list(book)).items[0]?.notes).toHaveLength(1);
+    });
+
+    it('inherits from its annotation and can override it', async () => {
+      const book = await saved();
+      const created = await highlight(book, 30);
+      await send('patch', `/v1/annotations/${created.id}`, book.cookie)
+        .send({ visibility: 'PUBLIC' })
+        .expect(200);
+
+      const withNote = await addNote(book, created.id, { body: 'x' });
+      expect(withNote.notes[0]?.effective).toEqual({ visibility: 'PUBLIC', source: 'ANNOTATION' });
+
+      const res = await send('patch', `/v1/notes/${withNote.notes[0]?.id}`, book.cookie)
+        .send({ visibility: 'PRIVATE' })
+        .expect(200);
+      expect(annotationSchema.parse(res.body).notes[0]?.effective).toEqual({
+        visibility: 'PRIVATE',
+        source: 'ITEM',
+      });
+    });
+
+    it('answers 400 to a blank or too long note', async () => {
+      const book = await saved();
+      const created = await highlight(book, 30);
+      for (const body of ['   ', 'a'.repeat(20_001)]) {
+        const res = await send('post', `/v1/annotations/${created.id}/notes`, book.cookie).send({
+          body,
+        });
+        expectProblem(res, 400, 'VALIDATION_ERROR');
+      }
+    });
+
+    it('takes a note of the longest length', async () => {
+      const book = await saved();
+      const created = await highlight(book, 30);
+      const noted = await addNote(book, created.id, { body: '\u6f22'.repeat(20_000) });
+      expect(noted.notes[0]?.body).toHaveLength(20_000);
+    });
+
+    it('answers 401 without a session and 404 to another user or for an archived book', async () => {
+      const book = await saved();
+      const created = await highlight(book, 30);
+      const noted = await addNote(book, created.id, { body: 'x' });
+      const noteId = noted.notes[0]?.id;
+      const other = await createSession();
+      const expectAll = async (cookie: string, status: number, code: string) => {
+        for (const [method, path] of [
+          ['post', `/v1/annotations/${created.id}/notes`],
+          ['patch', `/v1/notes/${noteId}`],
+          ['delete', `/v1/notes/${noteId}`],
+        ] as const) {
+          const req = send(method, path, cookie);
+          expectProblem(await (method === 'delete' ? req : req.send({ body: 'y' })), status, code);
+        }
+      };
+
+      await expectAll('', 401, 'UNAUTHENTICATED');
+      await expectAll(other.cookie, 404, 'NOT_FOUND');
+      expect((await list(book)).items).toEqual([noted]);
+
+      await send('post', `/v1/library/${book.userBookId}/archive`, book.cookie).expect(200);
+      await expectAll(book.cookie, 404, 'NOT_FOUND');
+    });
+  });
+
   describe('inherited visibility', () => {
     it('follows the book, then the account', async () => {
       const book = await saved();

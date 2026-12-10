@@ -4,8 +4,10 @@ import {
   type AnnotationList,
   type AnnotationListQuery,
   type CreateAnnotationBody,
+  type CreateNoteBody,
   ErrorCode,
   type UpdateAnnotationBody,
+  type UpdateNoteBody,
 } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
@@ -115,6 +117,71 @@ export class AnnotationsService {
   async remove(tx: PrismaTransaction, userId: string, id: string): Promise<void> {
     await this.require(tx, userId, id);
     await this.repo.delete(tx, id);
+  }
+
+  /** The annotation and the book of a note of the user. 404 for a missing or foreign one. */
+  async refOfNote(userId: string, id: string) {
+    const ref = await this.repo.findNoteRef(userId, id);
+    if (!ref) throw notFound();
+    return ref;
+  }
+
+  async createNote(
+    tx: PrismaTransaction,
+    input: {
+      userId: string;
+      annotationId: string;
+      context: BookVisibility;
+      body: CreateNoteBody;
+    },
+  ): Promise<Annotation> {
+    const { userId, annotationId, context, body } = input;
+    await this.require(tx, userId, annotationId);
+    await this.repo.createNote(tx, {
+      id: uuidv7(),
+      annotationId,
+      userId,
+      body: body.body,
+      visibility: body.visibility ?? 'INHERIT',
+    });
+    return this.view(tx, userId, annotationId, context);
+  }
+
+  async updateNote(
+    tx: PrismaTransaction,
+    input: {
+      userId: string;
+      id: string;
+      annotationId: string;
+      context: BookVisibility;
+      body: UpdateNoteBody;
+    },
+  ): Promise<Annotation> {
+    const { userId, id, annotationId, context, body } = input;
+    await this.requireNote(tx, userId, annotationId, id);
+    await this.repo.updateNote(tx, id, {
+      ...(body.body !== undefined ? { body: body.body } : {}),
+      ...(body.visibility !== undefined ? { visibility: body.visibility } : {}),
+    });
+    return this.view(tx, userId, annotationId, context);
+  }
+
+  async removeNote(
+    tx: PrismaTransaction,
+    input: { userId: string; id: string; annotationId: string },
+  ): Promise<void> {
+    await this.requireNote(tx, input.userId, input.annotationId, input.id);
+    await this.repo.deleteNote(tx, input.id);
+  }
+
+  private async requireNote(
+    tx: PrismaTransaction,
+    userId: string,
+    annotationId: string,
+    id: string,
+  ): Promise<void> {
+    const annotation = await this.require(tx, userId, annotationId);
+    if (!annotation.notes.some((note) => note.id === id)) throw notFound();
   }
 
   /** Read again under the lock: the item may be gone since the book was looked up. */

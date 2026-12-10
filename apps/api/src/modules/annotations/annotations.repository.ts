@@ -60,6 +60,43 @@ export class AnnotationsRepository {
     return row?.userBookId ?? null;
   }
 
+  /** The annotation and the book a note of the user belongs to, or null. */
+  async findNoteRef(
+    userId: string,
+    id: string,
+  ): Promise<{ annotationId: string; userBookId: string } | null> {
+    const row = await this.prisma.note.findFirst({
+      where: { id, userId },
+      select: { annotationId: true, annotation: { select: { userBookId: true } } },
+    });
+    return row && { annotationId: row.annotationId, userBookId: row.annotation.userBookId };
+  }
+
+  async createNote(
+    tx: PrismaTransaction,
+    data: {
+      id: string;
+      annotationId: string;
+      userId: string;
+      body: string;
+      visibility: InheritableVisibility;
+    },
+  ): Promise<void> {
+    await tx.note.create({ data });
+  }
+
+  async updateNote(
+    tx: PrismaTransaction,
+    id: string,
+    data: { body?: string; visibility?: InheritableVisibility },
+  ): Promise<void> {
+    await tx.note.update({ where: { id }, data });
+  }
+
+  async deleteNote(tx: PrismaTransaction, id: string): Promise<void> {
+    await tx.note.delete({ where: { id } });
+  }
+
   /** An annotation of the user with its notes, or null for a missing or foreign one. */
   find(tx: PrismaTransaction, userId: string, id: string): Promise<AnnotationRecord | null> {
     return tx.annotation.findFirst({ where: { id, userId }, include: withNotes });

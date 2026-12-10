@@ -4,8 +4,10 @@ import {
   type AnnotationList,
   type AnnotationListQuery,
   type CreateAnnotationBody,
+  type CreateNoteBody,
   ErrorCode,
   type UpdateAnnotationBody,
+  type UpdateNoteBody,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -57,6 +59,31 @@ export class LibraryAnnotationsService {
   async remove(user: AuthUser, id: string): Promise<void> {
     const userBookId = await this.annotations.bookOfAnnotation(user.id, id);
     await this.locked(user, userBookId, (tx) => this.annotations.remove(tx, user.id, id));
+  }
+
+  async createNote(
+    user: AuthUser,
+    annotationId: string,
+    body: CreateNoteBody,
+  ): Promise<Annotation> {
+    const userBookId = await this.annotations.bookOfAnnotation(user.id, annotationId);
+    return this.locked(user, userBookId, (tx, { context }) =>
+      this.annotations.createNote(tx, { userId: user.id, annotationId, context, body }),
+    );
+  }
+
+  async updateNote(user: AuthUser, id: string, body: UpdateNoteBody): Promise<Annotation> {
+    const { userBookId, annotationId } = await this.annotations.refOfNote(user.id, id);
+    return this.locked(user, userBookId, (tx, { context }) =>
+      this.annotations.updateNote(tx, { userId: user.id, id, annotationId, context, body }),
+    );
+  }
+
+  async removeNote(user: AuthUser, id: string): Promise<void> {
+    const { userBookId, annotationId } = await this.annotations.refOfNote(user.id, id);
+    await this.locked(user, userBookId, (tx) =>
+      this.annotations.removeNote(tx, { userId: user.id, id, annotationId }),
+    );
   }
 
   /** Runs `work` in a transaction that holds the book row. */
