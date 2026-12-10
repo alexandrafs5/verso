@@ -43,14 +43,16 @@ export function HomeContent() {
 
   return (
     <LogProgressHost>
-      <Greeting home={data} />
-      <ReadingCarousel books={data.reading} />
-      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <StreakCard streak={data.streak} />
-        <GoalCard goal={data.goal} />
-        <MonthCard month={data.month} />
+      <div className="flex flex-col gap-10 md:gap-14 md:pt-6">
+        <Greeting home={data} />
+        <ReadingCarousel books={data.reading} />
+        <div className="grid gap-5 md:grid-cols-3">
+          <StreakCard streak={data.streak} />
+          <GoalCard goal={data.goal} />
+          <MonthCard month={data.month} />
+        </div>
+        <WantToReadRow want={data.wantToRead} />
       </div>
-      <WantToReadRow want={data.wantToRead} />
     </LogProgressHost>
   );
 }

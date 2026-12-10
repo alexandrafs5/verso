@@ -8,36 +8,37 @@ export function HomeSkeleton() {
   const t = useTranslations('home');
 
   return (
-    <div aria-busy="true">
+    <div aria-busy="true" className="flex flex-col gap-10 md:gap-14 md:pt-6">
       <p role="status" className="sr-only">
         {t('loading')}
       </p>
-      <Skeleton className="h-10 w-72 max-w-full" />
-      <Skeleton className="mt-2 h-5 w-56 max-w-full" />
-      <Skeleton className="mt-8 h-8 w-48" />
-      <div className="mt-3 flex gap-4 overflow-hidden">
+      <div>
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Skeleton className="mt-3 h-5 w-56 max-w-full" />
+      </div>
+      <div>
+        <Skeleton className="mb-5 h-4 w-40" />
+        <div className="flex gap-5 overflow-hidden">
+          {[0, 1].map((key) => (
+            <Skeleton
+              key={key}
+              className="h-[210px] w-[300px] shrink-0 md:h-[250px] md:w-[372px]"
+            />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-5 md:grid-cols-3">
         {[0, 1, 2].map((key) => (
-          <div key={key} className="flex w-44 shrink-0 flex-col gap-2 md:w-48">
-            <Skeleton className="aspect-[2/3] w-full" />
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-11 w-full md:h-8" />
-          </div>
+          <Skeleton key={key} className="h-40 w-full" />
         ))}
       </div>
-      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((key) => (
-          <Skeleton
-            key={key}
-            className={`h-40 w-full ${key === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}
-          />
-        ))}
-      </div>
-      <Skeleton className="mt-8 h-8 w-40" />
-      <div className="mt-3 flex gap-4 overflow-hidden">
-        {[0, 1, 2, 3].map((key) => (
-          <Skeleton key={key} className="aspect-[2/3] w-28 shrink-0" />
-        ))}
+      <div>
+        <Skeleton className="mb-5 h-4 w-32" />
+        <div className="grid grid-cols-3 gap-3.5 md:grid-cols-6 md:gap-7">
+          {[0, 1, 2].map((key) => (
+            <Skeleton key={key} className="aspect-[2/3] w-full" />
+          ))}
+        </div>
       </div>
     </div>
   );

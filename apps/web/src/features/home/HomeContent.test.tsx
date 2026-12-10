@@ -160,7 +160,7 @@ describe('HomeContent', () => {
       'section',
     )!;
 
-    expect(within(card).getByText('3 days')).toBeVisible();
+    expect(card).toHaveTextContent(/3\s*days in a row/);
     const marks = within(within(card).getByRole('list', { name: t.streak.marks })).getAllByRole(
       'listitem',
     );
@@ -178,21 +178,23 @@ describe('HomeContent', () => {
     const card = (await screen.findByRole('heading', { name: t.streak.heading })).closest(
       'section',
     )!;
-    expect(within(card).getByText('0 days')).toBeVisible();
+    expect(card).toHaveTextContent(/0\s*days in a row/);
     expect(within(card).getAllByText(/not read/)).toHaveLength(7);
   });
 
   it('shows the goal with a bar, and a full bar past the target', async () => {
     open();
     const card = (await screen.findByRole('heading', { name: t.goal.heading })).closest('section')!;
-    expect(within(card).getByText('12 of 30 books')).toBeVisible();
+    expect(card).toHaveTextContent(/12\s*of 30 books/);
+    expect(within(card).getByText('18 to go')).toBeVisible();
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
   });
 
   it('caps the goal bar at 100%', async () => {
     open(home({ goal: { year: 2026, target: 10, finished: 12 } }));
     const card = (await screen.findByRole('heading', { name: t.goal.heading })).closest('section')!;
-    expect(within(card).getByText('12 of 10 books')).toBeVisible();
+    expect(card).toHaveTextContent(/12\s*of 10 books/);
+    expect(within(card).getByText(t.goal.reached)).toBeVisible();
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 
@@ -216,7 +218,7 @@ describe('HomeContent', () => {
 
   it('shows Want to read covers linking to the work page and See all', async () => {
     open();
-    const region = await screen.findByRole('region', { name: t.want.row });
+    const region = await screen.findByRole('list', { name: t.want.row });
     const links = within(region).getAllByRole('link');
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute('href', `/works/${id(102)}`);
@@ -258,7 +260,7 @@ describe('HomeContent', () => {
     open();
     const carousel = await screen.findByRole('region', { name: t.reading.carousel });
     expect(carousel).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('region', { name: t.want.row })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('list', { name: t.want.row })).toBeVisible();
   });
 
   it('returns focus to the card button after the modal closes', async () => {

@@ -4,7 +4,7 @@ import type { HomeResponse } from '@verso/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import { HomeCard } from './HomeCard';
 
-/** Pages read, books finished and pages per day of the current month. */
+/** Pages read, books finished and pages per day of the current month, one row each. */
 export function MonthCard({ month }: { month: HomeResponse['month'] }) {
   const t = useTranslations('home.month');
   const format = useFormatter();
@@ -15,12 +15,15 @@ export function MonthCard({ month }: { month: HomeResponse['month'] }) {
   ] as const;
 
   return (
-    <HomeCard headingId="home-month" heading={t('heading')} className="md:col-span-2 lg:col-span-1">
-      <dl className="grid grid-cols-3 gap-2">
+    <HomeCard headingId="home-month" heading={t('heading')}>
+      <dl className="mt-3.5 flex flex-col gap-2.5 tabular-nums">
         {stats.map(([key, value]) => (
-          <div key={key} className="min-w-0">
-            <dd className="font-serif text-2xl tabular-nums">{format.number(value)}</dd>
-            <dt className="text-sm break-words text-muted">{t(key)}</dt>
+          <div
+            key={key}
+            className="flex items-baseline justify-between gap-3 border-b border-border pb-2.5 last:border-b-0 last:pb-0"
+          >
+            <dt className="text-sm text-muted">{t(key)}</dt>
+            <dd className="text-xl font-medium">{format.number(value)}</dd>
           </div>
         ))}
       </dl>

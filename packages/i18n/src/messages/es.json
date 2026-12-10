@@ -369,20 +369,23 @@
       "empty": "Ahora no estás leyendo nada",
       "emptyAction": "Elige tu próximo libro",
       "reread": "Relectura · Leído {count}×",
-      "progressLabel": "Progreso en {title}"
+      "progressLabel": "Progreso en {title}",
+      "pagesLeft": "{count, plural, one {Queda # página} other {Quedan # páginas}}"
     },
     "streak": {
       "heading": "Racha",
-      "days": "{count, plural, one {# día} other {# días}}",
       "marks": "Últimos 7 días",
       "read": "{date}: leíste",
-      "notRead": "{date}: sin lectura"
+      "notRead": "{date}: sin lectura",
+      "unit": "{count, plural, one {día seguido} other {días seguidos}}"
     },
     "goal": {
       "heading": "Meta anual",
-      "progress": "{finished} de {target} libros",
       "barLabel": "Libros leídos en {year}",
-      "set": "Fijar una meta anual"
+      "set": "Fijar una meta anual",
+      "of": "de {target} libros",
+      "reached": "Meta alcanzada",
+      "toGo": "{count, plural, one {Falta #} other {Faltan #}}"
     },
     "month": {
       "heading": "Este mes",

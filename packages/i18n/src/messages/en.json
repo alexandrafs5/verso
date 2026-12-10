@@ -369,20 +369,23 @@
       "empty": "You're not reading anything right now",
       "emptyAction": "Pick your next book",
       "reread": "Reread · Read {count}×",
-      "progressLabel": "Progress in {title}"
+      "progressLabel": "Progress in {title}",
+      "pagesLeft": "{count, plural, one {# page left} other {# pages left}}"
     },
     "streak": {
       "heading": "Streak",
-      "days": "{count, plural, one {# day} other {# days}}",
       "marks": "Last 7 days",
       "read": "{date}: read",
-      "notRead": "{date}: not read"
+      "notRead": "{date}: not read",
+      "unit": "{count, plural, one {day} other {days}} in a row"
     },
     "goal": {
       "heading": "Yearly goal",
-      "progress": "{finished} of {target} books",
       "barLabel": "Books read in {year}",
-      "set": "Set a yearly goal"
+      "set": "Set a yearly goal",
+      "of": "of {target} books",
+      "reached": "Goal reached",
+      "toGo": "{count} to go"
     },
     "month": {
       "heading": "This month",

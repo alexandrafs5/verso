@@ -98,7 +98,7 @@ Conventions:
 - **Empty:** the new-user state above; a section with no data shows its own short message (carousel and Want to read above; goal shows its link; streak shows 0 days and seven outline marks; this month shows zeros).
 - **Error:** one message with Retry (the whole payload failed). A failing "Log progress" shows its own toast and leaves the card usable.
 - **Light and dark:** tokens only, no raw hex, no emojis.
-- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in two columns from tablet width (This month spans both) and three columns from 1024px; no horizontal scroll on the page.
+- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in three columns from tablet width; Currently reading cards are horizontal (cover left, title, bar and button right); Want to read is a grid of 3 covers per row on a phone and 6 from tablet; section labels are small uppercase text, as in docs/design; no horizontal scroll on the page.
 - **Accessibility:** one `h1` (the greeting); each section has a heading; covers have alt text "Cover of {title}, by {authors}"; the carousel is a labeled region reachable by keyboard; progress bars have `role="progressbar"` with values; reduced motion disables the snap animation.
 
 ## Implementation plan

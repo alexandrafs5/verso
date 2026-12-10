@@ -80,7 +80,7 @@ test.describe('Home (M5.5)', () => {
     });
     await page.goto('/home');
     const streak = section(page, 'Streak');
-    await expect(streak.getByText('0 days')).toBeVisible();
+    await expect(streak.getByText('days in a row')).toBeVisible();
 
     await page.getByRole('button', { name: 'Log progress: Frankenstein' }).click();
     const dialog = page.getByRole('dialog', { name: 'Log progress' });
@@ -90,7 +90,7 @@ test.describe('Home (M5.5)', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText('p. 168 of 280')).toBeVisible();
     await expect(page.getByText('112 pages left in Frankenstein')).toBeVisible();
-    await expect(streak.getByText('1 day', { exact: true })).toBeVisible();
+    await expect(streak.getByText('day in a row')).toBeVisible();
     await expect(streak.getByText(/: read$/)).toHaveCount(1);
     await expect(streak.getByText(/: not read$/)).toHaveCount(6);
     await expect(section(page, 'This month').getByText('168', { exact: true })).toBeVisible();
@@ -107,7 +107,7 @@ test.describe('Home (M5.5)', () => {
     });
     await page.goto('/home');
     const goal = section(page, 'Yearly goal');
-    await expect(goal.getByText('0 of 3 books')).toBeVisible();
+    await expect(goal.getByText('of 3 books')).toBeVisible();
 
     await page.getByRole('button', { name: 'Log progress: Frankenstein' }).click();
     const dialog = page.getByRole('dialog', { name: 'Log progress' });
@@ -122,7 +122,7 @@ test.describe('Home (M5.5)', () => {
     await page.getByRole('button', { name: 'Skip' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByText("You're not reading anything right now")).toBeVisible();
-    await expect(goal.getByText('1 of 3 books')).toBeVisible();
+    await expect(goal.getByText('2 to go')).toBeVisible();
     await expect(goal.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33.33');
     await expect(section(page, 'This month').getByText('Books finished')).toBeVisible();
     const payload = await homePayload(page.request);
@@ -153,7 +153,7 @@ test.describe('Home (M5.5)', () => {
     await page.goto('/home');
 
     await expect(page.getByText("You're not reading anything right now")).toBeVisible();
-    const row = page.getByRole('region', { name: 'Books you want to read' });
+    const row = page.getByRole('list', { name: 'Books you want to read' });
     await expect(row.getByRole('link')).toHaveCount(2);
     await expect(row.getByRole('link', { name: /Cover of Moby-Dick/ })).toBeVisible();
 
