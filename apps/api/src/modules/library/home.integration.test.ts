@@ -204,6 +204,7 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
         reading: [],
         goal: { target: null, finished: 0 },
         month: { pagesRead: 0, booksFinished: 0, avgPagesPerDay: 0 },
+        highlights: [],
         wantToRead: { items: [], total: 0 },
       });
       expect(body.streak.current).toBe(0);
@@ -319,6 +320,81 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
 
       expect(body.reading).toHaveLength(20);
       expect(body.reading[0]?.userBookId).toBe(oldest.id);
+    });
+  });
+
+  describe('recent highlights', () => {
+    const annotate = (s: { cookie: string; userBookId: string }, body: object) =>
+      send('post', `/v1/library/${s.userBookId}/annotations`, s.cookie).send(body).expect(201);
+    const highlight = (s: { cookie: string; userBookId: string }, text: string, page = 10) =>
+      annotate(s, { type: 'HIGHLIGHT', text, page });
+
+    it('returns the 3 newest highlights with their book, and no bookmarks or notes', async () => {
+      const book = await saved('READING', 300);
+      for (const text of ['first', 'second', 'third']) await highlight(book, text);
+      const fourth = await highlight(book, 'fourth', 42);
+      await send('post', `/v1/annotations/${(fourth.body as { id: string }).id}/notes`, book.cookie)
+        .send({ body: 'a note' })
+        .expect(201);
+      await annotate(book, { type: 'BOOKMARK', page: 80 });
+
+      const body = await parsed(book.cookie);
+
+      expect(body.highlights.map((item) => item.text)).toEqual(['fourth', 'third', 'second']);
+      expect(body.highlights[0]).toMatchObject({
+        userBookId: book.userBookId,
+        title: `${TAG} work`,
+        page: 42,
+        percentBp: 1400,
+      });
+    });
+
+    it('leaves out an archived book until it is restored', async () => {
+      const book = await saved('READING', 300);
+      await highlight(book, 'kept for later');
+      await send('post', `/v1/library/${book.userBookId}/archive`, book.cookie).expect(200);
+      expect((await parsed(book.cookie)).highlights).toEqual([]);
+
+      await send('post', `/v1/library/${book.userBookId}/restore`, book.cookie).expect(200);
+      expect((await parsed(book.cookie)).highlights).toHaveLength(1);
+    });
+
+    it('shows the owner a private highlight of a hidden book, whatever its status', async () => {
+      const book = await saved('WANT_TO_READ', 300);
+      await annotate(book, {
+        type: 'HIGHLIGHT',
+        text: 'only mine',
+        page: 5,
+        visibility: 'PRIVATE',
+      });
+      await send('patch', `/v1/library/${book.userBookId}`, book.cookie)
+        .send({ hiddenFromProfile: true, annotationVisibility: 'PRIVATE' })
+        .expect(200);
+
+      expect((await parsed(book.cookie)).highlights.map((item) => item.text)).toEqual([
+        'only mine',
+      ]);
+    });
+
+    it('does not move a highlight when it is edited', async () => {
+      const book = await saved('READING', 300);
+      const older = await highlight(book, 'older');
+      await highlight(book, 'newer');
+      await send('patch', `/v1/annotations/${(older.body as { id: string }).id}`, book.cookie)
+        .send({ text: 'older, edited' })
+        .expect(200);
+
+      const body = await parsed(book.cookie);
+
+      expect(body.highlights.map((item) => item.text)).toEqual(['newer', 'older, edited']);
+    });
+
+    it('never shows another user a highlight', async () => {
+      const other = await saved('READING', 300);
+      await highlight(other, 'private line');
+      const mine = await saved('READING', 300);
+
+      expect((await parsed(mine.cookie)).highlights).toEqual([]);
     });
   });
 

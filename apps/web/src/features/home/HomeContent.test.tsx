@@ -54,6 +54,7 @@ const home = (change: Partial<HomeResponse> = {}): HomeResponse => ({
   },
   goal: { year: 2026, target: 30, finished: 12 },
   month: { pagesRead: 310, booksFinished: 2, avgPagesPerDay: 34 },
+  highlights: [],
   wantToRead: {
     items: [
       { userBookId: id(2), workRef: id(102), title: 'Book 2', authors: ['A'], coverUrl: null },
@@ -221,6 +222,49 @@ describe('HomeContent', () => {
     expect(within(card).getByText('310')).toBeVisible();
     expect(within(card).getByText(t.month.booksFinished)).toBeVisible();
     expect(within(card).getByText('34')).toBeVisible();
+  });
+
+  it('shows the recent highlights, each linking to its book', async () => {
+    open(
+      home({
+        highlights: [
+          {
+            id: id(50),
+            userBookId: id(1),
+            title: 'Book 1',
+            text: 'First line',
+            page: 42,
+            percentBp: 1400,
+          },
+          {
+            id: id(51),
+            userBookId: id(2),
+            title: 'Book 2',
+            text: 'Second line',
+            page: null,
+            percentBp: 5000,
+          },
+        ],
+      }),
+    );
+
+    const section = (await screen.findByRole('heading', { name: t.highlights.heading })).closest(
+      'section',
+    )!;
+    expect(within(section).getByText('First line')).toBeVisible();
+    expect(within(section).getByRole('link', { name: 'Book 1 · p. 42' })).toHaveAttribute(
+      'href',
+      `/library/${id(1)}`,
+    );
+    expect(within(section).getByRole('link', { name: 'Book 2 · 50%' })).toHaveAttribute(
+      'href',
+      `/library/${id(2)}`,
+    );
+  });
+
+  it('says so when there are no highlights', async () => {
+    open();
+    expect(await screen.findByText(t.highlights.empty)).toBeVisible();
   });
 
   it('shows Want to read covers linking to the work page and See all', async () => {

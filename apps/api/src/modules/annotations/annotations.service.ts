@@ -60,6 +60,13 @@ export class AnnotationsService {
     };
   }
 
+  /** The newest highlights of the user, for Home (SPEC 35). The caller names the hidden books. */
+  async latestHighlights(userId: string, excludedUserBookIds: string[], limit: number) {
+    const rows = await this.repo.latestHighlights(userId, excludedUserBookIds, limit);
+    // The database never stores a highlight without text.
+    return rows.map((row) => ({ ...row, text: row.text ?? '' }));
+  }
+
   /** The book an annotation of the user belongs to. 404 for a missing or foreign one. */
   async bookOfAnnotation(userId: string, id: string): Promise<string> {
     const userBookId = await this.repo.findBookId(userId, id);

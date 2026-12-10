@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import {
+  addAnnotation,
   addBook,
+  archiveBook,
   EDITIONS,
   homePayload,
   lifecycle,
@@ -250,6 +252,131 @@ test.describe('Home (M5.5)', () => {
   });
 });
 
+test.describe('Home recent highlights (M6.5)', () => {
+  test('says so when there are none', async ({ page, user }) => {
+    void user;
+    await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto('/home');
+    await expect(section(page, 'Recent highlights').getByText('No highlights yet')).toBeVisible();
+  });
+
+  test('shows the 3 newest with a link that opens the book', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    for (const [text, page_] of [
+      ['The oldest line', 10],
+      ['The second line', 20],
+      ['The third line', 30],
+      ['The newest line', 40],
+    ] as const) {
+      await addAnnotation(page.request, id, { type: 'HIGHLIGHT', text, page: page_ });
+    }
+    await addAnnotation(page.request, id, { type: 'BOOKMARK', page: 50 });
+    await page.goto('/home');
+
+    const highlights = section(page, 'Recent highlights');
+    await expect(highlights.getByRole('listitem')).toHaveCount(3);
+    await expect(highlights.getByRole('listitem').first()).toContainText('The newest line');
+    await expect(highlights.getByText('The oldest line')).toHaveCount(0);
+
+    await highlights.getByRole('link', { name: 'Frankenstein · p. 40' }).click();
+    await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
+    await expect(page.getByRole('tab', { name: /Annotations/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  test('cuts a long highlight after 4 lines without widening the page', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.dracula, 'READING');
+    await addAnnotation(page.request, id, {
+      type: 'HIGHLIGHT',
+      text: `${'A very long sentence. '.repeat(200)}${'x'.repeat(300)}`,
+      percentBp: 2500,
+    });
+    await page.goto('/home');
+
+    const quote = section(page, 'Recent highlights').locator('blockquote');
+    const lines = await quote.evaluate(
+      (el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect(Math.round(lines)).toBe(4);
+    expect(await quote.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('link', { name: /^Dracula · (p\. \d+|25%)$/ })).toBeVisible();
+  });
+
+  test('follows what is added and deleted on the book page without a reload', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    await page.goto('/home');
+    const highlights = section(page, 'Recent highlights');
+    await expect(highlights.getByText('No highlights yet')).toBeVisible();
+    const home = page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Home' });
+
+    await page.getByRole('link', { name: /Cover of Frankenstein/ }).click();
+    await page.getByRole('button', { name: 'Add highlight' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add highlight' });
+    await dialog.getByLabel('Text from the book').fill('It was on a dreary night');
+    await dialog.getByLabel('Page (of 280)').fill('42');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await home.click();
+    await expect(highlights.getByText('It was on a dreary night')).toBeVisible();
+
+    await highlights.getByRole('link', { name: 'Frankenstein · p. 42' }).click();
+    await page.getByRole('button', { name: 'Delete highlight: p. 42' }).click();
+    await page
+      .getByRole('dialog', { name: 'Delete highlight?' })
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await home.click();
+    await expect(highlights.getByText('No highlights yet')).toBeVisible();
+  });
+
+  test('leaves out archived books and other readers', async ({ page, user, browser }) => {
+    void user;
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await createOnboardedUser(otherPage.request, newUser('other'));
+    const theirs = await addBook(otherPage.request, WORKS.moby, 'READING');
+    await addAnnotation(otherPage.request, theirs, {
+      type: 'HIGHLIGHT',
+      text: 'Their private line',
+      percentBp: 100,
+    });
+    const archived = await addBook(page.request, WORKS.pride, 'READING');
+    await addAnnotation(page.request, archived, {
+      type: 'HIGHLIGHT',
+      text: 'An archived line',
+      percentBp: 100,
+    });
+    await archiveBook(page.request, archived);
+    await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto('/home');
+
+    await expect(section(page, 'Recent highlights').getByText('No highlights yet')).toBeVisible();
+    await expect(page.getByText('Their private line')).toHaveCount(0);
+    await expect(page.getByText('An archived line')).toHaveCount(0);
+    await other.close();
+  });
+});
+
 test.describe('Home in Spanish (M5.5)', () => {
   test.use({ locale: 'es-ES' });
 
@@ -267,11 +394,13 @@ test.describe('Home in Spanish (M5.5)', () => {
       'Racha',
       'Meta anual',
       monthName('es'),
+      'Citas recientes',
       'Quiero leer',
     ]) {
       await expect(page.getByRole('heading', { name: heading, level: 2 })).toBeVisible();
     }
     await expect(page.getByRole('link', { name: 'Fijar una meta anual' })).toBeVisible();
+    await expect(page.getByText('Todavía no hay citas')).toBeVisible();
   });
 
   test('translates the new-user state', async ({ page, user }) => {

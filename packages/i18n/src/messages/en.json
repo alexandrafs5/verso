@@ -406,6 +406,10 @@
       "booksFinished": "Books finished",
       "avgPagesPerDay": "Pages per day"
     },
+    "highlights": {
+      "heading": "Recent highlights",
+      "empty": "No highlights yet"
+    },
     "want": {
       "heading": "Want to read",
       "row": "Books you want to read",

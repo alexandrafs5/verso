@@ -39,8 +39,11 @@ export function useAnnotations(userBookId: string) {
 /** Every write can move the order, the notes or the inherited values: load the list again. */
 function useAnnotationWrite<T>(userBookId: string, write: (variables: T) => Promise<unknown>) {
   const queryClient = useQueryClient();
-  const reload = () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.bookAnnotations(userBookId) });
+  const reload = () => {
+    // Home shows the latest highlights (SPEC 35).
+    void queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    return queryClient.invalidateQueries({ queryKey: queryKeys.bookAnnotations(userBookId) });
+  };
   return useMutation({
     mutationFn: write,
     // Errors stay on the mutation: the dialog shows them next to the form.

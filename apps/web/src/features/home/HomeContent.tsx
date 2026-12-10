@@ -8,6 +8,7 @@ import { GoalCard } from './GoalCard';
 import { HomeEmpty } from './HomeEmpty';
 import { HomeSkeleton } from './HomeSkeleton';
 import { MonthCard } from './MonthCard';
+import { RecentHighlights } from './RecentHighlights';
 import { ReadingCarousel } from './ReadingCarousel';
 import { StreakCard } from './StreakCard';
 import { useHome } from './use-home';
@@ -51,6 +52,7 @@ export function HomeContent() {
           <GoalCard goal={data.goal} />
           <MonthCard month={data.month} />
         </div>
+        <RecentHighlights highlights={data.highlights} />
         <WantToReadRow want={data.wantToRead} />
       </div>
     </LogProgressHost>

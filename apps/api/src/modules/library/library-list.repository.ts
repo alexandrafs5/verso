@@ -254,6 +254,24 @@ export class LibraryListRepository {
     });
   }
 
+  /** The ids of the archived books, to leave their highlights out of Home (SPEC 35). */
+  async findArchivedIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.userBook.findMany({
+      where: { userId, archivedAt: { not: null } },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  /** The work title of each of these active books, by id. */
+  async findTitles(userId: string, ids: string[]): Promise<Map<string, string>> {
+    const rows = await this.prisma.userBook.findMany({
+      where: { userId, archivedAt: null, id: { in: ids } },
+      select: { id: true, work: { select: { title: true } } },
+    });
+    return new Map(rows.map((row) => [row.id, row.work.title]));
+  }
+
   countAll(userId: string): Promise<number> {
     return this.prisma.userBook.count({ where: { userId, archivedAt: null } });
   }

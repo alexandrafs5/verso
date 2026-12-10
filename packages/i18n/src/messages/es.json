@@ -406,6 +406,10 @@
       "booksFinished": "Libros terminados",
       "avgPagesPerDay": "Páginas por día"
     },
+    "highlights": {
+      "heading": "Citas recientes",
+      "empty": "Todavía no hay citas"
+    },
     "want": {
       "heading": "Quiero leer",
       "row": "Libros que quieres leer",
