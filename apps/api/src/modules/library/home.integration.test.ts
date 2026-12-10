@@ -360,7 +360,7 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
     });
 
     it('shows the owner a private highlight of a hidden book, whatever its status', async () => {
-      const book = await saved('WANT_TO_READ', 300);
+      const book = await saved('ABANDONED', 300);
       await annotate(book, {
         type: 'HIGHLIGHT',
         text: 'only mine',

@@ -21,6 +21,7 @@ const at = '2026-05-01T10:00:00.000Z';
 
 const book = {
   userBookId: bookId,
+  canAnnotate: true,
   edition: { pageCount: 300 },
   progress: { percentBp: 5000, unit: 'PAGES', style: 'PAGES', currentPage: 150, pageCount: 300 },
 } as LibraryDetail;
@@ -52,7 +53,7 @@ const annotation = (overrides: Partial<Annotation> = {}): Annotation => ({
   ...overrides,
 });
 
-function open(extra: Parameters<typeof mockApi>[0] = {}) {
+function open(extra: Parameters<typeof mockApi>[0] = {}, canAnnotate = true) {
   const fetchMock = mockApi({
     'GET /api/v1/me': () => json(baseMe),
     [`GET ${path}`]: () => json({ items: [annotation()], nextCursor: null }),
@@ -60,7 +61,7 @@ function open(extra: Parameters<typeof mockApi>[0] = {}) {
   });
   renderWithProviders(
     <TooltipProvider>
-      <AnnotationsTab book={book} />
+      <AnnotationsTab book={{ ...book, canAnnotate }} />
     </TooltipProvider>,
   );
   return fetchMock;
@@ -69,6 +70,19 @@ function open(extra: Parameters<typeof mockApi>[0] = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('S8 annotations tab (SPEC 32)', () => {
+  it('offers nothing new on a book never started', async () => {
+    open({ [`GET ${path}`]: () => json({ items: [], nextCursor: null }) }, false);
+    expect(await screen.findByText(t.lockedBody)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.addHighlight })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.addBookmark })).not.toBeInTheDocument();
+  });
+
+  it('keeps what exists editable on a book never started', async () => {
+    open({}, false);
+    expect(await screen.findByRole('button', { name: /edit highlight/i })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /add a? ?note/i })).not.toBeInTheDocument();
+  });
+
   it('shows a highlight with its page and notes, and a percent-only bookmark', async () => {
     open({
       [`GET ${path}`]: () =>

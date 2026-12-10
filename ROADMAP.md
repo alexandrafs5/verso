@@ -86,6 +86,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 - [x] **M6.3** Book-level privacy menu (hide from profile, annotation visibility). Also adds "hide from profile" to the library quick menu (SPEC 22).
 - [x] **M6.4** Review table and endpoints; S8 Review tab with required spoiler question for public reviews.
 - [x] **M6.5** Home "Recent highlights" section.
+- [x] **M6.6** Annotations, ratings and reviews are allowed by reading history, not by current status.
 
 ### M7. Stats
 

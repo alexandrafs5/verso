@@ -115,7 +115,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
       <DeleteItemDialog {...shared} item={open.item} />
     );
 
-  const addButtons = (
+  const addButtons = book.canAnnotate ? (
     <div className="flex flex-wrap gap-2">
       <Button ref={addButton} onClick={(event) => add('HIGHLIGHT', event.currentTarget)}>
         {t('addHighlight')}
@@ -124,24 +124,27 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
         {t('addBookmark')}
       </Button>
     </div>
-  );
+  ) : null;
 
   return (
     <section aria-label={t('heading')}>
       {items.length === 0 ? (
         <div className="flex flex-col items-start gap-1.5 py-12 md:py-16">
           <h3 className="text-[26px] leading-tight break-words">{t('empty')}</h3>
-          <p className="mb-3 text-[15px] break-words text-muted">{t('emptyBody')}</p>
+          <p className="mb-3 text-[15px] break-words text-muted">
+            {t(book.canAnnotate ? 'emptyBody' : 'lockedBody')}
+          </p>
           {addButtons}
         </div>
       ) : (
         <>
-          <div className="mt-4">{addButtons}</div>
+          {addButtons ? <div className="mt-4">{addButtons}</div> : null}
           <ul className="divide-y divide-border">
             {items.map((annotation) => (
               <li key={annotation.id}>
                 <AnnotationItem
                   annotation={annotation}
+                  canAnnotate={book.canAnnotate}
                   onAction={act(annotation)}
                   onLock={(visibility, noteId) =>
                     lock.mutate({

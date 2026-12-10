@@ -12,6 +12,7 @@ export type NewUserBook = Pick<
 export type LockedBook = {
   workId: string;
   status: BookStatus;
+  rating: number | null;
   annotationVisibility: InheritableVisibility;
   edition: { id: string; olEditionKey: string | null; pageCount: number | null };
 };
@@ -121,6 +122,7 @@ export class LibraryRepository {
       select: {
         workId: true,
         status: true,
+        rating: true,
         annotationVisibility: true,
         edition: { select: { id: true, olEditionKey: true, pageCount: true } },
       },
@@ -139,6 +141,7 @@ export class LibraryRepository {
       select: {
         workId: true,
         status: true,
+        rating: true,
         archivedAt: true,
         annotationVisibility: true,
         edition: { select: { id: true, olEditionKey: true, pageCount: true } },

@@ -15,6 +15,7 @@ import { ApiException } from '../../common/api-exception.js';
 import type { AuthUser } from '../auth/index.js';
 import { decodeArchivedCursor, encodeArchivedCursor } from './domain/archived-cursor.js';
 import { authorRefOf } from './domain/author-ref.js';
+import { bookPermissions } from './domain/book-permissions.js';
 import { editionRefOf } from './domain/edition-ref.js';
 import { decodeLibraryCursor, encodeLibraryCursor } from './domain/library-cursor.js';
 import { libraryProgress } from './domain/library-progress.js';
@@ -71,6 +72,7 @@ function toDetail(row: LibraryDetailRow, user: AuthUser): LibraryDetail {
     rating: row.rating,
     hiddenFromProfile: row.hiddenFromProfile,
     annotationVisibility: row.annotationVisibility,
+    ...bookPermissions(row.readings),
     edition: {
       ref: editionRefOf(row.edition),
       language: row.edition.language,

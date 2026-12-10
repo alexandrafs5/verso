@@ -15,13 +15,15 @@ import { useReview, useSaveReview } from './use-review';
 
 type ReviewTabProps = {
   userBookId: string;
+  /** False until a read is finished or abandoned: no new review then. */
+  canReview: boolean;
   /** Opens the editor of a book without a review (the finish dialog). Used once. */
   startWriting: boolean;
   onDoneWriting: () => void;
 };
 
 /** The Review tab of S8: the one review of the book (SPEC 34). */
-export function ReviewTab({ userBookId, startWriting, onDoneWriting }: ReviewTabProps) {
+export function ReviewTab({ userBookId, canReview, startWriting, onDoneWriting }: ReviewTabProps) {
   const t = useTranslations('reviews');
   const tTop = useTranslations('bookDetail');
   const tCommon = useTranslations('common');
@@ -51,7 +53,9 @@ export function ReviewTab({ userBookId, startWriting, onDoneWriting }: ReviewTab
   }, []);
 
   // Adjusted while rendering: the request becomes editor state, so it outlives the address.
-  if (startWriting && editor === null && query.data && !query.data.review) setEditor({});
+  if (startWriting && canReview && editor === null && query.data && !query.data.review) {
+    setEditor({});
+  }
   const loaded = query.data !== undefined;
   useEffect(() => {
     if (!startWriting || !loaded) return;
@@ -113,10 +117,14 @@ export function ReviewTab({ userBookId, startWriting, onDoneWriting }: ReviewTab
       <section aria-label={t('heading')}>
         <div className="flex flex-col items-start gap-1.5 py-12 md:py-16">
           <h3 className="text-[26px] leading-tight break-words">{t('empty')}</h3>
-          <p className="mb-3 text-[15px] break-words text-muted">{t('emptyBody')}</p>
-          <Button ref={focusMain} onClick={() => setEditor({})}>
-            {t('write')}
-          </Button>
+          <p className="mb-3 text-[15px] break-words text-muted">
+            {t(canReview ? 'emptyBody' : 'lockedBody')}
+          </p>
+          {canReview ? (
+            <Button ref={focusMain} onClick={() => setEditor({})}>
+              {t('write')}
+            </Button>
+          ) : null}
         </div>
       </section>
     );

@@ -64,7 +64,11 @@ describe('reviews (HTTP, real Postgres, fake provider)', () => {
     return { cookie: cookieOf(signIn), id: user.id };
   };
 
-  const send = (method: 'get' | 'post' | 'patch' | 'put' | 'delete', path: string, cookie: string) => {
+  const send = (
+    method: 'get' | 'post' | 'patch' | 'put' | 'delete',
+    path: string,
+    cookie: string,
+  ) => {
     const req = request(server)[method](`/api${path}`).set('Origin', ORIGIN);
     return cookie ? req.set('Cookie', cookie) : req;
   };
@@ -102,11 +106,7 @@ describe('reviews (HTTP, real Postgres, fake provider)', () => {
   };
 
   /** A signed-in user with one book in the library. */
-  const saved = async (
-    status: BookStatus = 'READING',
-    pageCount: number | null = 300,
-    tz = 'UTC',
-  ) => {
+  const saved = async (status: BookStatus = 'READ', pageCount: number | null = 300, tz = 'UTC') => {
     const session = await createSession(tz);
     const work = olWork(pageCount);
     const res = await send('post', '/v1/library', session.cookie)
@@ -190,12 +190,28 @@ describe('reviews (HTTP, real Postgres, fake provider)', () => {
     expectProblem(await send('delete', path(book.userBookId), book.cookie), 404, 'NOT_FOUND');
   });
 
-  it.each(['READING', 'WANT_TO_READ', 'ABANDONED'] as const)(
-    'accepts a review for a %s book',
+  it('accepts a review for an abandoned book', async () => {
+    await put(await saved('ABANDONED'), draft).expect(200);
+  });
+
+  it.each(['READING', 'WANT_TO_READ'] as const)(
+    'refuses a first review of a %s book, writing nothing',
     async (status) => {
-      await put(await saved(status), draft).expect(200);
+      const book = await saved(status);
+      expectProblem(await put(book, draft), 422, 'REVIEW_NOT_ALLOWED');
+      expect(await rows(book)).toBe(0);
     },
   );
+
+  it('keeps the review editable while the book is reread', async () => {
+    const book = await saved('READ');
+    await put(book, draft).expect(200);
+    await send('post', `/v1/library/${book.userBookId}/reread`, book.cookie).expect(200);
+
+    await put(book, { ...draft, body: 'Second thoughts' }).expect(200);
+    await send('delete', path(book.userBookId), book.cookie).expect(204);
+    await put(book, draft).expect(200);
+  });
 
   it('rejects a public review without a spoiler answer, a blank body and a bad id', async () => {
     const book = await saved();

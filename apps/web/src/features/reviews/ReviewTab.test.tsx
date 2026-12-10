@@ -32,17 +32,26 @@ const review = (overrides: Partial<Review> = {}): Review => ({
   ...overrides,
 });
 
+type TabProps = { asked: boolean; canReview: boolean; onDone: () => void };
+
 /** As on S8: once the request is used, the address and so the prop drop it. */
-function Tab({ asked, onDone }: { asked: boolean; onDone: () => void }) {
+function Tab({ asked, canReview, onDone }: TabProps) {
   const [startWriting, setStartWriting] = useState(asked);
   const done = useCallback(() => {
     onDone();
     setStartWriting(false);
   }, [onDone]);
-  return <ReviewTab userBookId={bookId} startWriting={startWriting} onDoneWriting={done} />;
+  return (
+    <ReviewTab
+      userBookId={bookId}
+      canReview={canReview}
+      startWriting={startWriting}
+      onDoneWriting={done}
+    />
+  );
 }
 
-function open(extra: Parameters<typeof mockApi>[0] = {}, startWriting = false) {
+function open(extra: Parameters<typeof mockApi>[0] = {}, startWriting = false, canReview = true) {
   const onDoneWriting = vi.fn();
   const fetchMock = mockApi({
     'GET /api/v1/me': () => json(baseMe),
@@ -51,7 +60,7 @@ function open(extra: Parameters<typeof mockApi>[0] = {}, startWriting = false) {
   });
   renderWithProviders(
     <TooltipProvider>
-      <Tab asked={startWriting} onDone={onDoneWriting} />
+      <Tab asked={startWriting} canReview={canReview} onDone={onDoneWriting} />
     </TooltipProvider>,
   );
   return { fetchMock, onDoneWriting };
@@ -68,6 +77,17 @@ afterEach(() => {
 });
 
 describe('S8 review tab (SPEC 34)', () => {
+  it('offers no new review before a read ends', async () => {
+    open({}, false, false);
+    expect(await screen.findByText(t.lockedBody)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.write })).not.toBeInTheDocument();
+  });
+
+  it('keeps an existing review editable whatever the history', async () => {
+    open(saved(review()), false, false);
+    expect(await screen.findByRole('button', { name: t.edit })).toBeVisible();
+  });
+
   it('starts empty and saves a first review as private', async () => {
     const { fetchMock } = open({
       [`PUT ${path}`]: () => json({ review: review({ body: 'Great book' }) }),
