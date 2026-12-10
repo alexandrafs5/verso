@@ -1,15 +1,26 @@
 'use client';
 
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  type Annotation,
+  type AnnotationList,
   annotationListSchema,
   annotationSchema,
   type CreateAnnotationBody,
+  type InheritableVisibility,
   type UpdateAnnotationBody,
 } from '@verso/shared';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { LIBRARY_PATH } from '@/features/library/use-add-to-library';
 import { api, ApiError } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
+import { withVisibility } from './visibility';
 
 export function useAnnotations(userBookId: string) {
   return useInfiniteQuery({
@@ -74,4 +85,57 @@ export function useDeleteItem(userBookId: string) {
     ({ kind, id }: { kind: 'annotation' | 'note'; id: string }) =>
       api.delete(`/api/v1/${kind}s/${id}`),
   );
+}
+
+type Pages = InfiniteData<AnnotationList, string | undefined>;
+
+export type LockChange = {
+  annotationId: string;
+  /** Absent for the lock of the annotation itself. */
+  noteId?: string;
+  visibility: InheritableVisibility;
+};
+
+/** The lock answers at once: the list changes before the server does, and goes back if it fails. */
+export function useSetVisibility(userBookId: string) {
+  const queryClient = useQueryClient();
+  const t = useTranslations();
+  const queryKey = queryKeys.bookAnnotations(userBookId);
+  const edit = (id: string, change: (annotation: Annotation) => Annotation) =>
+    queryClient.setQueryData<Pages>(
+      queryKey,
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) => (item.id === id ? change(item) : item)),
+          })),
+        },
+    );
+
+  return useMutation({
+    mutationFn: ({ annotationId, noteId, visibility }: LockChange) =>
+      api.patch(
+        noteId ? `/api/v1/notes/${noteId}` : `/api/v1/annotations/${annotationId}`,
+        annotationSchema,
+        { visibility },
+      ),
+    onMutate: async ({ annotationId, noteId, visibility }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<Pages>(queryKey);
+      edit(annotationId, (item) => withVisibility(item, visibility, noteId));
+      return { previous };
+    },
+    onSuccess: (saved) => edit(saved.id, () => saved),
+    onError: (error, _change, context) => {
+      queryClient.setQueryData(queryKey, context?.previous);
+      void queryClient.invalidateQueries({ queryKey });
+      toast.error(
+        error instanceof ApiError && error.code === 'RATE_LIMITED'
+          ? t('common.rateLimited')
+          : t('annotations.lock.error'),
+      );
+    },
+  });
 }

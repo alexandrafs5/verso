@@ -11,6 +11,7 @@ import {
   problem,
   renderWithProviders,
 } from '../onboarding/test-utils';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AnnotationsTab } from './AnnotationsTab';
 
 const t = messages.en.annotations;
@@ -57,7 +58,11 @@ function open(extra: Parameters<typeof mockApi>[0] = {}) {
     [`GET ${path}`]: () => json({ items: [annotation()], nextCursor: null }),
     ...extra,
   });
-  renderWithProviders(<AnnotationsTab book={book} />);
+  renderWithProviders(
+    <TooltipProvider>
+      <AnnotationsTab book={book} />
+    </TooltipProvider>,
+  );
   return fetchMock;
 }
 
@@ -169,6 +174,25 @@ describe('S8 annotations tab (SPEC 32)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: t.deleteDialog.confirm }));
     await waitFor(() =>
       expect(mock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1),
+    );
+  });
+
+  it('opens a lock at once and sends the new value', async () => {
+    const mock = open({ 'PATCH /api/v1/annotations/*': () => new Promise<Response>(() => {}) });
+    const [lock] = await screen.findAllByRole('button', { name: t.lock.private });
+    await userEvent.click(lock as HTMLElement);
+
+    expect(await screen.findAllByRole('button', { name: t.lock.public })).toHaveLength(2);
+    expect(bodiesOf(mock, 'PATCH')).toEqual([{ visibility: 'PUBLIC' }]);
+  });
+
+  it('puts the lock back when the change fails', async () => {
+    open({ 'PATCH /api/v1/notes/*': () => problem(500, 'INTERNAL_ERROR') });
+    const locks = await screen.findAllByRole('button', { name: t.lock.private });
+    await userEvent.click(locks[1] as HTMLElement);
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: t.lock.private })).toHaveLength(2),
     );
   });
 });

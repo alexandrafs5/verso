@@ -1,10 +1,12 @@
 'use client';
 
-import type { Annotation, Note } from '@verso/shared';
+import type { Annotation, InheritableVisibility, Note } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { CollapsibleText } from './CollapsibleText';
+import { ItemLock } from './ItemLock';
 import { usePositionLabel } from './use-position-label';
+import { nextVisibility } from './visibility';
 
 export type ItemAction =
   | { kind: 'edit' }
@@ -17,10 +19,12 @@ type AnnotationItemProps = {
   annotation: Annotation;
   /** `opener` takes the focus back when the dialog closes. */
   onAction: (action: ItemAction, opener: HTMLElement) => void;
+  /** `noteId` is absent for the lock of the annotation itself. */
+  onLock: (visibility: InheritableVisibility, noteId?: string) => void;
 };
 
 /** One highlight or bookmark with its notes nested below (DESIGN S8). */
-export function AnnotationItem({ annotation, onAction }: AnnotationItemProps) {
+export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemProps) {
   const t = useTranslations('annotations');
   const position = usePositionLabel()(annotation);
   const highlight = annotation.type === 'HIGHLIGHT';
@@ -34,7 +38,12 @@ export function AnnotationItem({ annotation, onAction }: AnnotationItemProps) {
       ) : null}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted">{position}</p>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <ItemLock
+            effective={annotation.effective}
+            type={annotation.type}
+            onToggle={() => onLock(nextVisibility(annotation))}
+          />
           <Button
             variant="ghost"
             size="sm"
@@ -66,7 +75,12 @@ export function AnnotationItem({ annotation, onAction }: AnnotationItemProps) {
           {annotation.notes.map((note, index) => (
             <li key={note.id}>
               <CollapsibleText text={note.body} />
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <ItemLock
+                  effective={note.effective}
+                  type={annotation.type}
+                  onToggle={() => onLock(nextVisibility(note), note.id)}
+                />
                 <Button
                   variant="ghost"
                   size="sm"

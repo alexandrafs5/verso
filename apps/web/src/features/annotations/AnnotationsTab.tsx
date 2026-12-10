@@ -11,7 +11,7 @@ import { AnnotationDialog, type AnnotationTarget } from './AnnotationDialog';
 import { AnnotationItem, type ItemAction } from './AnnotationItem';
 import { DeleteItemDialog, type Deletion } from './DeleteItemDialog';
 import { NoteDialog } from './NoteDialog';
-import { useAnnotations } from './use-annotations';
+import { useAnnotations, useSetVisibility } from './use-annotations';
 
 type Open =
   | { kind: 'annotation'; target: AnnotationTarget }
@@ -23,6 +23,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
   const t = useTranslations('annotations');
   const tTop = useTranslations('bookDetail');
   const annotations = useAnnotations(book.userBookId);
+  const lock = useSetVisibility(book.userBookId);
   const items = annotations.data?.pages.flatMap((page) => page.items) ?? [];
   const [open, setOpen] = useState<Open | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -126,7 +127,17 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
           <ul className="divide-y divide-border">
             {items.map((annotation) => (
               <li key={annotation.id}>
-                <AnnotationItem annotation={annotation} onAction={act(annotation)} />
+                <AnnotationItem
+                  annotation={annotation}
+                  onAction={act(annotation)}
+                  onLock={(visibility, noteId) =>
+                    lock.mutate({
+                      annotationId: annotation.id,
+                      visibility,
+                      ...(noteId ? { noteId } : {}),
+                    })
+                  }
+                />
               </li>
             ))}
           </ul>
