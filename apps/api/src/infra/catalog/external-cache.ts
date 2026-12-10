@@ -4,6 +4,8 @@ export interface ExternalCacheStore {
   get(key: string): Promise<unknown | null>;
   /** Stores the payload, replacing any existing entry for the key. */
   set(key: string, payload: unknown, ttlSeconds: number): Promise<void>;
+  /** Removes every entry whose key starts with `prefix`. */
+  deleteByPrefix(prefix: string): Promise<void>;
   /** Removes expired entries and returns how many were removed. */
   deleteExpired(): Promise<number>;
 }

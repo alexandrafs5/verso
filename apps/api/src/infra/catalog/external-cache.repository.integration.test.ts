@@ -57,6 +57,18 @@ describe('ExternalCacheRepository (real Postgres)', () => {
     expect(await repo.get(`${PREFIX}c`)).toBeNull();
   });
 
+  it('deleteByPrefix removes only the keys of that prefix', async () => {
+    await repo.set(`${PREFIX}u1:a`, 1, 60);
+    await repo.set(`${PREFIX}u1:b`, 2, 60);
+    await repo.set(`${PREFIX}u2:a`, 3, 60);
+
+    await repo.deleteByPrefix(`${PREFIX}u1:`);
+
+    expect(await repo.get(`${PREFIX}u1:a`)).toBeNull();
+    expect(await repo.get(`${PREFIX}u1:b`)).toBeNull();
+    expect(await repo.get(`${PREFIX}u2:a`)).toBe(3);
+  });
+
   it('deleteExpired removes only expired rows and returns the count', async () => {
     await repo.set(`${PREFIX}old1`, { v: 1 }, 60);
     await repo.set(`${PREFIX}old2`, { v: 2 }, 60);

@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CalendarResponse, StatsQuery, StatsResponse } from '@verso/shared';
+import {
+  type CalendarResponse,
+  calendarResponseSchema,
+  type StatsQuery,
+  type StatsResponse,
+  statsResponseSchema,
+} from '@verso/shared';
 import type { AuthUser } from '../auth/index.js';
 import { sessionPages } from '../reading/domain/session-pages.js';
 import { UsersService } from '../users/users.service.js';
@@ -13,6 +19,7 @@ import {
   type Range,
   yearsOf,
 } from './domain/stats-timeline.js';
+import { StatsCache } from './stats-cache.js';
 import { StatsRepository } from './stats.repository.js';
 
 /** Stats of the session user (SPEC 36). It never takes a user id from the client. */
@@ -21,10 +28,23 @@ export class StatsService {
   constructor(
     @Inject(StatsRepository) private readonly repo: StatsRepository,
     @Inject(UsersService) private readonly users: UsersService,
+    @Inject(StatsCache) private readonly cache: StatsCache,
   ) {}
 
-  async get(user: AuthUser, query: StatsQuery): Promise<StatsResponse> {
+  get(user: AuthUser, query: StatsQuery): Promise<StatsResponse> {
     const range = query.from && query.to ? { from: query.from, to: query.to } : null;
+    const key = `${range?.from ?? 'all'}:${range?.to ?? 'all'}`;
+    return this.cache.remember(user.id, key, statsResponseSchema, () => this.compute(user, range));
+  }
+
+  calendar(user: AuthUser, year: number): Promise<CalendarResponse> {
+    return this.cache.remember(user.id, `calendar:${year}`, calendarResponseSchema, async () => ({
+      year,
+      days: await this.days(user.id, { from: `${year}-01-01`, to: `${year}-12-31` }),
+    }));
+  }
+
+  private async compute(user: AuthUser, range: Range): Promise<StatsResponse> {
     const year = goalYear(range);
     const [days, finished, unknownDateBooks, genres, authors, target] = await Promise.all([
       this.days(user.id, range),
@@ -54,11 +74,6 @@ export class StatsService {
       authors: topAuthors(finished, authors),
       records: records(finished),
     };
-  }
-
-  async calendar(user: AuthUser, year: number): Promise<CalendarResponse> {
-    const days = await this.days(user.id, { from: `${year}-01-01`, to: `${year}-12-31` });
-    return { year, days };
   }
 
   private async days(userId: string, range: Range) {

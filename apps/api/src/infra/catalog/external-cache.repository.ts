@@ -26,6 +26,10 @@ export class ExternalCacheRepository implements ExternalCacheStore {
     });
   }
 
+  async deleteByPrefix(prefix: string): Promise<void> {
+    await this.prisma.externalCache.deleteMany({ where: { key: { startsWith: prefix } } });
+  }
+
   async deleteExpired(): Promise<number> {
     const result = await this.prisma.externalCache.deleteMany({
       where: { expiresAt: { lte: new Date() } },

@@ -19,6 +19,17 @@ describe('InMemoryExternalCache', () => {
     expect(await cache.get('k')).toBeNull();
   });
 
+  it('deleteByPrefix removes only the keys of that prefix', async () => {
+    const cache = new InMemoryExternalCache();
+    await cache.set('u1:a', 1, 10);
+    await cache.set('u2:a', 2, 10);
+
+    await cache.deleteByPrefix('u1:');
+
+    expect(await cache.get('u1:a')).toBeNull();
+    expect(await cache.get('u2:a')).toBe(2);
+  });
+
   it('deleteExpired removes only expired entries', async () => {
     let now = 0;
     const cache = new InMemoryExternalCache(() => now);

@@ -331,6 +331,7 @@ describe('cache', () => {
     const broken: ExternalCacheStore = {
       get: () => Promise.reject(new Error('db down')),
       set: () => Promise.resolve(),
+      deleteByPrefix: () => Promise.resolve(),
       deleteExpired: () => Promise.resolve(0),
     };
     const { provider, logger } = setup(routes(), broken);
@@ -342,6 +343,7 @@ describe('cache', () => {
     const broken: ExternalCacheStore = {
       get: () => Promise.resolve(null),
       set: () => Promise.reject(new Error('db down')),
+      deleteByPrefix: () => Promise.resolve(),
       deleteExpired: () => Promise.resolve(0),
     };
     const { provider, logger } = setup(routes(), broken);

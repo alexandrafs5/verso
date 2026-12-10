@@ -377,6 +377,19 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
     });
   });
 
+  it('answers the same request again from the cache', async () => {
+    const user = await createUser();
+    await stats(user.cookie);
+    const added = await book(user.id, { title: 'late', pageCount: 50 });
+    // Written behind the API: no event, so the cached answer stays.
+    await reading(added.id, 1, { finishedOn: '2026-05-01' });
+
+    expect((await stats(user.cookie)).totals.booksFinished).toBe(0);
+    expect(
+      await prisma.externalCache.count({ where: { key: `stats:${user.id}:all:all` } }),
+    ).toBe(1);
+  });
+
   it('lists the days of a year with their pages', async () => {
     const res = await get('/calendar?year=2026', seeded.cookie).expect(200);
 
