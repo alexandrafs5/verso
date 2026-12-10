@@ -283,7 +283,7 @@ Conventions: primary keys are UUID v7 strings (`id`); timestamps are `timestampt
 | --- | --- |
 | `Annotation` | `userBookId`, `userId`, `type` (HIGHLIGHT, BOOKMARK), `page` (nullable), `percentBp` (nullable, for books without page count), `text` (highlights only), `visibility` (INHERIT, PUBLIC, PRIVATE), `isFavorite` (used from F2); CHECKs: `page` or `percentBp` is set, `page` is 0 or more, `percentBp` is 0–10000, a highlight has non-blank `text` and a bookmark has none; deleting the `UserBook` or the user cascades (SPEC 31) |
 | `Note` | `annotationId`, `userId`, `body` (text), `visibility` (INHERIT, PUBLIC, PRIVATE); CHECK non-blank `body`; deleting the annotation cascades |
-| `Review` | `userBookId` (unique), `userId`, `workId` (denormalized for the work page), `body`, `visibility` (PUBLIC, PRIVATE), `containsSpoilers` (required when PUBLIC) |
+| `Review` | `userBookId` (unique), `userId`, `workId` (denormalized for the work page), `body`, `visibility` (PUBLIC, PRIVATE; default PRIVATE), `containsSpoilers` (required when PUBLIC); CHECKs: non-blank `body`, a PUBLIC review has a spoiler answer; deleting the `UserBook` or the user cascades (SPEC 34) |
 
 **Social and notifications:**
 
@@ -530,7 +530,7 @@ Conventions:
 | PATCH / DELETE | `/v1/annotations/{id}` | `PATCH` `{ text?, page? or percentBp?, visibility? }`: 200 with the annotation; 422 `ANNOTATION_TEXT_NOT_ALLOWED` for text on a bookmark. `DELETE`: 204, notes included. 404 `NOT_FOUND` (SPEC 32) |
 | POST | `/v1/annotations/{id}/notes` | `{ body, visibility? }`, 1–20,000 characters: 201 with the annotation. 404 `NOT_FOUND` (SPEC 32) |
 | PATCH / DELETE | `/v1/notes/{id}` | `PATCH` `{ body?, visibility? }`: 200 with the annotation. `DELETE`: 204. 404 `NOT_FOUND` (SPEC 32) |
-| PUT / DELETE | `/v1/library/{id}/review` | Upsert or delete review |
+| GET / PUT / DELETE | `/v1/library/{id}/review` | `GET`: 200 `{ review }`, `null` without one; no rate limit bucket. `PUT` `{ body, visibility, containsSpoilers }`: creates or replaces, 200 `{ review }`; `body` 1–20,000 characters; `containsSpoilers` is a boolean or `null`, and a boolean when `PUBLIC`. `DELETE`: 204, 404 without a review. Any book status. 401 without a session; 404 `NOT_FOUND` for a missing, foreign or archived book; 400 `VALIDATION_ERROR`. Writes count against `writes` and lock the `UserBook` row (SPEC 34) |
 
 **Stats**: `GET /v1/me/stats?from=&to=` · `GET /v1/me/stats/calendar?year=`
 
