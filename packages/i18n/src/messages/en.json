@@ -819,7 +819,8 @@
     },
     "loading": "Loading your book",
     "retry": "Try again",
-    "tabAnnotations": "Annotations"
+    "tabAnnotations": "Annotations",
+    "tabReview": "Review"
   },
   "annotations": {
     "heading": "Annotations",
@@ -904,5 +905,47 @@
     "inheritPublic": "Inherit (Public)",
     "inheritPrivate": "Inherit (Private)",
     "error": "We could not change the privacy of this book. Try again."
+  },
+  "reviews": {
+    "heading": "Review",
+    "empty": "No review yet",
+    "emptyBody": "Write what you thought of this book. It stays private unless you publish it.",
+    "write": "Write a review",
+    "loading": "Loading your review",
+    "errorBody": "We could not load your review. Try again.",
+    "spoilers": "Contains spoilers",
+    "edited": "Last edited {date}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "form": {
+      "label": "Your review",
+      "visibility": "Visibility",
+      "public": "Public",
+      "private": "Private",
+      "spoilersQuestion": "Does this review contain spoilers?",
+      "yes": "Yes",
+      "no": "No",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "bodyRequired": "Write your review.",
+      "bodyTooLong": "Use at most {max} characters.",
+      "spoilersRequired": "Answer this to publish your review.",
+      "gone": "This book is no longer in your library.",
+      "error": "We could not save. Try again."
+    },
+    "lock": {
+      "private": "Private",
+      "public": "Public",
+      "tooltip": "{value} — set on this review",
+      "error": "We could not change who can see it. Try again."
+    },
+    "deleteDialog": {
+      "title": "Delete review?",
+      "body": "This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "error": "We could not delete it. Try again."
+    }
   }
 }

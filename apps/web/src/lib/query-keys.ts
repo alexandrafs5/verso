@@ -17,6 +17,7 @@ export const queryKeys = {
   bookReadings: (id: string) => ['book', id, 'readings'] as const,
   bookSessions: (id: string) => ['book', id, 'sessions'] as const,
   bookAnnotations: (id: string) => ['book', id, 'annotations'] as const,
+  bookReview: (id: string) => ['book', id, 'review'] as const,
   /** The Home aggregate (S1). */
   home: ['home'] as const,
   /** The yearly goal of one year (Settings). */
