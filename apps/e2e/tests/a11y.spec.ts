@@ -66,6 +66,7 @@ for (const scheme of ['light', 'dark'] as const) {
         [`/works/${encodeURIComponent(WORKS.dracula.ref)}`, 'Dracula'],
         ['/library', 'Library'],
         ['/settings/tags', 'Tags'],
+        ['/settings/goal', 'Yearly goal'],
         ['/settings/data', 'Archived books'],
       ];
       for (const [path, heading] of pages) {
