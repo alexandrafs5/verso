@@ -209,7 +209,7 @@ describe('HomeContent', () => {
     open(home({ goal: { year: 2026, target: null, finished: 0 } }));
     expect(await screen.findByRole('link', { name: t.goal.set })).toHaveAttribute(
       'href',
-      '/settings',
+      '/settings/goal',
     );
   });
 

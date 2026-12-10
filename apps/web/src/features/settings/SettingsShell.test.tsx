@@ -19,6 +19,9 @@ describe('SettingsShell', () => {
     const link = screen.getByRole('link', { name: messages.en.tagsPage.title });
     expect(link).toHaveAttribute('href', '/settings/tags');
     expect(link).toHaveAttribute('aria-current', 'page');
+    const goal = screen.getByRole('link', { name: messages.en.goalPage.title });
+    expect(goal).toHaveAttribute('href', '/settings/goal');
+    expect(goal).not.toHaveAttribute('aria-current');
     const data = screen.getByRole('link', { name: messages.en.dataPage.title });
     expect(data).toHaveAttribute('href', '/settings/data');
     expect(data).not.toHaveAttribute('aria-current');

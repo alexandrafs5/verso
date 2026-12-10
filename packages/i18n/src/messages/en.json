@@ -568,6 +568,25 @@
     "title": "Settings",
     "navLabel": "Settings sections"
   },
+  "goalPage": {
+    "title": "Yearly goal",
+    "intro": "Books you want to finish in {year}. Abandoned books don’t count.",
+    "inputLabel": "Books this year",
+    "unit": "books",
+    "loading": "Loading your goal",
+    "errorHeading": "We couldn’t load your goal",
+    "errorBody": "Check your connection and try again.",
+    "invalid": "Enter a whole number from 1 to 999.",
+    "save": "Save goal",
+    "saved": "Goal saved",
+    "saveFailed": "We could not save your goal. Try again.",
+    "hint": {
+      "empty": "Enter a number of books",
+      "reached": "You’ve already read {count, plural, one {# book} other {# books}} this year.",
+      "toGo": "{count} more to go",
+      "pace": "{count} more to go · about one every {days, plural, one {# day} other {# days}} until December 31"
+    }
+  },
   "tagsPage": {
     "title": "Tags",
     "intro": "Your own shelves. A book can have many.",
