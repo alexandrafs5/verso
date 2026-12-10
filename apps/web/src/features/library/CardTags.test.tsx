@@ -300,4 +300,25 @@ describe('hiding from the quick menu (SPEC 33)', () => {
     await waitFor(() => expect(patches()).toHaveLength(1));
     expect(bodyOf(patches()[0]?.[1])).toEqual({ hiddenFromProfile: sent });
   });
+
+  it('says why saving failed and keeps the card unmarked', async () => {
+    mockApi({
+      'GET /api/v1/library': () =>
+        json({
+          items: [book],
+          nextCursor: null,
+          counts: { ALL: 1, READING: 0, READ: 0, WANT_TO_READ: 1, ABANDONED: 0 },
+          total: 1,
+          tags: [],
+        } satisfies LibraryResponse),
+      'GET /api/v1/me': () => json(baseMe),
+      [`PATCH /api/v1/library/${book.userBookId}`]: () => problem(500, 'INTERNAL_ERROR'),
+    });
+    renderWithProviders(<LibraryPage />);
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: tp.hideQuick }));
+
+    await waitFor(() => expect(errors).toHaveBeenCalledWith(tp.error));
+    expect(screen.queryByText(t.hidden)).toBeNull();
+  });
 });

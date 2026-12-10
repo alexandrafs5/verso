@@ -1,6 +1,6 @@
 # SPEC 33 — Book-level privacy menu (M6.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 22, SPEC 28, SPEC 32
 > **Date:** 2026-12-10
 > **Objective:** Let a reader hide a book from their profile and set the default visibility of its annotations, from the book detail menu and (hide only) the library quick menu.
@@ -77,39 +77,39 @@ The hide or show item sits after "Manage tags" and before "Remove from library",
 
 ## Acceptance criteria
 
-- [ ] Hiding a book from S8 shows "Hidden from your profile" in the header, and the lock mark in the library grid and list, also after a reload.
-- [ ] "Show on my profile" removes both marks.
-- [ ] Hiding and showing work from the grid card quick menu.
-- [ ] Choosing "Public" for the book changes the lock of an inheriting highlight to public, with the tooltip "inherited from this book".
-- [ ] A highlight with its own visibility keeps it when the book value changes.
-- [ ] Choosing "Inherit" returns inheriting items to the account default.
-- [ ] The Inherit item names the account default.
-- [ ] A failed request keeps the old value and shows an error.
-- [ ] Another user gets 404 and an anonymous request gets 401 on `PATCH`.
-- [ ] The menu and mark show Spanish copy for a Spanish user.
-- [ ] `apps/e2e/tests/book-privacy.spec.ts`, `a11y.spec.ts` and the mobile case pass.
+- [x] Hiding a book from S8 shows "Hidden from your profile" in the header, and the lock mark in the library grid and list, also after a reload.
+- [x] "Show on my profile" removes both marks.
+- [x] Hiding and showing work from the grid card quick menu.
+- [x] Choosing "Public" for the book changes the lock of an inheriting highlight to public, with the tooltip "inherited from this book".
+- [x] A highlight with its own visibility keeps it when the book value changes.
+- [x] Choosing "Inherit" returns inheriting items to the account default.
+- [x] The Inherit item names the account default.
+- [x] A failed request keeps the old value and shows an error.
+- [x] Another user gets 404 and an anonymous request gets 401 on `PATCH`.
+- [x] The menu and mark show Spanish copy for a Spanish user.
+- [x] `apps/e2e/tests/book-privacy.spec.ts`, `a11y.spec.ts` and the mobile case pass.
 
 ### UI states: S8 menu and header
 
-- [ ] **Normal:** menu items reflect the saved values; header mark only when hidden.
-- [ ] **Loading:** N/A, the values come with the book detail, which has its own skeleton.
-- [ ] **Empty:** N/A, a book always has both values.
-- [ ] **Error:** toast, old values stay.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only.
-- [ ] **Mobile:** menu fits at phone width and scrolls when taller than the screen.
-- [ ] **Desktop:** menu opens aligned to the "⋯" button.
+- [x] **Normal:** menu items reflect the saved values; header mark only when hidden.
+- [x] **Loading:** N/A, the values come with the book detail, which has its own skeleton.
+- [x] **Empty:** N/A, a book always has both values.
+- [x] **Error:** toast, old values stay.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only.
+- [x] **Mobile:** menu fits at phone width and scrolls when taller than the screen.
+- [x] **Desktop:** menu opens aligned to the "⋯" button.
 
 ### UI states: S7 quick menu item
 
-- [ ] **Normal:** label matches the book's value.
-- [ ] **Loading:** card menu button disabled while the request runs.
-- [ ] **Empty:** N/A, a card is a book.
-- [ ] **Error:** toast, mark unchanged.
-- [ ] **Light theme:** legible.
-- [ ] **Dark theme:** legible.
-- [ ] **Mobile:** item reachable in the scrolling menu.
-- [ ] **Desktop:** item reachable from hover and keyboard focus.
+- [x] **Normal:** label matches the book's value.
+- [x] **Loading:** card menu button disabled while the request runs.
+- [x] **Empty:** N/A, a card is a book.
+- [x] **Error:** toast, mark unchanged.
+- [x] **Light theme:** legible.
+- [x] **Dark theme:** legible.
+- [x] **Mobile:** item reachable in the scrolling menu.
+- [x] **Desktop:** item reachable from hover and keyboard focus.
 
 ## Decisions
 

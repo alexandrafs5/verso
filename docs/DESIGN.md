@@ -288,7 +288,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 The most important screen.
 
-- **Header:** cover; title, author, edition line (Change → S4); status dropdown; progress bar with numbers and "Log progress" button; rating input in the user's scale, shown only while the book is Read; tags (add/remove, color chips); reading counter "Reread · Read 2×" when applicable; "⋯" menu: Hide from my profile, Visibility of this book's annotations (Public / Private / Inherit), Reread (when Read), Abandon (when Reading), Start over (when Abandoned: resume from saved page is default), Remove from library.
+- **Header:** cover; title, author, edition line (Change → S4); status dropdown; progress bar with numbers and "Log progress" button; rating input in the user's scale, shown only while the book is Read; tags (add/remove, color chips); reading counter "Reread · Read 2×" when applicable; "⋯" menu: Reread (when Read), Abandon (when Reading), Start over (when Abandoned: resume from saved page is default), Hide from my profile, Annotation visibility (Public / Private / Inherit), Remove from library.
 - **Tabs:**
   1. **Annotations:** ordered by page, no filters. "Add highlight" and "Add bookmark" buttons. A **highlight** shows the literal text in serif italic with a 2px brass bar on the left, page number, lock icon, and its notes nested below. A **bookmark** shows a page marker ("p. 80") with its notes nested below. Each item: "Add note", edit, delete. Notes support long text with line breaks; long notes collapse with "Read more".
   2. **Sessions:** list of sessions (date, from → to page or %, pages read), edit/delete each.
