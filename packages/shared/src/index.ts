@@ -13,3 +13,4 @@ export * from './tags';
 export * from './sessions';
 export * from './readings';
 export * from './home';
+export * from './annotations';
