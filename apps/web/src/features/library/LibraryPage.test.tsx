@@ -90,17 +90,7 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('link', { name: t.addBook })).toHaveAttribute('href', '/search');
   });
 
-  it('offers to go back, to Home when the page was opened directly', async () => {
-    open();
-    await screen.findByRole('list', { name: t.booksLabel });
-
-    await userEvent.click(screen.getByRole('button', { name: messages.en.common.back }));
-
-    // The test window has no history behind it.
-    expect(nav.push).toHaveBeenCalledWith('/home');
-  });
-
-  it('shows a skeleton with the back button while the library loads', () => {
+  it('shows a skeleton while the library loads', () => {
     mockApi({
       'GET /api/v1/library': () => new Promise<Response>(() => {}),
       'GET /api/v1/me': () => json(baseMe),
@@ -108,7 +98,6 @@ describe('LibraryPage', () => {
     renderWithProviders(<LibraryPage />);
 
     expect(screen.getByRole('status')).toHaveTextContent(t.loading);
-    expect(screen.getByRole('button', { name: messages.en.common.back })).toBeVisible();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 

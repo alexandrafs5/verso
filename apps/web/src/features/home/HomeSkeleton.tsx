@@ -8,7 +8,7 @@ export function HomeSkeleton() {
   const t = useTranslations('home');
 
   return (
-    <div aria-busy="true" className="flex flex-col gap-10 md:gap-14 md:pt-6">
+    <div aria-busy="true" className="flex flex-col gap-10 md:gap-14">
       <p role="status" className="sr-only">
         {t('loading')}
       </p>

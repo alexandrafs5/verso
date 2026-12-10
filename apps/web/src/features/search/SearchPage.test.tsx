@@ -47,12 +47,6 @@ describe('SearchPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('shows a Back button', () => {
-    stubFetch(() => json({}));
-    renderWithProviders(<SearchPage />);
-    expect(screen.getByRole('button', { name: 'Back' })).toBeVisible();
-  });
-
   it('renders rows linking to the encoded work ref', async () => {
     nav.search = 'q=Pedro+P%C3%A1ramo';
     stubFetch(() =>
@@ -65,8 +59,7 @@ describe('SearchPage', () => {
     renderWithProviders(<SearchPage />);
     const link = await screen.findByRole('link', { name: /Pedro Páramo/ });
     expect(link).toHaveAttribute('href', '/works/ol%3AOL1W');
-    expect(link).toHaveTextContent('by Juan Rulfo');
-    expect(link).toHaveTextContent('1955 · 12 editions');
+    expect(link).toHaveTextContent('Juan Rulfo · 1955 · 12 editions');
     expect(screen.getByRole('link', { name: /Other/ })).not.toHaveTextContent('editions');
     expect(screen.getByRole('link', { name: /add it manually/i })).toHaveAttribute(
       'href',

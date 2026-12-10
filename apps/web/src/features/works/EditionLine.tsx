@@ -3,7 +3,8 @@
 import type { EditionDto } from '@verso/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Ref } from 'react';
-import { Button } from '@/components/ui/button';
+import { focusRing } from '@/components/shell/nav';
+import { cn } from '@/lib/utils';
 import { languageName } from './edition-utils';
 
 type EditionLineProps = {
@@ -26,12 +27,21 @@ export function EditionLine({ edition, onChange, changeRef }: EditionLineProps) 
   ].filter((part): part is string => part !== null && part !== '');
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
       {details.length > 0 ? <p>{t('editionLine', { details: details.join(' · ') })}</p> : null}
+      {details.length > 0 && onChange ? <span aria-hidden="true">·</span> : null}
       {onChange ? (
-        <Button ref={changeRef} variant="secondary" size="sm" onClick={onChange}>
+        <button
+          ref={changeRef}
+          type="button"
+          onClick={onChange}
+          className={cn(
+            'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline md:min-h-0',
+            focusRing,
+          )}
+        >
           {t('change')}
-        </Button>
+        </button>
       ) : null}
     </div>
   );

@@ -77,6 +77,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const goalHeading = '2026 goal';
+
+/** The heading of the month card: the name of the current month. */
+const monthName = (locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date());
+
 describe('HomeContent', () => {
   it('shows a loading status while Home loads', () => {
     mockApi({ 'GET /api/v1/home': () => new Promise<Response>(() => {}) });
@@ -185,15 +191,15 @@ describe('HomeContent', () => {
 
   it('shows the goal with a bar, and a full bar past the target', async () => {
     open();
-    const card = (await screen.findByRole('heading', { name: t.goal.heading })).closest('section')!;
+    const card = (await screen.findByRole('heading', { name: goalHeading })).closest('section')!;
     expect(card).toHaveTextContent(/12\s*of 30 books/);
-    expect(within(card).getByText('18 to go')).toBeVisible();
+    expect(within(card).getByText(/^18 to go/)).toBeVisible();
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
   });
 
   it('caps the goal bar at 100%', async () => {
     open(home({ goal: { year: 2026, target: 10, finished: 12 } }));
-    const card = (await screen.findByRole('heading', { name: t.goal.heading })).closest('section')!;
+    const card = (await screen.findByRole('heading', { name: goalHeading })).closest('section')!;
     expect(card).toHaveTextContent(/12\s*of 10 books/);
     expect(within(card).getByText(t.goal.reached)).toBeVisible();
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
@@ -209,7 +215,7 @@ describe('HomeContent', () => {
 
   it('shows the month numbers', async () => {
     open();
-    const card = (await screen.findByRole('heading', { name: t.month.heading })).closest(
+    const card = (await screen.findByRole('heading', { name: monthName('en') })).closest(
       'section',
     )!;
     expect(within(card).getByText('310')).toBeVisible();
@@ -304,8 +310,8 @@ describe('HomeContent', () => {
     for (const heading of [
       messages.es.home.reading.heading,
       messages.es.home.streak.heading,
-      messages.es.home.goal.heading,
-      messages.es.home.month.heading,
+      messages.es.home.goal.headingYear.replace('{year}', '2026'),
+      monthName('es'),
       messages.es.home.want.heading,
     ]) {
       expect(screen.getByRole('heading', { name: heading, level: 2 })).toBeVisible();

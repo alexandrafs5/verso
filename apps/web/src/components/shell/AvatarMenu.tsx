@@ -12,11 +12,9 @@ import {
 import { SettingsIcon, SignOutIcon, UserIcon } from '@/components/ui/icons';
 import type { ShellUser } from './types';
 
+/** The first letter of the name, like the design prototype. */
 function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0]?.charAt(0) ?? '';
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.charAt(0) ?? '') : '';
-  return (first + last).toUpperCase();
+  return (name.trim().charAt(0) || 'A').toUpperCase();
 }
 
 type AvatarMenuProps = {
@@ -30,18 +28,18 @@ export function AvatarMenu({ user, onSignOut }: AvatarMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('userMenu')}
-        className="inline-flex size-11 items-center justify-center rounded-(--radius-round) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-[34px] items-center justify-center rounded-(--radius-round) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {user.avatarUrl ? (
           <img
             src={user.avatarUrl}
             alt=""
-            className="size-9 rounded-(--radius-round) border border-border object-cover"
+            className="size-[34px] rounded-(--radius-round) object-cover"
           />
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex size-9 items-center justify-center rounded-(--radius-round) bg-accent text-sm font-medium text-on-accent"
+            className="inline-flex size-[34px] items-center justify-center rounded-(--radius-round) bg-tobacco font-serif text-lg leading-none text-[var(--cover-ink)]"
           >
             {initialsOf(user.name)}
           </span>

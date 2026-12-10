@@ -160,7 +160,7 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
   }
 
   return (
-    <li data-tag-id={tag.id} aria-busy={busy} className="border-t border-border py-2">
+    <li data-tag-id={tag.id} aria-busy={busy} className="border-t border-border py-2 md:py-3.5">
       <div className="flex min-h-11 items-center gap-2 md:gap-3">
         <button
           ref={colorButton}
@@ -177,11 +177,11 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
             if (event.key === 'Escape') setPicking(false);
           }}
           className={cn(
-            'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) border border-border bg-surface aria-disabled:opacity-50 md:size-9',
+            'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-chip) border border-border bg-surface aria-disabled:opacity-50 md:size-7',
             focusRing,
           )}
         >
-          <TagDot color={tag.color} className="size-3.5" />
+          <TagDot color={tag.color} className="size-3" />
         </button>
         <Input
           aria-label={t('nameLabel', { name: tag.name })}
@@ -199,9 +199,9 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
           }}
           onKeyDown={onKeyDown}
           onBlur={() => void rename('blur')}
-          className="flex-1 border-transparent bg-transparent text-ellipsis read-only:opacity-50"
+          className="flex-1 border-transparent bg-transparent text-ellipsis read-only:opacity-50 md:h-9 md:px-2.5 md:text-[15px] md:focus-visible:bg-raised"
         />
-        <span className="text-sm whitespace-nowrap text-muted tabular-nums">
+        <span className="text-[13px] whitespace-nowrap text-muted tabular-nums">
           {tPlurals('books', { count: tag.bookCount })}
         </span>
         <Button

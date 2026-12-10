@@ -4,7 +4,6 @@ import type { LibraryDetail } from '@verso/shared';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { PlusIcon, XIcon } from '@/components/ui/icons';
+import { XIcon } from '@/components/ui/icons';
 import { TagDot } from '@/components/verso';
 import { TAGS_HREF } from '@/features/library/LibraryFilters';
 import { useTags } from '@/features/tags/use-tags';
@@ -29,14 +28,13 @@ export function BookTags({ book }: { book: LibraryDetail }) {
   const ids = book.tags.map((tag) => tag.id);
 
   return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium">{t('tags')}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        {book.tags.length === 0 ? <span className="text-sm text-muted">{t('noTags')}</span> : null}
+    <div className="flex flex-wrap items-center gap-2">
+      <p className="w-[88px] text-[13px] text-muted">{t('tags')}</p>
+      <div className="contents">
         {book.tags.map((tag) => (
           <span
             key={tag.id}
-            className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-(--radius-chip) border border-border bg-surface pr-1 pl-2.5 text-sm"
+            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-(--radius-chip) border border-border pr-1 pl-[9px] text-[13px]"
           >
             <TagDot color={tag.color} />
             <span className="truncate">{tag.name}</span>
@@ -46,20 +44,25 @@ export function BookTags({ book }: { book: LibraryDetail }) {
               disabled={save.isPending}
               onClick={() => save.mutate(ids.filter((id) => id !== tag.id))}
               className={cn(
-                'inline-flex size-8 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground disabled:opacity-50',
+                'inline-flex size-5 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground disabled:opacity-50',
                 focusRing,
               )}
             >
-              <XIcon aria-hidden="true" />
+              <XIcon aria-hidden="true" width={12} height={12} />
             </button>
           </span>
         ))}
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={save.isPending}>
-            <Button variant="secondary" size="sm">
-              <PlusIcon />
+            <button
+              type="button"
+              className={cn(
+                'inline-flex h-7 items-center rounded-(--radius-chip) border border-dashed border-border px-[9px] text-[13px] text-muted transition-colors hover:border-muted hover:text-foreground disabled:opacity-50',
+                focusRing,
+              )}
+            >
               {t('addTag')}
-            </Button>
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-w-64">
             {available.map((tag) => (

@@ -47,7 +47,7 @@ export function BookMenu({ book }: { book: LibraryDetail }) {
             aria-label={t('menu', { title: book.title })}
             aria-busy={run.isPending}
             className={cn(
-              'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) border border-border bg-raised text-foreground disabled:opacity-50',
+              'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) border border-border bg-surface text-foreground transition-colors hover:border-muted disabled:opacity-50 md:size-10',
               focusRing,
             )}
           >

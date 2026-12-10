@@ -103,6 +103,7 @@
   },
   "shell": {
     "wordmark": "Verso",
+    "back": "Back",
     "mainNav": "Main navigation",
     "tabBar": "Primary navigation",
     "home": "Home",
@@ -131,7 +132,7 @@
     "seeAll": "See all results",
     "searching": "Searching",
     "noMatch": "No books match ‘{query}’",
-    "noMatchHint": "Check the spelling or try another title or author.",
+    "noMatchHint": "Check the spelling, or search by author or ISBN.",
     "quickError": "Search is not available right now.",
     "retry": "Try again",
     "page": {
@@ -144,6 +145,9 @@
       "genreChip": "Genre: {genre}",
       "removeGenre": "Remove genre filter {genre}",
       "manualAdd": "Can’t find your book? Add it manually",
+      "manualAddHint": "Can’t find your book?",
+      "manualAddLink": "Add it manually",
+      "inputPlaceholder": "Title, author or ISBN",
       "loadMore": "Load more",
       "showMoreMatches": "Show more matches ({count})",
       "hideMoreMatches": "Hide more matches ({count})",
@@ -228,6 +232,7 @@
     "readMore": "Read more",
     "readLess": "Read less",
     "worksHeading": "Books",
+    "worksCount": "{count, plural, one {# work} other {# works}}",
     "worksEmpty": "No books found for this author",
     "worksEmptyHint": "Try searching for one of their books.",
     "coverAlt": "Cover of {title}",
@@ -241,6 +246,7 @@
   },
   "series": {
     "worksHeading": "Books in this series",
+    "label": "Series",
     "readProgress": "You’ve read {count} of {total}",
     "worksEmpty": "No books found in this series",
     "worksEmptyHint": "This series has no books yet.",
@@ -365,6 +371,7 @@
     },
     "reading": {
       "heading": "Currently reading",
+      "count": "{count, plural, one {# book} other {# books}}",
       "carousel": "Books you are reading",
       "empty": "You're not reading anything right now",
       "emptyAction": "Pick your next book",
@@ -381,11 +388,14 @@
     },
     "goal": {
       "heading": "Yearly goal",
+      "headingYear": "{year} goal",
       "barLabel": "Books read in {year}",
       "set": "Set a yearly goal",
       "of": "of {target} books",
       "reached": "Goal reached",
-      "toGo": "{count} to go"
+      "toGo": "{count} to go",
+      "toGoIn": "{count} to go in {days, plural, one {# day} other {# days}}",
+      "onTrack": "on track"
     },
     "month": {
       "heading": "This month",
@@ -624,6 +634,9 @@
     "pages": "Pages",
     "percent": "Percent",
     "pageField": "Current page (of {total})",
+    "pageLabel": "Current page",
+    "ofTotal": "of {total}",
+    "lastAt": "last at {position}",
     "percentField": "Current percentage",
     "dateField": "Date",
     "helperPages": "{count, plural, =0 {No new pages since your last session} one {+# page since your last session} other {+# pages since your last session}}",
@@ -672,6 +685,7 @@
     "errorBody": "Check your connection and try again."
   },
   "bookDetail": {
+    "backLabel": "Library",
     "title": "My book",
     "tabsLabel": "Book sections",
     "tabSessions": "Sessions",

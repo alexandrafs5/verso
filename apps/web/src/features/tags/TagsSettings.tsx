@@ -15,8 +15,10 @@ export function TagsSettings() {
 
   return (
     <section aria-labelledby="tags-heading">
-      <h2 id="tags-heading">{t('title')}</h2>
-      <p className="mt-1 mb-6 text-muted">{t('intro')}</p>
+      <h2 id="tags-heading" className="font-serif text-[30px] leading-[1.15] font-medium">
+        {t('title')}
+      </h2>
+      <p className="mt-1.5 mb-7 text-[15px] text-muted">{t('intro')}</p>
       <TagList />
     </section>
   );

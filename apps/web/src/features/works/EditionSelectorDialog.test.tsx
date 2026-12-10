@@ -119,7 +119,7 @@ describe('EditionSelectorDialog', () => {
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Edition: English · Grove · 1994 · 144 pages')).toBeVisible();
-    expect(screen.getByText('First published 1955 · 144 pages')).toBeVisible();
+    expect(screen.getByText('First published 1955')).toBeVisible();
     // The chosen edition has no cover: the generated one shows, not the work cover.
     expect(document.querySelector('img[src="https://covers.example/work.jpg"]')).toBeNull();
   });

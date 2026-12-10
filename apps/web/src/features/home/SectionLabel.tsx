@@ -15,7 +15,7 @@ export function SectionLabel({
     <h2
       id={id}
       className={cn(
-        'font-sans text-xs font-semibold tracking-[0.08em] text-muted uppercase',
+        'font-sans text-[13px] font-semibold tracking-[0.08em] text-muted uppercase',
         className,
       )}
     >

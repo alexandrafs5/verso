@@ -31,3 +31,14 @@ export function tabItems(username: string): NavItem[] {
     { key: 'profile', href: `/u/${username}`, Icon: UserIcon },
   ];
 }
+
+/** Screens that own a tab: they show the wordmark on mobile; every other screen shows a back arrow. */
+export function isTabRoot(pathname: string, username: string): boolean {
+  return (
+    pathname === '/home' ||
+    pathname === '/library' ||
+    pathname === '/search' ||
+    pathname === '/stats' ||
+    pathname === `/u/${username}`
+  );
+}

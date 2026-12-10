@@ -11,7 +11,7 @@ const VIEWS: { view: LibraryView; Icon: typeof GridIcon }[] = [
   { view: 'list', Icon: ListIcon },
 ];
 
-/** Icon plus text label, as the UI rules ask. */
+/** Icon-only segmented control, as in the design prototype; each button carries its name. */
 export function ViewToggle() {
   const t = useTranslations('libraryPage');
   const current = useLibraryView();
@@ -29,13 +29,13 @@ export function ViewToggle() {
           aria-pressed={current === view}
           onClick={() => saveLibraryView(view)}
           className={cn(
-            'inline-flex min-h-11 items-center gap-2 rounded-(--radius-chip) px-3 text-sm font-medium text-muted md:min-h-9',
-            'hover:text-foreground aria-pressed:bg-raised aria-pressed:text-foreground',
+            'inline-flex min-h-11 w-11 items-center justify-center rounded-(--radius-chip) text-muted md:h-[34px] md:min-h-0 md:w-9',
+            'hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground',
             focusRing,
           )}
         >
           <Icon aria-hidden="true" />
-          {t(view)}
+          <span className="sr-only">{t(view)}</span>
         </button>
       ))}
     </div>

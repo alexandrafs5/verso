@@ -10,12 +10,13 @@ import { AuthorHeader } from './AuthorHeader';
 import { AuthorWorksGrid } from './AuthorWorksGrid';
 import { useAuthor } from './use-author';
 
-const PAGE = 'mx-auto max-w-(--content-max) px-4 py-8';
+// The shell already pads and centers the content (max 1200px).
+const PAGE = 'w-full';
 
 function AuthorSkeleton() {
   return (
     <div className={PAGE}>
-      <BackButton className="mb-4" />
+      <BackButton />
       <div aria-hidden="true" className="space-y-10">
         <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
           <Skeleton className="size-32 rounded-full md:size-40" />
@@ -26,7 +27,7 @@ function AuthorSkeleton() {
             <Skeleton className="h-4 w-2/3" />
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-4 min-[1200px]:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-4 desktop:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i}>
               <Skeleton className="aspect-[2/3] w-full" />
@@ -49,7 +50,7 @@ function AuthorView({ authorRef }: { authorRef: string }) {
     if (isCatalogNotFound(author.error)) {
       return (
         <div className={PAGE}>
-          <BackButton className="mb-4" />
+          <BackButton />
           <EmptyState
             heading={t('notFoundHeading')}
             description={t('notFoundBody')}
@@ -60,7 +61,7 @@ function AuthorView({ authorRef }: { authorRef: string }) {
     }
     return (
       <div className={PAGE}>
-        <BackButton className="mb-4" />
+        <BackButton />
         <ErrorState
           heading={t('errorHeading')}
           description={isRateLimited(author.error) ? t('rateLimited') : t('errorBody')}
@@ -73,10 +74,12 @@ function AuthorView({ authorRef }: { authorRef: string }) {
 
   return (
     <div className={PAGE}>
-      <BackButton className="mb-4" />
+      <BackButton />
       <AuthorHeader author={author.data} />
-      <section className="mt-10">
-        <h2 className="mb-4 font-serif text-2xl">{t('worksHeading')}</h2>
+      <section className="mt-12">
+        <h2 className="mb-5 font-sans text-[13px] font-semibold tracking-[0.08em] text-muted uppercase">
+          {t('worksHeading')}
+        </h2>
         <AuthorWorksGrid works={author.data.works} />
       </section>
     </div>

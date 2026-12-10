@@ -66,7 +66,7 @@ describe('WorkPage', () => {
       'href',
       '/authors/ol%3AOL1A',
     );
-    expect(screen.getByText('First published 1955 · 128 pages')).toBeVisible();
+    expect(screen.getByText('First published 1955')).toBeVisible();
     expect(screen.getByText('A man travels to Comala.')).toBeVisible();
 
     const chips = screen.getAllByRole('link', { name: /Fiction|Fantasy|Zoology/ });

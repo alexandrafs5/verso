@@ -4,10 +4,7 @@ import { GENRE_MAX, SEARCH_QUERY_MAX } from '@verso/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { BackButton } from '@/components/shell/BackButton';
-import { Button } from '@/components/ui/button';
 import { XIcon, SearchIcon } from '@/components/ui/icons';
-import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/verso';
 import { focusRing } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
@@ -25,7 +22,7 @@ export function SearchPage() {
   const t = useTranslations('search');
   const router = useRouter();
   const params = useSearchParams();
-  const { add } = useRecentSearches();
+  const { add, items: recents } = useRecentSearches();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const rawQ = params.get('q') ?? '';
@@ -55,31 +52,31 @@ export function SearchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <BackButton className="mb-4" fallbackHref="/home" />
-      <form role="search" aria-label={t('label')} onSubmit={onSubmit} className="flex gap-2">
-        <div className="relative flex-1">
+    <div className="mx-auto max-w-[880px]">
+      <form role="search" aria-label={t('label')} onSubmit={onSubmit}>
+        <div className="relative">
           <SearchIcon
             width={18}
             height={18}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
           />
-          <Input
+          <input
             ref={inputRef}
             type="search"
             value={text}
             maxLength={SEARCH_QUERY_MAX}
             onChange={(event) => setText(event.target.value)}
             aria-label={t('label')}
-            placeholder={t('placeholder')}
-            className="pl-10"
+            placeholder={t('page.inputPlaceholder')}
+            className={cn(
+              'h-12 w-full rounded-(--radius-input) border border-border bg-surface pr-4 pl-[42px] text-base text-foreground placeholder:text-muted',
+              'outline-none focus-visible:border-brass focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
+            )}
           />
         </div>
-        <Button type="submit">{t('submit')}</Button>
       </form>
-
-      <h1 className="mt-8 font-serif text-2xl">{t('page.heading')}</h1>
+      <h1 className="sr-only">{t('page.heading')}</h1>
 
       {genre ? (
         <div className="mt-3">
@@ -100,9 +97,32 @@ export function SearchPage() {
         </div>
       ) : null}
 
-      <div className="mt-4">
+      <div className="mt-6">
         {hasSearch ? (
           <SearchResultsList q={q ?? undefined} genre={genre} />
+        ) : recents.length > 0 ? (
+          <div className="mt-1">
+            <p className="text-[13px] text-muted">{t('recent.heading')}</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {recents.map((item) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      add(item);
+                      router.push(searchHref(item));
+                    }}
+                    className={cn(
+                      'h-[34px] rounded-(--radius-chip) border border-border bg-surface px-3 text-sm transition-colors hover:border-muted',
+                      focusRing,
+                    )}
+                  >
+                    {item}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <EmptyState heading={t('page.promptHeading')} description={t('page.promptBody')} />
         )}

@@ -1,20 +1,22 @@
 'use client';
 
 import { type BookStatus, type LibraryDetail, pickCoverTone } from '@verso/shared';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { AddToLibraryButton, BookCover, ProgressBar, RatingInput } from '@/components/verso';
-import { authorHref } from '@/features/catalog/hrefs';
 import { useLibraryFormat } from '@/features/library/library-format';
 import { useChangeEdition } from '@/features/library/use-change-edition';
 import { useChangeStatus } from '@/features/library/use-change-status';
 import { LogProgress } from '@/features/progress/LogProgress';
 import { useMe } from '@/features/me/use-me';
 import { languageName } from '@/features/works/edition-utils';
+import { BookTitleBlock } from '@/features/works/BookTitleBlock';
 import { EditionSelectorDialog } from '@/features/works/EditionSelectorDialog';
+import { Synopsis } from '@/features/works/Synopsis';
+import { pickDescription } from '@/features/works/edition-utils';
+import { useWork } from '@/features/works/use-work';
 import { useWorkEditions } from '@/features/works/use-work-editions';
 import { cn } from '@/lib/utils';
 import { BOOK_LAYOUT } from './book-detail-layout';
@@ -32,6 +34,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
   const changeStatus = useChangeStatus();
   const changeEdition = useChangeEdition();
   const editions = useWorkEditions(book.workRef);
+  const work = useWork(book.workRef).data ?? null;
   const setRating = useSetRating(book.userBookId);
   const [logging, setLogging] = useState(false);
   const [selecting, setSelecting] = useState(false);
@@ -54,6 +57,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
   ].filter((part): part is string => part !== null && part !== '');
   const rating = setRating.isPending ? (setRating.variables ?? null) : book.rating;
   const progress = book.progress;
+  const description = work ? pickDescription(work.description, editions.data ?? [], locale) : null;
 
   return (
     <div className={BOOK_LAYOUT}>
@@ -68,45 +72,13 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
             : td('coverAlt', { title: book.title })
         }
         tone={pickCoverTone(book.title)}
-        className="mx-auto w-48 md:mx-0 md:w-64 [&_img]:shadow-(--shadow-high)"
+        hero
+        className="mx-auto w-[168px] md:mx-0 md:w-[260px]"
       />
-      <div className="flex min-w-0 flex-col items-start gap-4">
-        <div className="flex w-full items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words font-serif">{book.title}</h1>
-            {book.authors.length > 0 ? (
-              <p className="mt-1 text-muted">
-                {book.authors.map((author, index) => (
-                  <span key={author.ref}>
-                    {index > 0 ? ', ' : null}
-                    <Link
-                      href={authorHref(author.ref)}
-                      className={cn('rounded-sm underline-offset-2 hover:underline', focusRing)}
-                    >
-                      {author.name}
-                    </Link>
-                  </span>
-                ))}
-              </p>
-            ) : null}
-          </div>
-          <BookMenu book={book} />
-        </div>
+      <div className="flex min-w-0 flex-col gap-[22px]">
+        <BookTitleBlock title={book.title} authors={book.authors} work={work} />
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          {details.length > 0 ? <p>{td('edition', { details: details.join(' · ') })}</p> : null}
-          <Button
-            ref={changeButton}
-            variant="secondary"
-            size="sm"
-            disabled={!editions.data || changeEdition.isPending}
-            onClick={() => setSelecting(true)}
-          >
-            {td('change')}
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
           <AddToLibraryButton
             status={book.status}
             labels={{
@@ -122,33 +94,61 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
             }}
             pending={changeStatus.isPending}
           />
-          {book.readCount >= 2 ? (
-            <span className="text-sm text-muted">
-              <span aria-hidden="true">{td('rereadLine', { count: book.readCount })}</span>
-              <span className="sr-only">{td('readCount', { count: book.readCount })}</span>
-            </span>
+          {progress ? (
+            <Button ref={logButton} onClick={() => setLogging(true)}>
+              {td('logProgress')}
+            </Button>
           ) : null}
+          <BookMenu book={book} />
         </div>
 
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-muted md:justify-start">
+          {details.length > 0 ? <p>{td('edition', { details: details.join(' · ') })}</p> : null}
+          {details.length > 0 ? <span aria-hidden="true">·</span> : null}
+          <button
+            ref={changeButton}
+            type="button"
+            disabled={!editions.data || changeEdition.isPending}
+            onClick={() => setSelecting(true)}
+            className={cn(
+              'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline disabled:opacity-50 md:min-h-0',
+              focusRing,
+            )}
+          >
+            {td('change')}
+          </button>
+        </div>
+
+        {book.readCount >= 2 ? (
+          <p className="-mt-3 text-center text-[13px] text-muted md:text-left">
+            <span aria-hidden="true">{td('rereadLine', { count: book.readCount })}</span>
+            <span className="sr-only">{td('readCount', { count: book.readCount })}</span>
+          </p>
+        ) : null}
+
         {progress ? (
-          <div className="w-full max-w-md space-y-2">
-            <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="w-full max-w-[520px]">
+            <ProgressBar valueBp={progress.percentBp} label={td('progressLabel')} />
+            <div className="mt-2 flex justify-between gap-3 text-[13px] text-muted tabular-nums">
               <span>
                 {progress.percentBp === 0 && progress.currentPage === null
                   ? td('notStarted')
                   : format.progress(progress)}
               </span>
-              <Button ref={logButton} size="sm" onClick={() => setLogging(true)}>
-                {td('logProgress')}
-              </Button>
+              <span>
+                {progress.currentPage !== null && progress.pageCount !== null
+                  ? t('home.reading.pagesLeft', {
+                      count: Math.max(0, progress.pageCount - progress.currentPage),
+                    })
+                  : null}
+              </span>
             </div>
-            <ProgressBar valueBp={progress.percentBp} label={td('progressLabel')} />
           </div>
         ) : null}
 
         {ratingStyle && book.status === 'READ' ? (
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{td('rating')}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="w-20 text-[13px] text-muted">{td('rating')}</p>
             <RatingInput
               value={rating}
               style={ratingStyle}
@@ -164,6 +164,15 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
         ) : null}
 
         <BookTags book={book} />
+
+        {description ? (
+          <Synopsis
+            className="max-w-[620px]"
+            text={description}
+            readMoreLabel={t('work.readMore')}
+            readLessLabel={t('work.readLess')}
+          />
+        ) : null}
       </div>
 
       <LogProgress

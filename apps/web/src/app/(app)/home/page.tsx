@@ -1,5 +1,5 @@
-import { HomePage } from '@/features/home/HomePage';
+import { HomeContent } from '@/features/home/HomeContent';
 
 export default function HomeRoute() {
-  return <HomePage />;
+  return <HomeContent />;
 }

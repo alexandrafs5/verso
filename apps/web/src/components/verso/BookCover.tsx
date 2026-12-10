@@ -23,6 +23,8 @@ type BookCoverProps = {
   tone: CoverTone;
   size: BookCoverSize;
   loading?: boolean;
+  /** The large cover of a book page: a deeper shadow. */
+  hero?: boolean;
   className?: string;
 };
 
@@ -34,6 +36,7 @@ export function BookCover({
   tone,
   size,
   loading = false,
+  hero = false,
   className,
 }: BookCoverProps) {
   // Remember which URL failed so a new URL gets a fresh attempt.
@@ -66,11 +69,14 @@ export function BookCover({
           alt={coverAlt}
           loading="lazy"
           onError={() => setFailedUrl(coverUrl ?? null)}
-          className="aspect-[2/3] w-full rounded-l-(--radius-cover-spine) rounded-r-(--radius-cover-open) bg-border object-cover"
+          className={cn(
+            'aspect-[2/3] w-full rounded-l-(--radius-cover-spine) rounded-r-(--radius-cover-open) bg-border object-cover',
+            hero ? 'shadow-(--shadow-cover-hero)' : 'shadow-(--shadow-cover)',
+          )}
         />
       ) : (
         <div role="img" aria-label={coverAlt}>
-          <GeneratedCover title={title} author={author} tone={tone} />
+          <GeneratedCover title={title} author={author} tone={tone} hero={hero} />
         </div>
       )}
     </div>

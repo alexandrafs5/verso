@@ -32,7 +32,7 @@ export function ArchivedRow({ book, onLeaveStart }: ArchivedRowProps) {
   return (
     <div
       aria-busy={pending}
-      className="flex flex-col gap-3 border-t border-border py-3 md:flex-row md:items-center md:gap-4"
+      className="flex flex-col gap-3 border-b border-border py-3.5 md:flex-row md:items-center md:gap-3.5"
     >
       <div className="flex min-w-0 flex-1 items-start gap-4">
         <BookCover
@@ -41,12 +41,12 @@ export function ArchivedRow({ book, onLeaveStart }: ArchivedRowProps) {
           coverUrl={book.coverUrl}
           coverAlt={coverAlt(book)}
           tone={pickCoverTone(book.title)}
-          className="w-12"
+          className="w-8"
         />
         <div className="min-w-0">
-          <p className="font-serif text-lg leading-snug break-words">{book.title}</p>
-          <p className="text-sm break-words text-muted">{book.authors.join(', ')}</p>
-          <p className="text-sm text-muted">
+          <p className="font-serif text-xl leading-snug break-words">{book.title}</p>
+          <p className="text-[13px] break-words text-muted">{book.authors.join(', ')}</p>
+          <p className="text-[13px] text-muted">
             {t('archivedOn', { date: format.day(book.archivedAt) })}
           </p>
         </div>

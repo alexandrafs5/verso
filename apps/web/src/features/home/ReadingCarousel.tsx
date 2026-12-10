@@ -17,7 +17,9 @@ export function ReadingCarousel({ books }: { books: HomeReadingItem[] }) {
       <div className="mb-5 flex items-baseline justify-between">
         <SectionLabel id="home-reading">{t('heading')}</SectionLabel>
         {books.length > 0 ? (
-          <span className="text-[13px] text-muted tabular-nums">{books.length}</span>
+          <span className="text-[13px] text-muted tabular-nums">
+            {t('count', { count: books.length })}
+          </span>
         ) : null}
       </div>
       {books.length === 0 ? (

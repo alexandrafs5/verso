@@ -24,7 +24,7 @@ export function TagChip({ name, color, selected = false, onToggle, className }: 
   );
 
   const base = cn(
-    'inline-flex max-w-full items-center gap-2 rounded-(--radius-chip) border px-2.5 text-sm text-foreground',
+    'inline-flex max-w-full items-center gap-1.5 rounded-(--radius-chip) border px-2.5 text-[13px] text-foreground',
     selected ? 'border-accent bg-raised' : 'border-border bg-surface',
     className,
   );
@@ -40,7 +40,7 @@ export function TagChip({ name, color, selected = false, onToggle, className }: 
       onClick={onToggle}
       className={cn(
         base,
-        'min-h-11 transition-colors duration-(--duration-fast) hover:bg-raised md:min-h-8',
+        'min-h-11 transition-colors duration-(--duration-fast) hover:bg-raised md:min-h-[30px]',
       )}
     >
       {content}

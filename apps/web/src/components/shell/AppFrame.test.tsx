@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@verso/i18n';
-import { HomePage } from './HomePage';
+import { AppFrame } from './AppFrame';
 
 type SessionState = {
   data: { user: Record<string, unknown> } | null;
@@ -46,7 +46,9 @@ function setup() {
   render(
     <NextIntlClientProvider locale="en" messages={messages.en}>
       <QueryClientProvider client={new QueryClient()}>
-        <HomePage />
+        <AppFrame>
+          <p>home content</p>
+        </AppFrame>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -61,7 +63,7 @@ beforeEach(() => {
   mocks.refetch.mockReset().mockResolvedValue(undefined);
 });
 
-describe('HomePage', () => {
+describe('AppFrame', () => {
   it('shows a skeleton while the session loads and does not redirect', () => {
     setSession({ isPending: true });
     setup();
@@ -93,7 +95,7 @@ describe('HomePage', () => {
     setup();
 
     expect(screen.getByText('home content')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('AL');
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('A');
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 

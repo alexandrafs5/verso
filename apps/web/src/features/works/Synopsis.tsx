@@ -41,7 +41,10 @@ export function Synopsis({ text, readMoreLabel, readLessLabel, className }: Syno
       <p
         ref={ref}
         id={id}
-        className={cn('break-words', expanded ? 'whitespace-pre-line' : 'line-clamp-5')}
+        className={cn(
+          'text-base leading-[26px] break-words',
+          expanded ? 'whitespace-pre-line' : 'line-clamp-5',
+        )}
       >
         {expanded ? text : collapsed}
       </p>

@@ -18,6 +18,8 @@ type LibraryControlProps = {
   /** The edition to add. Without it the server picks the default one. */
   editionRef?: string;
   aliases?: string[];
+  /** Smaller buttons, for rows of a list. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -28,6 +30,7 @@ export function LibraryControl({
   libraryStatus,
   editionRef,
   aliases,
+  compact,
   className,
 }: LibraryControlProps) {
   const t = useTranslations();
@@ -101,6 +104,7 @@ export function LibraryControl({
         onAdd={onAdd}
         onChange={onChange}
         pending={add.isPending || change.isPending}
+        compact={compact}
       />
       {readCount >= 2 ? (
         <span className="text-sm text-muted">

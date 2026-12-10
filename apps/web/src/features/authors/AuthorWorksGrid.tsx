@@ -23,12 +23,12 @@ export function AuthorWorksGrid({ works }: { works: WorkSummary[] }) {
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 min-[1200px]:grid-cols-6">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 md:gap-x-7 md:gap-y-10 desktop:grid-cols-6">
       {works.map((work) => (
         <li key={work.ref}>
           <Link
             href={workHref(work.ref)}
-            className={cn('block rounded-(--radius-card) hover:opacity-90', focusRing)}
+            className={cn('block rounded-(--radius-card)', focusRing)}
           >
             <div className="relative">
               <BookCover
@@ -55,13 +55,15 @@ export function AuthorWorksGrid({ works }: { works: WorkSummary[] }) {
                         }
                       : undefined
                   }
-                  className="absolute bottom-1 left-1 max-w-[calc(100%-0.5rem)]"
+                  className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)]"
                 />
               ) : null}
             </div>
-            <p className="mt-2 text-sm leading-snug break-words text-foreground">{work.title}</p>
+            <p className="mt-2.5 font-serif text-lg leading-[1.15] font-medium break-words text-foreground">
+              {work.title}
+            </p>
             {work.firstPublishYear === null ? null : (
-              <p className="text-sm text-muted">{work.firstPublishYear}</p>
+              <p className="mt-0.5 text-xs text-muted">{work.firstPublishYear}</p>
             )}
           </Link>
         </li>

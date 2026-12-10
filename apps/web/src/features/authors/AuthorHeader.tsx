@@ -17,13 +17,13 @@ function AuthorPhoto({ author }: { author: Pick<AuthorDetail, 'name' | 'photoUrl
       src={author.photoUrl as string}
       alt={t('photoAlt', { name: author.name })}
       onError={() => setFailedUrl(author.photoUrl)}
-      className="size-32 shrink-0 rounded-full bg-border object-cover md:size-40"
+      className="size-28 shrink-0 rounded-full bg-border object-cover"
     />
   ) : (
     <div
       role="img"
       aria-label={t('photoAlt', { name: author.name })}
-      className="flex size-32 shrink-0 items-center justify-center rounded-full bg-(--tobacco) font-serif text-4xl text-background md:size-40 md:text-5xl"
+      className="flex size-28 shrink-0 items-center justify-center rounded-full bg-tobacco font-serif text-[46px] font-medium text-(--cover-ink)"
     >
       <span aria-hidden="true">{authorInitials(author.name)}</span>
     </div>
@@ -44,21 +44,30 @@ export function AuthorHeader({ author }: { author: AuthorDetail }) {
   const lifeSpan = useLifeSpan(author);
 
   return (
-    <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
-      <AuthorPhoto author={author} />
-      <div className="min-w-0 flex-1 space-y-3 text-center md:text-left">
-        <h1 className="font-serif text-3xl leading-tight break-words md:text-4xl">{author.name}</h1>
-        {lifeSpan ? <p className="text-muted">{lifeSpan}</p> : null}
-        {author.bio ? (
-          <section aria-label={t('biographyLabel')} className="text-left">
-            <Synopsis
-              text={author.bio}
-              readMoreLabel={t('readMore')}
-              readLessLabel={t('readLess')}
-            />
-          </section>
-        ) : null}
+    <div>
+      <div className="flex flex-wrap items-center gap-7">
+        <AuthorPhoto author={author} />
+        <div className="min-w-0">
+          <h1 className="font-serif text-4xl leading-[1.05] font-medium break-words md:text-[56px] md:leading-[1.05]">
+            {author.name}
+          </h1>
+          <p className="mt-1.5 text-[15px] text-muted">
+            {[lifeSpan, t('worksCount', { count: author.works.length })]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
       </div>
+      {author.bio ? (
+        <section aria-label={t('biographyLabel')} className="mt-7">
+          <Synopsis
+            className="max-w-[680px]"
+            text={author.bio}
+            readMoreLabel={t('readMore')}
+            readLessLabel={t('readLess')}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

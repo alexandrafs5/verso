@@ -25,7 +25,7 @@ export function GenreChips({ genres }: { genres: string[] }) {
           <Link
             href={searchHref('', chip.subject)}
             className={cn(
-              'inline-flex min-h-11 items-center rounded-(--radius-chip) border border-border bg-surface px-3 text-sm hover:bg-raised md:min-h-8',
+              'inline-flex h-6 items-center rounded-(--radius-chip) border border-border px-2 text-xs text-muted transition-colors hover:border-muted hover:text-foreground',
               focusRing,
             )}
           >

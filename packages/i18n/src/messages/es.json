@@ -103,6 +103,7 @@
   },
   "shell": {
     "wordmark": "Verso",
+    "back": "Atrás",
     "mainNav": "Navegación principal",
     "tabBar": "Navegación principal",
     "home": "Inicio",
@@ -144,6 +145,9 @@
       "genreChip": "Género: {genre}",
       "removeGenre": "Quitar el filtro de género {genre}",
       "manualAdd": "¿No encuentras tu libro? Añádelo a mano",
+      "manualAddHint": "¿No encuentras tu libro?",
+      "manualAddLink": "Añádelo a mano",
+      "inputPlaceholder": "Título, autor o ISBN",
       "loadMore": "Cargar más",
       "showMoreMatches": "Mostrar más coincidencias ({count})",
       "hideMoreMatches": "Ocultar más coincidencias ({count})",
@@ -228,6 +232,7 @@
     "readMore": "Leer más",
     "readLess": "Leer menos",
     "worksHeading": "Libros",
+    "worksCount": "{count, plural, one {# obra} other {# obras}}",
     "worksEmpty": "No encontramos libros de este autor",
     "worksEmptyHint": "Prueba buscando uno de sus libros.",
     "coverAlt": "Portada de {title}",
@@ -241,6 +246,7 @@
   },
   "series": {
     "worksHeading": "Libros de esta serie",
+    "label": "Serie",
     "readProgress": "Has leído {count} de {total}",
     "worksEmpty": "No encontramos libros en esta serie",
     "worksEmptyHint": "Esta serie todavía no tiene libros.",
@@ -365,6 +371,7 @@
     },
     "reading": {
       "heading": "Leyendo ahora",
+      "count": "{count, plural, one {# libro} other {# libros}}",
       "carousel": "Libros que estás leyendo",
       "empty": "Ahora no estás leyendo nada",
       "emptyAction": "Elige tu próximo libro",
@@ -381,11 +388,14 @@
     },
     "goal": {
       "heading": "Meta anual",
+      "headingYear": "Meta {year}",
       "barLabel": "Libros leídos en {year}",
       "set": "Fijar una meta anual",
       "of": "de {target} libros",
       "reached": "Meta alcanzada",
-      "toGo": "{count, plural, one {Falta #} other {Faltan #}}"
+      "toGo": "{count, plural, one {Falta #} other {Faltan #}}",
+      "toGoIn": "{count, plural, one {Falta #} other {Faltan #}} en {days, plural, one {# día} other {# días}}",
+      "onTrack": "vas bien"
     },
     "month": {
       "heading": "Este mes",
@@ -624,6 +634,9 @@
     "pages": "Páginas",
     "percent": "Porcentaje",
     "pageField": "Página actual (de {total})",
+    "pageLabel": "Página actual",
+    "ofTotal": "de {total}",
+    "lastAt": "última vez en {position}",
     "percentField": "Porcentaje actual",
     "dateField": "Fecha",
     "helperPages": "{count, plural, =0 {Sin páginas nuevas desde tu última sesión} one {+# página desde tu última sesión} other {+# páginas desde tu última sesión}}",
@@ -672,6 +685,7 @@
     "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   },
   "bookDetail": {
+    "backLabel": "Biblioteca",
     "title": "Mi libro",
     "tabsLabel": "Secciones del libro",
     "tabSessions": "Sesiones",
