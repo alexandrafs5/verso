@@ -60,6 +60,25 @@ export class AnnotationsRepository {
     return row?.userBookId ?? null;
   }
 
+  /** The distinct percents of a book's annotations, to move their pages in one write each. */
+  async percentsOf(tx: PrismaTransaction, userBookId: string): Promise<number[]> {
+    const rows = await tx.annotation.findMany({
+      where: { userBookId, percentBp: { not: null } },
+      select: { percentBp: true },
+      distinct: ['percentBp'],
+    });
+    return rows.map((row) => row.percentBp as number);
+  }
+
+  async setPage(
+    tx: PrismaTransaction,
+    userBookId: string,
+    percentBp: number,
+    page: number | null,
+  ): Promise<void> {
+    await tx.annotation.updateMany({ where: { userBookId, percentBp }, data: { page } });
+  }
+
   /** The annotation and the book a note of the user belongs to, or null. */
   async findNoteRef(
     userId: string,

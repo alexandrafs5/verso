@@ -399,7 +399,7 @@ Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), c
 | `catalog` | Book and author search, work and edition reads (cached), ISBN resolution, authors, series, the viewer's `libraryStatus` on those reads, persisting works and editions when added, manual book creation | infra/catalog, library (`LibraryStatusModule` only) |
 | `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal) |
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
-| `annotations` | Highlights, bookmarks, notes, visibility toggles | social (visibility) |
+| `annotations` | Highlights, bookmarks, notes, visibility toggles (routes and `UserBook` lock live in `library`, SPEC 32) | reading (positions), social (visibility) |
 | `reviews` | Create, update, delete review; work-page review list | social (access) |
 | `stats` | Stats and calendar queries | reading, library |
 | `social` | Public profiles, user search, follow, requests, followers lists, remove follower, privacy policies | notifications |
@@ -526,10 +526,10 @@ Conventions:
 | GET / POST | `/v1/library/{id}/sessions` | `GET ?cursor=&limit=`: sessions of every reading of the book, newest `localDate` first, `limit` 1–60, default 30; 200 `{ items, nextCursor }`; 400 `VALIDATION_ERROR` or `INVALID_CURSOR`; no rate limit bucket. `POST` `{ localDate?, page? or percentBp? }` (exactly one of page and percentBp; the date defaults to today in the user's time zone and is never after it, 400 `READING_DATE_IN_FUTURE`): logs the new position on the open reading. 201 `{ session, reading, suggestFinish, streak }`. 409 `NO_OPEN_READING`, 422 `PAGE_COUNT_UNKNOWN` or `PROGRESS_OUT_OF_RANGE`. Counts against `writes`. 404 `NOT_FOUND` for a missing, foreign or archived book. The reading follows the session with the latest date. The `UserBook` row is locked (SPEC 26) |
 | PATCH / DELETE | `/v1/sessions/{id}` | `PATCH` `{ localDate?, page? or percentBp? }`, at least one: 200 as the `POST`. `DELETE`: 204. Both recompute the reading's sessions, 404 `NOT_FOUND` for a missing, foreign or archived-book session, and count against `writes`. A `FINISHED` or `ABANDONED` reading's progress is not changed by its sessions (SPEC 26) |
 | GET | `/v1/me/streak` | Current, longest, last 7 days |
-| GET / POST | `/v1/library/{id}/annotations` | List (by page) and create highlight or bookmark |
-| PATCH / DELETE | `/v1/annotations/{id}` | Edit, visibility, delete |
-| POST | `/v1/annotations/{id}/notes` | Add note |
-| PATCH / DELETE | `/v1/notes/{id}` | Edit, visibility, delete |
+| GET / POST | `/v1/library/{id}/annotations` | `GET ?cursor=&limit=`: highlights and bookmarks by position with all their notes, `limit` 1–60, default 30; 200 `{ items, nextCursor }`; 400 `VALIDATION_ERROR` or `INVALID_CURSOR`; no rate limit bucket. `POST` `{ type, text?, page? or percentBp?, visibility? }`: 201 with the annotation. `text` (1–5,000) is for highlights only. 422 `PAGE_COUNT_UNKNOWN` or `PROGRESS_OUT_OF_RANGE`. Each item and note carries `visibility`, `effective` and `inherited`. 404 `NOT_FOUND` for a missing, foreign or archived book. Writes count against `writes` and lock the `UserBook` row. Changing the edition keeps `percentBp` and recomputes `page` (SPEC 32) |
+| PATCH / DELETE | `/v1/annotations/{id}` | `PATCH` `{ text?, page? or percentBp?, visibility? }`: 200 with the annotation; 422 `ANNOTATION_TEXT_NOT_ALLOWED` for text on a bookmark. `DELETE`: 204, notes included. 404 `NOT_FOUND` (SPEC 32) |
+| POST | `/v1/annotations/{id}/notes` | `{ body, visibility? }`, 1–20,000 characters: 201 with the annotation. 404 `NOT_FOUND` (SPEC 32) |
+| PATCH / DELETE | `/v1/notes/{id}` | `PATCH` `{ body?, visibility? }`: 200 with the annotation. `DELETE`: 204. 404 `NOT_FOUND` (SPEC 32) |
 | PUT / DELETE | `/v1/library/{id}/review` | Upsert or delete review |
 
 **Stats**: `GET /v1/me/stats?from=&to=` · `GET /v1/me/stats/calendar?year=`

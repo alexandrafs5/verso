@@ -184,6 +184,18 @@ export class AnnotationsService {
     if (!annotation.notes.some((note) => note.id === id)) throw notFound();
   }
 
+  /** Edition change (SPEC 32): every annotation keeps its percent and takes the new page. */
+  async convertForEdition(
+    tx: PrismaTransaction,
+    userBookId: string,
+    pageCount: number | null,
+  ): Promise<void> {
+    for (const percentBp of await this.repo.percentsOf(tx, userBookId)) {
+      const { page } = this.readings.position({ percentBp }, pageCount);
+      await this.repo.setPage(tx, userBookId, percentBp, page);
+    }
+  }
+
   /** Read again under the lock: the item may be gone since the book was looked up. */
   private async require(tx: PrismaTransaction, userId: string, id: string) {
     const row = await this.repo.find(tx, userId, id);

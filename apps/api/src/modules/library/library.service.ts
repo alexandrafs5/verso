@@ -11,6 +11,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
+import { AnnotationsService } from '../annotations/annotations.service.js';
 import type { AuthUser } from '../auth/index.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { ReadingService, type StatusCommand } from '../reading/reading.service.js';
@@ -33,6 +34,7 @@ export class LibraryService {
     @Inject(LibraryRepository) private readonly repo: LibraryRepository,
     @Inject(CatalogService) private readonly catalog: CatalogService,
     @Inject(ReadingService) private readonly readings: ReadingService,
+    @Inject(AnnotationsService) private readonly annotations: AnnotationsService,
   ) {}
 
   /**
@@ -146,8 +148,9 @@ export class LibraryService {
       if (editionId !== undefined && editionId !== edition.id) {
         await this.repo.setEdition(tx, user.id, userBookId, editionId);
         edition = await this.repo.findEdition(tx, user.id, userBookId);
-        // The readings keep their place in the book on the new page count (SPEC 26).
+        // Readings and annotations keep their place on the new page count (SPEC 26, SPEC 32).
         await this.readings.convertForEdition(tx, userBookId, edition.pageCount);
+        await this.annotations.convertForEdition(tx, userBookId, edition.pageCount);
       }
       // Counted under the lock, so the status and the count belong to the same moment.
       const finished = await this.readings.countFinished([userBookId], tx);

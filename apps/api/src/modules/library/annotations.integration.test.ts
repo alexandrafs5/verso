@@ -375,6 +375,46 @@ describe('annotations (HTTP, real Postgres, fake provider)', () => {
     });
   });
 
+  describe('edition change', () => {
+    it('keeps the percent and recomputes the page', async () => {
+      const book = await saved('READING', 300);
+      await highlight(book, 150);
+      await add(book, { type: 'BOOKMARK', page: 30 });
+      const change = async (pageCount: number | null) => {
+        const editionKey = uniqueKey('M');
+        fake.addEdition({
+          olEditionKey: editionKey,
+          olWorkKey: book.work.key,
+          title: `${TAG} other`,
+          isbn10: null,
+          isbn13: null,
+          publisher: null,
+          publishYear: 1960,
+          language: 'es',
+          pageCount,
+          format: 'PAPERBACK',
+          coverUrl: null,
+          translatedFrom: null,
+        });
+        // The edition list is cached: a new edition needs the cache gone.
+        await prisma.externalCache.deleteMany({ where: { key: { contains: book.work.key } } });
+        await send('patch', `/v1/library/${book.userBookId}`, book.cookie)
+          .send({ editionRef: `ol:${editionKey}` })
+          .expect(200);
+        return (await list(book)).items.map((item) => [item.page, item.percentBp]);
+      };
+
+      expect(await change(500)).toEqual([
+        [50, 1000],
+        [250, 5000],
+      ]);
+      expect(await change(null)).toEqual([
+        [null, 1000],
+        [null, 5000],
+      ]);
+    });
+  });
+
   describe('inherited visibility', () => {
     it('follows the book, then the account', async () => {
       const book = await saved();
