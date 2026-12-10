@@ -19,7 +19,7 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div className={cn('flex flex-col items-start gap-1.5 py-12 text-left md:py-16', className)}>
+    <div className={cn('mx-auto flex w-full max-w-[600px] flex-col items-center gap-1.5 px-4 py-12 text-center md:py-16', className)}>
       <Heading className="text-[26px] leading-tight break-words">{heading}</Heading>
       <p className="text-[15px] break-words text-muted">{description}</p>
       {action ? (
