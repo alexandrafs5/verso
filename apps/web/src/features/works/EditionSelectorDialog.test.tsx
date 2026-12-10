@@ -110,6 +110,27 @@ describe('EditionSelectorDialog', () => {
     );
   });
 
+  it('scrolls only the list, so Confirm stays in view with many editions', async () => {
+    const many = Array.from({ length: 40 }, (_, i) =>
+      edition(`ol:OL${100 + i}M`, {
+        language: 'en',
+        publisher: `Press ${i}`,
+        publishYear: 1900 + i,
+      }),
+    );
+    open(many);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+
+    const dialog = screen.getByRole('dialog');
+    const scroll = within(dialog).getByTestId('edition-scroll');
+    expect(scroll).toHaveClass('overflow-y-auto');
+    expect(within(scroll).getAllByRole('listitem')).toHaveLength(40);
+    // The footer buttons are outside the scrolling area.
+    expect(scroll).not.toContainElement(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(scroll).not.toContainElement(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(dialog).toHaveClass('overflow-hidden');
+  });
+
   it('selecting another edition closes the modal and updates S3', async () => {
     open([spanish, english]);
     await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
