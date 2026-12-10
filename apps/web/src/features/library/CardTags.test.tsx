@@ -266,3 +266,38 @@ describe('library card menu: two books saving', () => {
     await waitFor(() => expect(loads()).toBe(2));
   });
 });
+
+describe('hiding from the quick menu (SPEC 33)', () => {
+  const tp = messages.en.bookPrivacy;
+
+  it.each([
+    [false, tp.hideQuick, true],
+    [true, tp.showQuick, false],
+  ])('sends the other value when hidden is %s', async (hiddenFromProfile, label, sent) => {
+    const fetchMock = mockApi({
+      'GET /api/v1/library': () =>
+        json({
+          items: [{ ...book, hiddenFromProfile }],
+          nextCursor: null,
+          counts: { ALL: 1, READING: 0, READ: 0, WANT_TO_READ: 1, ABANDONED: 0 },
+          total: 1,
+          tags: [],
+        } satisfies LibraryResponse),
+      'GET /api/v1/me': () => json(baseMe),
+      [`PATCH /api/v1/library/${book.userBookId}`]: () =>
+        json({
+          userBookId: book.userBookId,
+          status: book.status,
+          readCount: 0,
+          editionRef: 'ol:OL1M',
+        }),
+    });
+    renderWithProviders(<LibraryPage />);
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: label }));
+
+    const patches = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(bodyOf(patches()[0]?.[1])).toEqual({ hiddenFromProfile: sent });
+  });
+});

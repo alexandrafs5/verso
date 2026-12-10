@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { TAGS_HREF } from './LibraryFilters';
 import { useOpenLogProgress } from '@/features/progress/LogProgressHost';
 import { RemoveBookDialog } from './RemoveBookDialog';
+import { useBookPrivacy } from './use-book-privacy';
 import { useBookTags } from './use-book-tags';
 import { useChangeStatus } from './use-change-status';
 
@@ -35,10 +36,14 @@ type CardMenuProps = {
   className?: string;
 };
 
-/** The quick menu of a grid card: status (SPEC 22), tags (SPEC 23) and removal (SPEC 24). */
+/**
+ * The quick menu of a grid card: status (SPEC 22), tags (SPEC 23),
+ * hiding (SPEC 33) and removal (SPEC 24). */
 export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps) {
   const t = useTranslations();
   const change = useChangeStatus();
+  const privacy = useBookPrivacy(book.userBookId);
+  const pending = change.isPending || privacy.isPending;
   const trigger = useRef<HTMLButtonElement>(null);
   const [removing, setRemoving] = useState(false);
   const openLog = useOpenLogProgress();
@@ -47,9 +52,9 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
   // The trigger is disabled while pending, which drops the focus to the page. Bring it back,
   // unless the user has moved on.
   useEffect(() => {
-    if (!change.isSuccess && !change.isError) return;
+    if (!change.isSuccess && !change.isError && !privacy.isSuccess && !privacy.isError) return;
     if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true });
-  }, [change.isSuccess, change.isError]);
+  }, [change.isSuccess, change.isError, privacy.isSuccess, privacy.isError]);
 
   const onChange = (status: BookStatus) => {
     if (status === book.status) return;
@@ -60,12 +65,12 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
   return (
     <>
       <DropdownMenu onOpenChange={bookTags.onMenuOpenChange}>
-        <DropdownMenuTrigger asChild disabled={change.isPending}>
+        <DropdownMenuTrigger asChild disabled={pending}>
           <button
             ref={trigger}
             type="button"
             aria-label={t('libraryPage.more', { title: book.title })}
-            aria-busy={change.isPending}
+            aria-busy={pending}
             className={cn(
               'inline-flex size-11 items-center justify-center rounded-(--radius-chip) bg-[rgb(30_26_23/0.82)] text-[var(--cover-ink)] disabled:opacity-50 md:size-[30px]',
               focusRing,
@@ -123,6 +128,12 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
           {/* Aligned with the text of the items that have a check or a dot. */}
           <DropdownMenuItem asChild className="pl-8">
             <Link href={TAGS_HREF}>{t('libraryPage.manageTags')}</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="pl-8"
+            onSelect={() => privacy.mutate({ hiddenFromProfile: !book.hiddenFromProfile })}
+          >
+            {t(book.hiddenFromProfile ? 'bookPrivacy.showQuick' : 'bookPrivacy.hideQuick')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="pl-8" onSelect={() => setRemoving(true)}>

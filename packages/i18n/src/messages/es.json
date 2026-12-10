@@ -893,6 +893,8 @@
     "noteName": "nota {number}: {position}"
   },
   "bookPrivacy": {
+    "hideQuick": "Ocultar del perfil",
+    "showQuick": "Mostrar en el perfil",
     "hide": "Ocultar de mi perfil",
     "show": "Mostrar en mi perfil",
     "visibility": "Visibilidad de las anotaciones",

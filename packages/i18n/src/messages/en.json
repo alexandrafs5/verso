@@ -893,6 +893,8 @@
     "noteName": "note {number}: {position}"
   },
   "bookPrivacy": {
+    "hideQuick": "Hide from profile",
+    "showQuick": "Show on profile",
     "hide": "Hide from my profile",
     "show": "Show on my profile",
     "visibility": "Annotation visibility",
