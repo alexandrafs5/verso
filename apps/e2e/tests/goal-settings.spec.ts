@@ -40,7 +40,7 @@ test.describe('Settings → Yearly goal (M5.6)', () => {
     await page.getByLabel(NUMBER).fill('24');
     await expect(page.getByText(/^24 more to go/)).toBeVisible();
     await page.getByRole('button', { name: 'Save goal' }).click();
-    await expect(page.getByText('Goal saved')).toBeVisible();
+    await expect(page.getByText('Goal updated')).toBeVisible();
     await expect(page.getByLabel(NUMBER)).toHaveValue('24');
     await expect(page.getByRole('button', { name: 'Save goal' })).toBeDisabled();
 
@@ -48,7 +48,8 @@ test.describe('Settings → Yearly goal (M5.6)', () => {
     await expect(page.getByLabel(NUMBER)).toHaveValue('24');
 
     // Client navigation keeps the cache: Home must show the new target.
-    await page.goto('/home');
+    await page.getByRole('link', { name: 'Home' }).first().click();
+    await expect(page).toHaveURL(/\/home$/);
     await expect(page.getByText('of 24 books')).toBeVisible();
   });
 
@@ -60,7 +61,7 @@ test.describe('Settings → Yearly goal (M5.6)', () => {
     await expect(field).toHaveValue('10');
     await field.fill('15');
     await field.press('Enter');
-    await expect(page.getByText('Goal saved')).toBeVisible();
+    await expect(page.getByText('Goal updated')).toBeVisible();
     const payload = await homePayload(page.request);
     expect(payload['goal']).toMatchObject({ year, target: 15 });
   });
@@ -175,6 +176,6 @@ test.describe('Settings → Yearly goal in Spanish', () => {
     await expect(page.getByText('Escribe un número de libros')).toBeVisible();
     await page.getByLabel('Libros este año').fill('12');
     await page.getByRole('button', { name: 'Guardar meta' }).click();
-    await expect(page.getByText('Meta guardada')).toBeVisible();
+    await expect(page.getByText('Meta actualizada')).toBeVisible();
   });
 });

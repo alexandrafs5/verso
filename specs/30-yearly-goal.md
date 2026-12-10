@@ -53,10 +53,10 @@ goalStatusSchema = {
 - **Screen.** `/settings/goal`, heading "Yearly goal", subtitle "Books you want to finish in {year}. Abandoned books don't count." ({year} is the current year in the user's time zone). A large number input (52px, tabular numbers, brass underline) with the unit "books", a hint line and a "Save goal" button, as in `docs/design`.
 - **Input.** Starts with the saved target, or empty. Integer 1 to 999 (the `upsertGoalSchema`); anything else shows an inline error and blocks saving.
 - **Hint line.** Under the number, from the draft value `g` and `finished`:
-  - empty or invalid: "Enter a number of books";
+  - empty: "Enter a number of books"; invalid: "Enter a whole number from 1 to 999.";
   - `g <= finished`: "You've already read {finished} books this year." (singular for 1);
   - otherwise: "{g − finished} more to go · about one every {d} days until December 31", where `d = max(1, round(daysLeft / (g − finished)))` and `daysLeft` is the days from today to 31 December in the user's time zone.
-- **Save.** `PUT /v1/me/goals/{year}`. On success a toast "Goal saved", the saved value stays, and the goal query and Home refresh. On failure the draft stays and an inline error with the problem message shows. The button is disabled while saving or when the draft equals the saved value.
+- **Save.** `PUT /v1/me/goals/{year}`. On success a toast "Goal updated", the saved value stays, and the goal query and Home refresh. On failure the draft stays and a translated inline error shows. The button is disabled while saving or when the draft equals the saved value.
 - **Edition dialog.** `EditionSelectorDialog` limits its height to the viewport (`max-h` with `dvh`). The language chips and the list share one scrollable area; title, conversion note and the Cancel and Confirm footer never scroll away. With few editions nothing changes. Tab order stays chips, list, Cancel, Confirm.
 - **Navigation.** "Yearly goal" joins the Settings sub-navigation after Tags and before Data (DESIGN order is Tags, Yearly goal, Data). `/settings` still opens Tags. Home `GoalCard` links to `/settings/goal`.
 
@@ -73,7 +73,7 @@ goalStatusSchema = {
 ## Implementation plan
 
 1. Shared: `goalStatusSchema` and type in `packages/shared/src/me.ts`, exported; unit tests (null target, bounds).
-2. Domain, pure with unit tests: `GoalPace` in `apps/api/src/modules/library/domain/` (`daysLeft`, `pacePerBook`: day 1, 31 December, `g − finished` of 1, large targets). Web `goalPace` helper reused or aligned with it.
+2. Web, pure with unit tests: `goalHint` and `daysLeftInYear` in `apps/web/src/features/goal/goal-hint.ts` (day 1, 30 and 31 December, one book left, large targets). The API sends no pace, so it needs no domain class (changed at review).
 3. API: `GoalsService.get(user, year)` and `GET /v1/me/goals/:year` in the library module; integration tests: 401, no goal (null), goal set, `finished` counts rereads and ignores undated and other users' readings, year outside current and next (400), malformed year (400), time-zone year edge, another user's goal never shown.
 4. i18n: EN and ES keys for the section, hint variants, toast, errors, nav label. Parity test passes.
 5. Web data layer in `apps/web/src/features/goal/`: `use-goal` (query), `use-save-goal` (mutation), query keys; saving refreshes the goal key and Home. Unit tests.
@@ -88,11 +88,11 @@ goalStatusSchema = {
 - [ ] `finished` counts finished readings dated in that year in the user's time zone, counts a reread twice, and ignores a reading with no finish date; it equals Home's `goal.finished`.
 - [ ] A year other than the current or next one returns 400 `GOAL_YEAR_INVALID`; a malformed year returns 400 `VALIDATION_ERROR`.
 - [ ] Another user's goal and readings never appear.
-- [ ] `GoalPace` returns the right `d` on day 1, on 30 December, with one book left and with a large target.
+- [ ] `goalHint` and `daysLeftInYear` give the right `d` on day 1, on 30 December, with one book left and with a large target, counting from today in the user's time zone.
 - [ ] `/settings/goal` shows the saved target in the input, or an empty input without a goal.
 - [ ] The hint line matches the three cases above and updates while typing.
 - [ ] A value outside 1 to 999 or not an integer shows an inline error and Save stays disabled.
-- [ ] Saving shows "Goal saved", persists after reload, and Home shows the new target without a reload.
+- [ ] Saving shows "Goal updated", persists after reload, and Home shows the new target without a reload.
 - [ ] A failing save keeps the draft and shows an inline error.
 - [ ] "Yearly goal" is in the Settings sub-navigation between Tags and Data; `/settings` still opens Tags.
 - [ ] Home "Set a yearly goal" opens `/settings/goal`.
@@ -135,7 +135,7 @@ Run `docker compose up -d` first. Then `pnpm --filter @verso/shared test` (step 
 | Risk | Mitigation |
 | --- | --- |
 | `finished` differs from Home's count | Both call `ReadingService.finishedBetween` with the same range; an integration test compares them. |
-| Year edge: client and server disagree on the current year | The year in the URL comes from the user's time zone setting (server `GoalPolicy`), not the browser clock; the page reads it from `/v1/me`. |
+| Year edge: browser and account time zones differ | The page takes today from the user's time zone setting (`/v1/me`), the same zone the API checks the year against. |
 | Existing tests expect the `/settings` link | Update them in step 6 and 7 and list them in the PR. |
 
 ## What is **not** in this spec

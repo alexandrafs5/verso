@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { goalSchema, goalStatusSchema } from '@verso/shared';
+import { type GoalStatus, goalSchema, goalStatusSchema } from '@verso/shared';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 
@@ -20,11 +20,12 @@ export function useSaveGoal(year: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (targetBooks: number) => api.put(goalPath(year), goalSchema, { targetBooks }),
-    // Awaited, so the mutation stays pending until the screen has the saved value.
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.goal(year) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.home }),
-      ]),
+    onSuccess: ({ targetBooks }) => {
+      // The answer is the saved value, so the field keeps it even if a refetch fails.
+      queryClient.setQueryData<GoalStatus>(queryKeys.goal(year), (old) =>
+        old ? { ...old, targetBooks } : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    },
   });
 }

@@ -578,12 +578,11 @@
     "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
     "invalid": "Escribe un número entero del 1 al 999.",
     "save": "Guardar meta",
-    "saved": "Meta guardada",
+    "saved": "Meta actualizada",
     "saveFailed": "No pudimos guardar tu meta. Inténtalo de nuevo.",
     "hint": {
       "empty": "Escribe un número de libros",
       "reached": "Ya has leído {count, plural, one {# libro} other {# libros}} este año.",
-      "toGo": "{count, plural, one {Falta #} other {Faltan #}}",
       "pace": "{count, plural, one {Falta #} other {Faltan #}} · aproximadamente uno cada {days, plural, one {día} other {# días}} hasta el 31 de diciembre"
     }
   },

@@ -189,7 +189,7 @@ function EditionDialogBody({
       {/* Only the list scrolls: with many editions the footer stays in view. The padding keeps focus rings from being clipped. */}
       <div
         data-testid="edition-scroll"
-        className="-m-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-1"
+        className="-m-1 flex min-h-32 flex-1 flex-col gap-5 overflow-y-auto p-1"
       >
         <EditionList
           editions={editions}
@@ -248,7 +248,7 @@ export function EditionSelectorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         closeLabel={t('close')}
-        className="flex max-w-xl flex-col overflow-hidden"
+        className="flex max-w-xl flex-col"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusRef.current?.focus();

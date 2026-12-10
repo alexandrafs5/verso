@@ -128,7 +128,6 @@ describe('EditionSelectorDialog', () => {
     // The footer buttons are outside the scrolling area.
     expect(scroll).not.toContainElement(within(dialog).getByRole('button', { name: 'Confirm' }));
     expect(scroll).not.toContainElement(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(dialog).toHaveClass('overflow-hidden');
   });
 
   it('selecting another edition closes the modal and updates S3', async () => {

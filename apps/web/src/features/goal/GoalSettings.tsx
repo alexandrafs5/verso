@@ -6,21 +6,23 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/verso';
-import { goalPace } from '@/features/home/home-format';
 import { useMe } from '@/features/me/use-me';
-import { currentYearIn } from '@/lib/time-zone';
+import { todayIn } from '@/lib/time-zone';
 import { cn } from '@/lib/utils';
-import { goalHint, parseGoalDraft } from './goal-hint';
+import { daysLeftInYear, goalHint, parseGoalDraft } from './goal-hint';
 import { useGoal, useSaveGoal } from './use-goal';
 
 const FIELD_ID = 'goal-books';
 const HINT_ID = `${FIELD_ID}-hint`;
+const ERROR_ID = `${FIELD_ID}-error`;
 
 /** S13 Settings, Yearly goal section (SPEC 30). */
 export function GoalSettings() {
   const t = useTranslations('goalPage');
   const me = useMe();
-  const year = me.data ? currentYearIn(me.data.settings.timeZone) : null;
+  // Today in the account's time zone, which the API also uses for the year.
+  const today = me.data ? todayIn(me.data.settings.timeZone) : null;
+  const year = today === null ? null : Number(today.slice(0, 4));
 
   return (
     <section aria-labelledby="goal-heading">
@@ -31,7 +33,7 @@ export function GoalSettings() {
         {year === null ? '\u00a0' : t('intro', { year })}
       </p>
       {year === null ? <GoalFallback error={me.isError} onRetry={() => void me.refetch()} /> : null}
-      {year === null ? null : <GoalForm year={year} />}
+      {today === null ? null : <GoalForm today={today} />}
     </section>
   );
 }
@@ -61,12 +63,15 @@ function GoalSkeleton() {
       </p>
       <Skeleton className="h-[57px] w-55" />
       <Skeleton className="mt-3.5 mb-6 h-5 w-72 max-w-full" />
-      <Skeleton className="h-11 w-28" />
+      <Button type="button" disabled className="h-[42px] px-[18px] md:h-[42px]">
+        {t('save')}
+      </Button>
     </div>
   );
 }
 
-function GoalForm({ year }: { year: number }) {
+function GoalForm({ today }: { today: string }) {
+  const year = Number(today.slice(0, 4));
   const t = useTranslations('goalPage');
   const tCommon = useTranslations('common');
   const goal = useGoal(year);
@@ -91,7 +96,7 @@ function GoalForm({ year }: { year: number }) {
   const draft = typed ?? (saved === null ? '' : String(saved));
   const target = parseGoalDraft(draft);
   const invalid = draft.trim() !== '' && target === null;
-  const hint = goalHint(target, goal.data.finished, goalPace(new Date(), year)?.daysLeft ?? null);
+  const hint = goalHint(target, goal.data.finished, daysLeftInYear(today));
   const canSave = target !== null && target !== saved && !save.isPending;
 
   function onSubmit(event: FormEvent) {
@@ -111,13 +116,11 @@ function GoalForm({ year }: { year: number }) {
       ? t('hint.empty')
       : hint.kind === 'reached'
         ? t('hint.reached', { count: hint.count })
-        : hint.kind === 'toGo'
-          ? t('hint.toGo', { count: hint.count })
-          : t('hint.pace', { count: hint.count, days: hint.days });
+        : t('hint.pace', { count: hint.count, days: hint.days });
 
   return (
     <form noValidate onSubmit={onSubmit}>
-      <div className="flex max-w-55 items-baseline gap-3 border-b border-brass pb-1.5">
+      <div className="flex max-w-55 items-baseline gap-3 border-b border-brass pb-1.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring">
         <input
           id={FIELD_ID}
           type="number"
@@ -128,10 +131,11 @@ function GoalForm({ year }: { year: number }) {
           value={draft}
           aria-label={t('inputLabel')}
           aria-invalid={invalid || undefined}
-          aria-describedby={HINT_ID}
+          aria-describedby={save.isError ? `${HINT_ID} ${ERROR_ID}` : HINT_ID}
           onChange={(event) => {
             setTyped(event.target.value);
-            save.reset();
+            // A reset while saving would drop the success callback below.
+            if (save.isError) save.reset();
           }}
           className="w-full min-w-0 bg-transparent text-[52px] leading-[1.1] font-medium text-foreground tabular-nums outline-none"
         />
@@ -148,7 +152,7 @@ function GoalForm({ year }: { year: number }) {
         {hintText}
       </p>
       {save.isError ? (
-        <p role="alert" className="mb-4 text-sm text-danger">
+        <p id={ERROR_ID} role="alert" className="mb-4 text-sm text-danger">
           {t('saveFailed')}
         </p>
       ) : null}

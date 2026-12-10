@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goalHint, parseGoalDraft } from './goal-hint';
+import { daysLeftInYear, goalHint, parseGoalDraft } from './goal-hint';
 
 describe('parseGoalDraft', () => {
   it('accepts whole numbers from 1 to 999', () => {
@@ -38,8 +38,13 @@ describe('goalHint', () => {
   it('with one book left the whole remaining time is the pace', () => {
     expect(goalHint(5, 4, 30)).toEqual({ kind: 'pace', count: 1, days: 30 });
   });
+});
 
-  it('drops the pace when it is unknown', () => {
-    expect(goalHint(10, 4, null)).toEqual({ kind: 'toGo', count: 6 });
+describe('daysLeftInYear', () => {
+  it('counts the days after today', () => {
+    expect(daysLeftInYear('2026-01-01')).toBe(364);
+    expect(daysLeftInYear('2028-01-01')).toBe(365);
+    expect(daysLeftInYear('2026-12-30')).toBe(1);
+    expect(daysLeftInYear('2026-12-31')).toBe(0);
   });
 });
