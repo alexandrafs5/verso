@@ -137,6 +137,21 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page, ['aria-hidden-focus']);
     });
 
+    test('book privacy menu and hidden mark', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await page.goto(`/library/${id}`);
+      await page.getByRole('button', { name: 'More actions for Frankenstein' }).click();
+      await page.getByRole('menuitem', { name: 'Hide from my profile' }).click();
+      await expect(page.getByText('Hidden from your profile')).toBeVisible();
+      await scan(page);
+      await page.getByRole('button', { name: 'More actions for Frankenstein' }).click();
+      await expect(page.getByRole('menuitemradio', { name: 'Inherit (Private)' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+    });
+
     test('annotations tab and its forms', async ({ page, user }) => {
       void user;
       const id = await addBook(page.request, WORKS.frankenstein, 'READING', {

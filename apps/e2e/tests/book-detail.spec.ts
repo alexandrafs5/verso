@@ -73,12 +73,10 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Dracula' })).toBeVisible();
   });
 
-  test('the Review tab and the hide menu item do not exist yet', async ({ page, user }) => {
+  test('the Review tab does not exist yet', async ({ page, user }) => {
     void user;
     await openReading(page);
     await expect(page.getByRole('tab', { name: 'Review' })).toHaveCount(0);
-    await page.getByRole('button', { name: menuOf('Frankenstein') }).click();
-    await expect(page.getByRole('menuitem', { name: /Hide from/ })).toHaveCount(0);
   });
 
   test('shows "Read ×2" for a twice-read book', async ({ page, user }) => {
@@ -145,7 +143,11 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     const menu = page.getByRole('button', { name: menuOf('Frankenstein') });
 
     await menu.click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Abandon', 'Remove from library']);
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'Abandon',
+      'Hide from my profile',
+      'Remove from library',
+    ]);
     await page.getByRole('menuitem', { name: 'Abandon' }).click();
     await expect(page.getByRole('button', { name: 'Abandoned', exact: true })).toBeVisible();
 
@@ -153,6 +155,7 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     await expect(page.getByRole('menuitem')).toHaveText([
       'Resume',
       'Start over',
+      'Hide from my profile',
       'Remove from library',
     ]);
     await page.getByRole('menuitem', { name: 'Start over' }).click();
@@ -167,7 +170,11 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     await page.getByRole('button', { name: 'Reading', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Read', exact: true }).click();
     await menu.click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Reread', 'Remove from library']);
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'Reread',
+      'Hide from my profile',
+      'Remove from library',
+    ]);
     await page.getByRole('menuitem', { name: 'Reread' }).click();
     await expect(page.getByRole('button', { name: 'Reading', exact: true })).toBeVisible();
     await expect(page.getByText('Reading 3')).toBeVisible();
