@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures';
 import {
+  addAnnotation,
   addBook,
   createTag,
   EDITIONS,
@@ -31,7 +32,14 @@ test.describe('mobile layout', () => {
       await addBook(page.request, work, 'READING');
     }
     await addBook(page.request, WORKS.frankenstein, 'WANT_TO_READ');
+    const quoted = await addBook(page.request, WORKS.middlemarch, 'READ');
+    await addAnnotation(page.request, quoted, {
+      type: 'HIGHLIGHT',
+      text: 'A long highlight that has to wrap on a phone. '.repeat(20),
+      percentBp: 2500,
+    });
     await page.goto('/home');
+    await expect(page.getByRole('link', { name: /^Middlemarch · (p\. \d+|25%)$/ })).toBeVisible();
 
     const carousel = page.getByRole('region', { name: 'Books you are reading' });
     await expect(carousel).toBeVisible();

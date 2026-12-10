@@ -60,7 +60,12 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
       'aria-valuenow',
       '50',
     );
-    await expect(page.getByRole('tab')).toHaveText(['Annotations', 'Sessions', 'Readings', 'Review']);
+    await expect(page.getByRole('tab')).toHaveText([
+      'Annotations',
+      'Sessions',
+      'Readings',
+      'Review',
+    ]);
     await expect(page.getByRole('button', { name: 'Library' })).toBeVisible();
   });
 

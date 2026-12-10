@@ -62,6 +62,11 @@ for (const scheme of ['light', 'dark'] as const) {
       const tag = await createTag(page.request, 'Gothic', 'WINE');
       await setBookTags(page.request, id, [tag]);
       await archiveBook(page.request, archived);
+      await addAnnotation(page.request, id, {
+        type: 'HIGHLIGHT',
+        text: 'The blood is the life.',
+        percentBp: 2500,
+      });
 
       const pages: Array<[string, string]> = [
         ['/home', 'Currently reading'],
