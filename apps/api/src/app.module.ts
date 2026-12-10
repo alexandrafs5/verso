@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
+import { StatsModule } from './modules/stats/stats.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module.js';
     UsersModule,
     CatalogModule,
     LibraryModule,
+    StatsModule,
     HealthModule,
   ],
   providers: [
