@@ -891,5 +891,16 @@
     "highlightName": "highlight: {position}",
     "bookmarkName": "bookmark: {position}",
     "noteName": "note {number}: {position}"
+  },
+  "bookPrivacy": {
+    "hide": "Hide from my profile",
+    "show": "Show on my profile",
+    "visibility": "Annotation visibility",
+    "public": "Public",
+    "private": "Private",
+    "inherit": "Inherit",
+    "inheritPublic": "Inherit (Public)",
+    "inheritPrivate": "Inherit (Private)",
+    "error": "We could not change the privacy of this book. Try again."
   }
 }

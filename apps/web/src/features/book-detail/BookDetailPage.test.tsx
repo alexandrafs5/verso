@@ -152,7 +152,7 @@ describe('S8 book detail header (SPEC 28)', () => {
       })();
       await userEvent.click(await menu());
       const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
-      expect(items).toEqual([...labels, t.menuRemove]);
+      expect(items).toEqual([...labels, messages.en.bookPrivacy.hide, t.menuRemove]);
       await userEvent.keyboard('{Escape}');
       unmount();
       document.body.innerHTML = '';
@@ -208,6 +208,67 @@ describe('S8 book detail header (SPEC 28)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Remove tag Favorites' }));
     await waitFor(() => expect(page.calls('PUT', `/library/${id}/tags`)).toHaveLength(1));
     expect(bodyOf(page.calls('PUT', `/library/${id}/tags`)[0]?.[1])).toEqual({ tagIds: [] });
+  });
+});
+
+describe('S8 privacy (SPEC 33)', () => {
+  const tp = messages.en.bookPrivacy;
+  const hidden = messages.en.libraryPage.hidden;
+  const saved = () =>
+    json({ userBookId: id, status: 'READING', readCount: 0, editionRef: 'ol:OL1M' });
+
+  it('hides the book and shows the mark', async () => {
+    let isHidden = false;
+    const page = open({
+      extra: {
+        [`GET /api/v1/library/${id}`]: () => json(detail({ hiddenFromProfile: isHidden })),
+        [`PATCH /api/v1/library/${id}`]: () => {
+          isHidden = true;
+          return saved();
+        },
+      },
+    });
+    await userEvent.click(await menu());
+    expect(screen.queryByText(hidden)).toBeNull();
+    await userEvent.click(screen.getByRole('menuitem', { name: tp.hide }));
+
+    expect(await screen.findByText(hidden)).toBeVisible();
+    expect(bodyOf(page.calls('PATCH', `/library/${id}`)[0]?.[1])).toEqual({
+      hiddenFromProfile: true,
+    });
+    await userEvent.click(await menu());
+    expect(screen.getByRole('menuitem', { name: tp.show })).toBeVisible();
+  });
+
+  it('checks the saved visibility, names the account default and saves a new one', async () => {
+    const page = open({ extra: { [`PATCH /api/v1/library/${id}`]: saved } });
+    await userEvent.click(await menu());
+    expect(screen.getByRole('menuitemradio', { name: tp.inheritPrivate })).toBeChecked();
+    await userEvent.click(screen.getByRole('menuitemradio', { name: tp.public }));
+
+    await waitFor(() => expect(page.calls('PATCH', `/library/${id}`)).toHaveLength(1));
+    expect(bodyOf(page.calls('PATCH', `/library/${id}`)[0]?.[1])).toEqual({
+      annotationVisibility: 'PUBLIC',
+    });
+  });
+
+  it('writes nothing for the current value', async () => {
+    const page = open();
+    await userEvent.click(await menu());
+    await userEvent.click(screen.getByRole('menuitemradio', { name: tp.inheritPrivate }));
+    expect(page.calls('PATCH', `/library/${id}`)).toHaveLength(0);
+  });
+
+  it.each([
+    [500, 'INTERNAL_ERROR', tp.error],
+    [429, 'RATE_LIMITED', messages.en.common.rateLimited],
+  ])('keeps the value and says why a %s failed', async (status, code, message) => {
+    open({ extra: { [`PATCH /api/v1/library/${id}`]: () => problem(status, code) } });
+    await userEvent.click(await menu());
+    await userEvent.click(screen.getByRole('menuitem', { name: tp.hide }));
+
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(message));
+    expect(screen.queryByText(hidden)).toBeNull();
   });
 });
 

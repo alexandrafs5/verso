@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
+import { LockIcon } from '@/components/ui/icons';
 import { AddToLibraryButton, BookCover, ProgressBar, RatingInput } from '@/components/verso';
 import { useLibraryFormat } from '@/features/library/library-format';
 import { useChangeEdition } from '@/features/library/use-change-edition';
@@ -77,6 +78,13 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
       />
       <div className="flex min-w-0 flex-col gap-[22px]">
         <BookTitleBlock title={book.title} authors={book.authors} work={work} />
+
+        {book.hiddenFromProfile ? (
+          <p className="-mt-3 flex items-center justify-center gap-1.5 text-[13px] text-muted md:justify-start">
+            <LockIcon aria-hidden="true" />
+            {t('libraryPage.hidden')}
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
           <AddToLibraryButton
