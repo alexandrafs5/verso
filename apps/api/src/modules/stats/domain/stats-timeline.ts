@@ -1,4 +1,3 @@
-import { addDays } from '../../reading/domain/local-date.js';
 import type { LocalDate } from '../../reading/domain/reading-lifecycle.js';
 import { StreakCalculator } from '../../reading/domain/streak-calculator.js';
 
@@ -86,12 +85,4 @@ export function yearsOf(
     year: first + offset,
     books: years.filter((year) => year === first + offset).length,
   }));
-}
-
-/** Days from `from` to `to`, both counted. 0 or less when `to` is before `from`. */
-export function daysBetween(from: LocalDate, to: LocalDate): number {
-  if (to < from) return 0;
-  let days = 1;
-  for (let date = from; date < to; date = addDays(date, 1)) days += 1;
-  return days;
 }

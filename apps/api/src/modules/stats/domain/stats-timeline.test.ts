@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   byDay,
-  daysBetween,
   goalYear,
   longestStreak,
   monthsOf,
@@ -73,11 +72,5 @@ describe('stats timeline', () => {
       { year: 2026, books: 2 },
     ]);
     expect(yearsOf([null])).toEqual([]);
-  });
-
-  it('counts both ends of a read', () => {
-    expect(daysBetween('2026-02-28', '2026-03-01')).toBe(2);
-    expect(daysBetween('2026-03-01', '2026-03-01')).toBe(1);
-    expect(daysBetween('2026-03-02', '2026-03-01')).toBe(0);
   });
 });

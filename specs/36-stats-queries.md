@@ -166,7 +166,7 @@ UI states: N/A, no screen changes.
 | --- | --- |
 | A new write path forgets to emit the event | One integration test per write type; the TTL bounds the stale data to 10 minutes |
 | A read that runs during a write caches old data | Accepted: 10 minutes at most, about 5 users |
-| SQL rounding differs from `Progress` | Both round half up for non-negative values; an integration test compares them |
+| Pages rounded differently from `Progress` | The conversion runs in TypeScript through `Progress`, not in SQL |
 
 ## What is **not** in this spec
 

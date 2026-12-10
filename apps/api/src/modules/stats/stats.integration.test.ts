@@ -85,6 +85,7 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
       pageCount: number | null;
       rating?: number;
       archived?: boolean;
+      hidden?: boolean;
       authorId?: string;
       genreId?: string;
     },
@@ -116,6 +117,7 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
         status: 'READ',
         rating: options.rating ?? null,
         archivedAt: options.archived ? new Date() : null,
+        hiddenFromProfile: options.hidden ?? false,
       },
     });
   };
@@ -171,6 +173,8 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
       title: 'long',
       pageCount: 300,
       rating: 80,
+      // Hidden from the profile: its owner still gets it in the stats.
+      hidden: true,
       authorId: ana.id,
       genreId: fiction.id,
     });

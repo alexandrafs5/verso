@@ -1,6 +1,6 @@
 import { STATS_AUTHOR_COVERS, STATS_TOP_AUTHORS, STATS_TOP_GENRES } from '@verso/shared';
+import { daysBetween } from '../../reading/domain/local-date.js';
 import type { LocalDate } from '../../reading/domain/reading-lifecycle.js';
-import { daysBetween } from './stats-timeline.js';
 
 /** One finished reading in the range, with what its book contributes to the stats. */
 export type FinishedReading = {
@@ -94,8 +94,9 @@ const recordBook = (reading: FinishedReading) => ({
   coverUrl: reading.coverUrl,
 });
 
+/** Days of a read, both ends counted; 0 without both dates. */
 const readingDays = ({ startedOn, finishedOn }: FinishedReading): number =>
-  startedOn && finishedOn ? daysBetween(startedOn, finishedOn) : 0;
+  startedOn && finishedOn && finishedOn >= startedOn ? daysBetween(startedOn, finishedOn) + 1 : 0;
 
 export function records(readings: readonly FinishedReading[]) {
   const longest = best(readings, (r) => r.pageCount);
