@@ -1,26 +1,89 @@
 'use client';
 
-import type { Annotation } from '@verso/shared';
+import type { Annotation, Note } from '@verso/shared';
+import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { CollapsibleText } from './CollapsibleText';
 import { usePositionLabel } from './use-position-label';
 
+export type ItemAction =
+  | { kind: 'edit' }
+  | { kind: 'delete' }
+  | { kind: 'addNote' }
+  | { kind: 'editNote'; note: Note }
+  | { kind: 'deleteNote'; note: Note };
+
+type AnnotationItemProps = {
+  annotation: Annotation;
+  /** `opener` takes the focus back when the dialog closes. */
+  onAction: (action: ItemAction, opener: HTMLElement) => void;
+};
+
 /** One highlight or bookmark with its notes nested below (DESIGN S8). */
-export function AnnotationItem({ annotation }: { annotation: Annotation }) {
+export function AnnotationItem({ annotation, onAction }: AnnotationItemProps) {
+  const t = useTranslations('annotations');
   const position = usePositionLabel()(annotation);
+  const highlight = annotation.type === 'HIGHLIGHT';
 
   return (
     <article className="py-5">
-      {annotation.type === 'HIGHLIGHT' ? (
+      {highlight ? (
         <blockquote className="border-l-2 border-brass pl-4 font-serif text-[20px] leading-snug break-words whitespace-pre-wrap italic">
           {annotation.text}
         </blockquote>
       ) : null}
-      <p className="mt-2 text-sm text-muted">{position}</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted">{position}</p>
+        <div className="flex flex-wrap gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('addNoteTo', { position })}
+            onClick={(event) => onAction({ kind: 'addNote' }, event.currentTarget)}
+          >
+            {t('addNote')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t(highlight ? 'editHighlight' : 'editBookmark', { position })}
+            onClick={(event) => onAction({ kind: 'edit' }, event.currentTarget)}
+          >
+            {t('edit')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t(highlight ? 'deleteHighlight' : 'deleteBookmark', { position })}
+            onClick={(event) => onAction({ kind: 'delete' }, event.currentTarget)}
+          >
+            {t('delete')}
+          </Button>
+        </div>
+      </div>
       {annotation.notes.length > 0 ? (
         <ul className="mt-3 space-y-3 border-l border-border pl-4">
-          {annotation.notes.map((note) => (
+          {annotation.notes.map((note, index) => (
             <li key={note.id}>
               <CollapsibleText text={note.body} />
+              <div className="flex flex-wrap gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('editNote', { number: index + 1, position })}
+                  onClick={(event) => onAction({ kind: 'editNote', note }, event.currentTarget)}
+                >
+                  {t('edit')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('deleteNote', { number: index + 1, position })}
+                  onClick={(event) => onAction({ kind: 'deleteNote', note }, event.currentTarget)}
+                >
+                  {t('delete')}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

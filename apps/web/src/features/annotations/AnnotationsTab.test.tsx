@@ -1,9 +1,16 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { Annotation, LibraryDetail } from '@verso/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { baseMe, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
+import {
+  baseMe,
+  bodyOf,
+  json,
+  mockApi,
+  problem,
+  renderWithProviders,
+} from '../onboarding/test-utils';
 import { AnnotationsTab } from './AnnotationsTab';
 
 const t = messages.en.annotations;
@@ -104,5 +111,64 @@ describe('S8 annotations tab (SPEC 32)', () => {
     open({ [`GET ${path}`]: () => problem(500, 'INTERNAL_ERROR') });
     expect(await screen.findByRole('alert')).toHaveTextContent(t.errorBody);
     expect(screen.getByRole('button', { name: messages.en.bookDetail.retry })).toBeVisible();
+  });
+
+  const created = () => json(annotation(), 201);
+  const bodiesOf = (mock: ReturnType<typeof open>, method: string) =>
+    mock.mock.calls.filter(([, init]) => init?.method === method).map(([, init]) => bodyOf(init));
+
+  it('adds a highlight on the current page', async () => {
+    const mock = open({ [`POST ${path}`]: created });
+    await userEvent.click(await screen.findByRole('button', { name: t.addHighlight }));
+    const dialog = await screen.findByRole('dialog', { name: t.form.addHighlightTitle });
+    expect(within(dialog).getByLabelText('Page (of 300)')).toHaveValue('150');
+    await userEvent.type(within(dialog).getByLabelText(t.form.text), ' Kept. ');
+    await userEvent.click(within(dialog).getByRole('button', { name: t.form.save }));
+
+    await waitFor(() =>
+      expect(bodiesOf(mock, 'POST')).toEqual([{ type: 'HIGHLIGHT', text: 'Kept.', page: 150 }]),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps the typed text and says why when a save fails', async () => {
+    open({ [`POST ${path}`]: () => problem(500, 'INTERNAL_ERROR') });
+    await userEvent.click(await screen.findByRole('button', { name: t.addHighlight }));
+    await userEvent.type(screen.getByLabelText(t.form.text), 'Kept.');
+    await userEvent.click(screen.getByRole('button', { name: t.form.save }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.form.error);
+    expect(screen.getByLabelText(t.form.text)).toHaveValue('Kept.');
+  });
+
+  it('edits a highlight and sends only what changed', async () => {
+    const mock = open({
+      'PATCH /api/v1/annotations/*': () => json(annotation()),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit highlight: p. 80' }));
+    const text = screen.getByLabelText(t.form.text);
+    await userEvent.clear(text);
+    await userEvent.type(text, 'Better.');
+    await userEvent.click(screen.getByRole('button', { name: t.form.save }));
+    await waitFor(() => expect(bodiesOf(mock, 'PATCH')).toEqual([{ text: 'Better.' }]));
+  });
+
+  it('adds a note', async () => {
+    const mock = open({ 'POST /api/v1/annotations/*': created });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add note: p. 80' }));
+    await userEvent.type(screen.getByLabelText(t.form.note), 'Why.');
+    await userEvent.click(screen.getByRole('button', { name: t.form.save }));
+    await waitFor(() => expect(bodiesOf(mock, 'POST')).toEqual([{ body: 'Why.' }]));
+  });
+
+  it('asks before it deletes a note', async () => {
+    const mock = open({ 'DELETE /api/v1/notes/*': () => new Response(null, { status: 204 }) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete note 1: p. 80' }));
+    const dialog = await screen.findByRole('dialog', { name: t.deleteDialog.noteTitle });
+    expect(mock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: t.deleteDialog.confirm }));
+    await waitFor(() =>
+      expect(mock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1),
+    );
   });
 });

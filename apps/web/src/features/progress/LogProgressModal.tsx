@@ -32,6 +32,7 @@ import {
   toLogBody,
 } from './progress-form';
 import { useLogSession } from './use-log-session';
+import { UnitToggle } from './UnitToggle';
 import { useSetProgressStyle } from './use-set-progress-style';
 
 type LoggedBook = Pick<LibraryItem, 'userBookId' | 'title' | 'progress'>;
@@ -162,32 +163,7 @@ function LogProgressContent({
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="grid gap-5">
           {hasPages ? (
-            <div
-              role="radiogroup"
-              aria-label={t('unitLabel')}
-              className="inline-flex w-fit rounded-(--radius-button) border border-border bg-background p-0.5"
-            >
-              {(['PAGES', 'PERCENT'] as const).map((option) => (
-                <label
-                  key={option}
-                  className={cn(
-                    'inline-flex h-10 cursor-pointer items-center rounded-(--radius-chip) px-4 text-[13px] font-medium text-muted md:h-8',
-                    'has-checked:bg-raised has-checked:text-foreground has-checked:shadow-card',
-                    'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="log-progress-unit"
-                    value={option}
-                    checked={unit === option}
-                    onChange={() => switchUnit(option)}
-                    className="sr-only"
-                  />
-                  {option === 'PAGES' ? t('pages') : t('percent')}
-                </label>
-              ))}
-            </div>
+            <UnitToggle name="log-progress-unit" value={unit} onChange={switchUnit} />
           ) : null}
           <div className="flex flex-wrap items-end gap-4">
             <div className="grid min-w-[150px] flex-1 gap-1.5">
