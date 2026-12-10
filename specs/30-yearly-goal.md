@@ -1,6 +1,6 @@
 # SPEC 30 — Yearly goal: GET endpoint and Settings section (M5.6)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 11, SPEC 23, SPEC 24, SPEC 29
 > **Date:** 2026-12-09
 > **Objective:** Add `GET /v1/me/goals/{year}` and the Yearly goal section of Settings (S13) so a reader can set or change this year's goal, and point the Home "Set a yearly goal" link at it.
@@ -83,36 +83,36 @@ goalStatusSchema = {
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/me/goals/{year}` returns `year`, `targetBooks` and `finished` for the current year, and 401 without a session.
-- [ ] With no goal it returns 200 with `targetBooks: null`.
-- [ ] `finished` counts finished readings dated in that year in the user's time zone, counts a reread twice, and ignores a reading with no finish date; it equals Home's `goal.finished`.
-- [ ] A year other than the current or next one returns 400 `GOAL_YEAR_INVALID`; a malformed year returns 400 `VALIDATION_ERROR`.
-- [ ] Another user's goal and readings never appear.
-- [ ] `goalHint` and `daysLeftInYear` give the right `d` on day 1, on 30 December, with one book left and with a large target, counting from today in the user's time zone.
-- [ ] `/settings/goal` shows the saved target in the input, or an empty input without a goal.
-- [ ] The hint line matches the three cases above and updates while typing.
-- [ ] A value outside 1 to 999 or not an integer shows an inline error and Save stays disabled.
-- [ ] Saving shows "Goal updated", persists after reload, and Home shows the new target without a reload.
-- [ ] A failing save keeps the draft and shows an inline error.
-- [ ] "Yearly goal" is in the Settings sub-navigation between Tags and Data; `/settings` still opens Tags.
-- [ ] Home "Set a yearly goal" opens `/settings/goal`.
-- [ ] Spanish copy shows with locale `es`; EN and ES keys match.
-- [ ] Keyboard only: reach the input and Save, submit with Enter.
-- [ ] The screen matches the prototype (light, dark, 390px, desktop) or each difference is listed in the PR under "Design decisions".
-- [ ] In the edition dialog with 30 or more editions, Cancel and Confirm are visible without scrolling at 390px and at desktop height; the list scrolls inside the dialog; with 2 editions the dialog looks as before.
-- [ ] `apps/e2e/tests/goal-settings.spec.ts` passes (no goal, set, change, hint cases, invalid value, Home link and Home refresh, a second user's isolation, unauthenticated visit, Spanish); axe scan clean in light and dark; mobile case passes.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `GET /v1/me/goals/{year}` returns `year`, `targetBooks` and `finished` for the current year, and 401 without a session.
+- [x] With no goal it returns 200 with `targetBooks: null`.
+- [x] `finished` counts finished readings dated in that year in the user's time zone, counts a reread twice, and ignores a reading with no finish date; it equals Home's `goal.finished`.
+- [x] A year other than the current or next one returns 400 `GOAL_YEAR_INVALID`; a malformed year returns 400 `VALIDATION_ERROR`.
+- [x] Another user's goal and readings never appear.
+- [x] `goalHint` and `daysLeftInYear` give the right `d` on day 1, on 30 December, with one book left and with a large target, counting from today in the user's time zone.
+- [x] `/settings/goal` shows the saved target in the input, or an empty input without a goal.
+- [x] The hint line matches the three cases above and updates while typing.
+- [x] A value outside 1 to 999 or not an integer shows an inline error and Save stays disabled.
+- [x] Saving shows "Goal updated", persists after reload, and Home shows the new target without a reload.
+- [x] A failing save keeps the draft and shows an inline error.
+- [x] "Yearly goal" is in the Settings sub-navigation between Tags and Data; `/settings` still opens Tags.
+- [x] Home "Set a yearly goal" opens `/settings/goal`.
+- [x] Spanish copy shows with locale `es`; EN and ES keys match.
+- [x] Keyboard only: reach the input and Save, submit with Enter.
+- [x] The screen matches the prototype (light, dark, 390px, desktop) or each difference is listed in the PR under "Design decisions".
+- [x] In the edition dialog with 30 or more editions, Cancel and Confirm are visible without scrolling at 390px and at desktop height; the list scrolls inside the dialog; with 2 editions the dialog looks as before.
+- [x] `apps/e2e/tests/goal-settings.spec.ts` passes (no goal, set, change, hint cases, invalid value, Home link and Home refresh, a second user's isolation, unauthenticated visit, Spanish); axe scan clean in light and dark; mobile case passes.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: S13 Yearly goal
 
-- [ ] **Normal:** renders with saved target and all elements present.
-- [ ] **Loading:** skeleton, Save disabled.
-- [ ] **Empty:** no goal: empty input, Save disabled.
-- [ ] **Error:** load error with Retry; save error inline.
-- [ ] **Light theme:** all states legible, tokens only.
-- [ ] **Dark theme:** all states legible, tokens only.
-- [ ] **Mobile:** all states work at phone width, no horizontal scroll.
-- [ ] **Desktop:** all states work at desktop width.
+- [x] **Normal:** renders with saved target and all elements present.
+- [x] **Loading:** skeleton, Save disabled.
+- [x] **Empty:** no goal: empty input, Save disabled.
+- [x] **Error:** load error with Retry; save error inline.
+- [x] **Light theme:** all states legible, tokens only.
+- [x] **Dark theme:** all states legible, tokens only.
+- [x] **Mobile:** all states work at phone width, no horizontal scroll.
+- [x] **Desktop:** all states work at desktop width.
 
 ## Verification
 
