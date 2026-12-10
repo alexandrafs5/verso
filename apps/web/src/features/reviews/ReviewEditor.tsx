@@ -94,6 +94,7 @@ export function ReviewEditor({ userBookId, initial, onClose }: ReviewEditorProps
           name="containsSpoilers"
           render={({ field }) => (
             <ChoiceRadios
+              inputRef={field.ref}
               legend={t('spoilersQuestion')}
               name="review-spoilers"
               value={field.value === null ? null : field.value ? 'yes' : 'no'}

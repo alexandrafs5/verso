@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { Review } from '@verso/shared';
+import { useCallback, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   baseMe,
@@ -31,6 +32,16 @@ const review = (overrides: Partial<Review> = {}): Review => ({
   ...overrides,
 });
 
+/** As on S8: once the request is used, the address and so the prop drop it. */
+function Tab({ asked, onDone }: { asked: boolean; onDone: () => void }) {
+  const [startWriting, setStartWriting] = useState(asked);
+  const done = useCallback(() => {
+    onDone();
+    setStartWriting(false);
+  }, [onDone]);
+  return <ReviewTab userBookId={bookId} startWriting={startWriting} onDoneWriting={done} />;
+}
+
 function open(extra: Parameters<typeof mockApi>[0] = {}, startWriting = false) {
   const onDoneWriting = vi.fn();
   const fetchMock = mockApi({
@@ -40,7 +51,7 @@ function open(extra: Parameters<typeof mockApi>[0] = {}, startWriting = false) {
   });
   renderWithProviders(
     <TooltipProvider>
-      <ReviewTab userBookId={bookId} startWriting={startWriting} onDoneWriting={onDoneWriting} />
+      <Tab asked={startWriting} onDone={onDoneWriting} />
     </TooltipProvider>,
   );
   return { fetchMock, onDoneWriting };
@@ -86,7 +97,8 @@ describe('S8 review tab (SPEC 34)', () => {
     expect(radio(t.form.yes)).not.toBeChecked();
     expect(radio(t.form.no)).not.toBeChecked();
     await click(t.form.save);
-    expect(await screen.findByText(t.form.spoilersRequired)).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.form.spoilersRequired);
+    expect(radio(t.form.yes)).toHaveFocus();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 
     await userEvent.click(radio(t.form.yes));
@@ -133,11 +145,25 @@ describe('S8 review tab (SPEC 34)', () => {
     expect(await screen.findByText(t.empty)).toBeVisible();
   });
 
-  it('opens the editor when asked to write, and reports the close', async () => {
+  it('opens the editor when asked to write, and consumes the request', async () => {
     const { onDoneWriting } = open({}, true);
     expect(await textbox()).toHaveValue('');
-    await click(t.form.cancel);
     expect(onDoneWriting).toHaveBeenCalled();
+    await click(t.form.cancel);
+    expect(screen.getByRole('button', { name: t.write })).toHaveFocus();
+  });
+
+  it('consumes the request to write when a review already exists', async () => {
+    const { onDoneWriting } = open(saved(review()), true);
+    expect(await screen.findByRole('button', { name: t.edit })).toHaveFocus();
+    expect(onDoneWriting).toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('preselects the stored spoiler answer on edit', async () => {
+    open(saved(review({ visibility: 'PUBLIC', containsSpoilers: false })));
+    await userEvent.click(await screen.findByRole('button', { name: t.edit }));
+    expect(radio(t.form.no)).toBeChecked();
   });
 
   it('offers a retry when the load fails', async () => {

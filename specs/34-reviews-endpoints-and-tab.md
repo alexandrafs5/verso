@@ -89,7 +89,9 @@ reviewResponse { review: review | null }
 - After the shimmer, an unrated book gets the rating step first. "Save rating" or "Skip" moves to the review step.
 - A rated book goes to the review step after the shimmer.
 - Review step: "Write a review" and "Not now". The dialog no longer closes on a timer.
-- "Write a review" opens `/library/{id}?tab=review` with the editor open when there is no review.
+- "Write a review" opens `/library/{id}?tab=review&write=1`. The tab opens the editor when there is no review, then drops `write`.
+- This replaces the SPEC 28 behavior where "Skip" closed the dialog.
+- A draft survives a tab switch.
 
 ## Implementation plan
 

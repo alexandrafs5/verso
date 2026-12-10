@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AnnotationsTab } from '@/features/annotations/AnnotationsTab';
 import { BackButton } from '@/components/shell/BackButton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,11 +33,14 @@ function useTab() {
     setSeen(requested);
     if (requested) setTab(asTab(requested));
   }
-  const show = (next: string) => {
+  const show = useCallback((next: string) => {
     setTab(next);
     window.history.replaceState(null, '', `${window.location.pathname}?tab=${next}`);
-  };
-  return { tab, show, startWriting: params.get('write') === '1' };
+  }, []);
+  // Once opened, the Review tab stays mounted: switching tabs must not lose a draft.
+  const [reviewOpened, setReviewOpened] = useState(false);
+  if (tab === 'review' && !reviewOpened) setReviewOpened(true);
+  return { tab, show, reviewOpened, startWriting: params.get('write') === '1' };
 }
 
 /** S8 My book detail (SPEC 28): header, then the Annotations, Sessions, Readings and Review tabs. */
@@ -45,7 +48,8 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
   const t = useTranslations('bookDetail');
   const router = useRouter();
   const book = useBookDetail(userBookId);
-  const { tab, show, startWriting } = useTab();
+  const { tab, show, reviewOpened, startWriting } = useTab();
+  const doneWriting = useCallback(() => show('review'), [show]);
 
   if (book.isPending) return <BookDetailSkeleton />;
 
@@ -91,11 +95,15 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
         <TabsContent value="readings">
           <ReadingsTab book={book.data} />
         </TabsContent>
-        <TabsContent value="review">
+        <TabsContent
+          value="review"
+          forceMount={reviewOpened || undefined}
+          className="data-[state=inactive]:hidden"
+        >
           <ReviewTab
             userBookId={book.data.userBookId}
             startWriting={startWriting}
-            onDoneWriting={() => show('review')}
+            onDoneWriting={doneWriting}
           />
         </TabsContent>
       </Tabs>

@@ -121,6 +121,34 @@ test.describe('S8 Review tab (M6.4)', () => {
     await expect(tab(page).getByText('Done at last.')).toBeVisible();
   });
 
+  test('an old request to write does not reopen the editor, and a draft outlives a tab switch', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    const id = await addFrankenstein(page);
+    await putReview(page.request, id, {
+      body: 'Kept.',
+      visibility: 'PRIVATE',
+      containsSpoilers: null,
+    });
+    await page.goto(`/library/${id}?tab=review&write=1`);
+    await expect(page).toHaveURL(new RegExp(`\\?tab=review$`));
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page
+      .getByRole('dialog', { name: 'Delete review?' })
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await expect(page.getByRole('heading', { name: 'No review yet' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Write a review' }).click();
+    await textbox(page).fill('Half written');
+    await page.getByRole('tab', { name: 'Sessions' }).click();
+    await expect(textbox(page)).toBeHidden();
+    await page.getByRole('tab', { name: 'Review' }).click();
+    await expect(textbox(page)).toHaveValue('Half written');
+  });
+
   test('refuses another reader and a visitor', async ({
     page,
     user,

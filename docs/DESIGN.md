@@ -171,9 +171,11 @@ Visibility resolves in three levels; each item can be Public, Private or Inherit
 
 1. **User:** profile Public or Private; default visibility for annotations.
 2. **Book in library:** hidden from profile or visible; default visibility for that book's annotations.
-3. **Item:** each highlight, bookmark, note and review can override what it inherits.
+3. **Item:** each highlight, bookmark and note can override what it inherits.
 
-UI: a small lock icon on every annotation and review (closed = private, open = public) toggles its visibility, with a tooltip explaining the inherited value ("Private — inherited from this book"). A private profile hides everything from non-followers, including public reviews — they do not appear on book pages either.
+A review does not inherit: it is Public or Private, and starts Private (SPEC 34).
+
+UI: a small lock icon on every annotation and review (closed = private, open = public) toggles its visibility, with a tooltip explaining where the value comes from ("Private — inherited from this book" for an annotation, "Private — set on this review" for a review). A private profile hides everything from non-followers, including public reviews — they do not appear on book pages either.
 
 ## Public screens
 

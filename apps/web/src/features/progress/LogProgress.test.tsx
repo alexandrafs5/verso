@@ -31,6 +31,7 @@ type Setup = {
   pageCount?: number | null;
   currentPage?: number | null;
   percentBp?: number;
+  rating?: number;
 };
 
 const sessionWrite = (suggestFinish: boolean) => ({
@@ -71,7 +72,7 @@ function open(
     title: 'Book 1',
     authors: ['Juan Rulfo'],
     coverUrl: null,
-    rating: null,
+    rating: setup.rating ?? null,
     hiddenFromProfile: false,
     addedAt: '2026-03-04T05:06:07.000Z',
     finishedOn: null,
@@ -324,6 +325,23 @@ describe('Log progress modal (SPEC 27)', () => {
       expect(push).toHaveBeenCalledWith(`/library/${id}?tab=review&write=1`);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
+  });
+
+  it('offers only the review for a book that already has a rating (SPEC 34)', async () => {
+    open(
+      { rating: 70 },
+      {
+        log: () => json(sessionWrite(true), 201),
+        style: () => json({ userBookId: id, status: 'READ', readCount: 1, editionRef: 'ol:OL1M' }),
+      },
+    );
+    await openModal();
+    await userEvent.type(screen.getByLabelText(t.pageField.replace('{total}', '300')), '300');
+    await save();
+    const finish = await screen.findByRole('dialog', { name: t.finishTitle });
+    await userEvent.click(within(finish).getByRole('button', { name: t.finishYes }));
+    expect(await screen.findByRole('button', { name: t.writeReview })).toBeVisible();
+    expect(screen.queryByText(t.rateTitle)).not.toBeInTheDocument();
   });
 
   it('leaves the book in Reading on "Not yet"', async () => {

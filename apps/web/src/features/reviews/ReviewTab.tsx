@@ -2,7 +2,7 @@
 
 import type { Visibility } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,7 +15,7 @@ import { useReview, useSaveReview } from './use-review';
 
 type ReviewTabProps = {
   userBookId: string;
-  /** Opens the editor of a book without a review (the finish dialog). */
+  /** Opens the editor of a book without a review (the finish dialog). Used once. */
   startWriting: boolean;
   onDoneWriting: () => void;
 };
@@ -50,6 +50,16 @@ export function ReviewTab({ userBookId, startWriting, onDoneWriting }: ReviewTab
     }
   }, []);
 
+  // Adjusted while rendering: the request becomes editor state, so it outlives the address.
+  if (startWriting && editor === null && query.data && !query.data.review) setEditor({});
+  const loaded = query.data !== undefined;
+  useEffect(() => {
+    if (!startWriting || !loaded) return;
+    // With a review there is no editor to take the focus the finish dialog let go.
+    main.current?.focus({ preventScroll: true });
+    onDoneWriting();
+  }, [startWriting, loaded, onDoneWriting]);
+
   if (query.isPending) {
     return (
       <>
@@ -76,16 +86,13 @@ export function ReviewTab({ userBookId, startWriting, onDoneWriting }: ReviewTab
   }
 
   const review = query.data.review;
-  const editing = editor ?? (startWriting && !review ? {} : null);
-
   const closeEditor = () => {
     refocus.current = true;
     setEditor(null);
-    if (startWriting) onDoneWriting();
   };
 
-  if (editing) {
-    const visibility: Visibility = editing.publish ? 'PUBLIC' : (review?.visibility ?? 'PRIVATE');
+  if (editor) {
+    const visibility: Visibility = editor.publish ? 'PUBLIC' : (review?.visibility ?? 'PRIVATE');
     return (
       <section aria-label={t('heading')}>
         <ReviewEditor
