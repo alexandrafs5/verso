@@ -59,8 +59,11 @@
   --tag-oxblood: #5a1c1e;
   --tag-slate: #4a5560;
   --tag-sand: #c9b48f;
-  --cover-ink: #faf6ee; /* title and author on generated covers */
-  --cover-frame: #b08d57; /* inset 1px frame on generated covers */
+  --cover-ink: #f3ecdf; /* title and author on generated covers */
+  --cover-frame: rgb(196 162 107 / 0.75); /* inset 1px frame on generated covers */
+  --cover-spine: rgb(0 0 0 / 0.18); /* darker strip on the spine side */
+  --shadow-cover: 0 1px 2px rgb(30 26 23 / 0.14), 0 8px 24px rgb(30 26 23 / 0.12);
+  --shadow-cover-hero: 0 2px 4px rgb(30 26 23 / 0.16), 0 18px 40px rgb(30 26 23 / 0.18);
 
   color-scheme: light;
 }

@@ -17,6 +17,9 @@ const GREETING = /^(Good morning|Good afternoon|Good evening), E2E$/;
 /** New users have the UTC time zone, so the UTC calendar is theirs. */
 const utcToday = () => new Date();
 
+const monthName = (locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date());
+
 const section = (page: Page, heading: string) =>
   page.getByRole('heading', { name: heading, level: 2 }).locator('xpath=ancestor::section[1]');
 
@@ -61,7 +64,7 @@ test.describe('Home (M5.5)', () => {
     // A session today turns the second line into the streak.
     await expect(page.getByText('1 day in a row', { exact: true })).toBeVisible();
 
-    const month = section(page, 'This month');
+    const month = section(page, monthName('en-US'));
     await expect(month.getByText('140', { exact: true })).toBeVisible();
     await expect(
       month.getByText(String(Math.round(140 / utcToday().getUTCDate())), { exact: true }),
@@ -116,7 +119,7 @@ test.describe('Home (M5.5)', () => {
     await expect(streak.getByText('day in a row')).toBeVisible();
     await expect(streak.getByText(/: read$/)).toHaveCount(1);
     await expect(streak.getByText(/: not read$/)).toHaveCount(6);
-    await expect(section(page, 'This month').getByText('168', { exact: true })).toBeVisible();
+    await expect(section(page, monthName('en-US')).getByText('168', { exact: true })).toBeVisible();
   });
 
   test('finishing from a card removes it, keeps the dialog and moves the goal', async ({
@@ -129,7 +132,7 @@ test.describe('Home (M5.5)', () => {
       editionRef: EDITIONS.frankenstein280,
     });
     await page.goto('/home');
-    const goal = section(page, 'Yearly goal');
+    const goal = section(page, `${utcToday().getUTCFullYear()} goal`);
     await expect(goal.getByText('of 3 books')).toBeVisible();
 
     await page.getByRole('button', { name: 'Log progress: Frankenstein' }).click();
@@ -147,7 +150,7 @@ test.describe('Home (M5.5)', () => {
     await expect(page.getByText("You're not reading anything right now")).toBeVisible();
     await expect(goal.getByText('2 to go')).toBeVisible();
     await expect(goal.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33.33');
-    await expect(section(page, 'This month').getByText('Books finished')).toBeVisible();
+    await expect(section(page, monthName('en-US')).getByText('Books finished')).toBeVisible();
     const payload = await homePayload(page.request);
     expect(payload['month']).toMatchObject({ booksFinished: 1 });
   });
@@ -258,7 +261,13 @@ test.describe('Home in Spanish (M5.5)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       /^(Buenos días|Buenas tardes|Buenas noches), E2E$/,
     );
-    for (const heading of ['Leyendo ahora', 'Racha', 'Meta anual', 'Este mes', 'Quiero leer']) {
+    for (const heading of [
+      'Leyendo ahora',
+      'Racha',
+      'Meta anual',
+      monthName('es'),
+      'Quiero leer',
+    ]) {
       await expect(page.getByRole('heading', { name: heading, level: 2 })).toBeVisible();
     }
     await expect(page.getByRole('link', { name: 'Fijar una meta anual' })).toBeVisible();

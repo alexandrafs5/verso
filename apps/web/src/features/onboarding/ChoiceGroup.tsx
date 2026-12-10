@@ -39,7 +39,7 @@ export function ChoiceGroup<T extends string>({
           <label
             key={choice.value}
             className={cn(
-              'flex cursor-pointer flex-col gap-1 rounded-(--radius-card) border bg-surface p-4',
+              'flex cursor-pointer flex-col gap-3.5 rounded-(--radius-button) border bg-raised p-5',
               'transition-colors duration-(--duration-fast) hover:border-muted',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
               selected ? 'border-accent' : 'border-border',
@@ -55,7 +55,8 @@ export function ChoiceGroup<T extends string>({
               onChange={() => onChange(choice.value)}
               className="sr-only"
             />
-            <span className="flex items-center gap-2 font-medium">
+            <span className="flex items-center justify-between gap-2 text-[15px] font-semibold">
+              {choice.title}
               {/* The selected state is a filled dot as well as a border color: color is never the only signal. */}
               <span
                 aria-hidden="true"
@@ -66,7 +67,6 @@ export function ChoiceGroup<T extends string>({
               >
                 {selected ? <span className="size-2 rounded-(--radius-round) bg-accent" /> : null}
               </span>
-              {choice.title}
             </span>
             {choice.description ? (
               <span className="text-sm text-muted">{choice.description}</span>

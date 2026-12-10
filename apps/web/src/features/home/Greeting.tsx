@@ -23,10 +23,10 @@ export function Greeting({
 
   return (
     <header>
-      <h1 className="break-words">
+      <h1 className="text-[34px] leading-[1.1] font-medium tracking-[-0.01em] break-words md:text-5xl md:leading-[1.1]">
         {t(`greeting.${home.timeOfDay}`, { name: firstName(home.displayName) })}
       </h1>
-      {lineText ? <p className="mt-1 break-words text-muted">{lineText}</p> : null}
+      {lineText ? <p className="mt-2.5 text-base break-words text-muted">{lineText}</p> : null}
     </header>
   );
 }

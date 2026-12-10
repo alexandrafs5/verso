@@ -19,7 +19,7 @@ export function StreakCard({ streak }: { streak: Streak }) {
   return (
     <HomeCard headingId="home-streak" heading={t('heading')}>
       <p className="mt-3 flex items-baseline gap-2">
-        <span className="text-4xl leading-none font-medium tabular-nums">{streak.current}</span>
+        <span className="text-[40px] leading-none font-medium tabular-nums">{streak.current}</span>
         <span className="text-base text-muted">{t('unit', { count: streak.current })}</span>
       </p>
       <ul aria-label={t('marks')} className="mt-5 flex gap-2.5">
@@ -35,7 +35,7 @@ export function StreakCard({ streak }: { streak: Streak }) {
             <span
               aria-hidden="true"
               className={cn(
-                'text-xs',
+                'text-[11px]',
                 index === streak.last7.length - 1 ? 'text-foreground' : 'text-muted',
               )}
             >

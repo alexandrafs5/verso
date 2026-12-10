@@ -166,20 +166,20 @@ test.describe('forgot and reset password', () => {
     await registerVerified(page.request, user);
     await page.goto('/sign-in');
     await page.getByRole('link', { name: 'Forgot password?' }).click();
-    await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
     await page.getByLabel('Email').fill(user.email);
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send link' }).click();
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
 
     await page.goto(await linkFromEmail(user.email, 'reset-password'));
-    await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
     const next = 'Brand-new-pass-7';
     await page.getByLabel('New password').fill(next);
     await page.getByLabel('Confirm password').fill('different-pass-1');
-    await page.getByRole('button', { name: 'Change password' }).click();
+    await page.getByRole('button', { name: 'Save password' }).click();
     await expect(page.getByText('Passwords do not match.')).toBeVisible();
     await page.getByLabel('Confirm password').fill(next);
-    await page.getByRole('button', { name: 'Change password' }).click();
+    await page.getByRole('button', { name: 'Save password' }).click();
 
     await expect(page).toHaveURL(/\/sign-in/);
     await expect(
@@ -192,7 +192,7 @@ test.describe('forgot and reset password', () => {
   test('an unknown email still shows the neutral confirmation', async ({ page }) => {
     await page.goto('/forgot-password');
     await page.getByLabel('Email').fill('ghost@e2e.verso.local');
-    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await page.getByRole('button', { name: 'Send link' }).click();
     await expect(
       page.getByText('If an account exists, we sent a link to reset your password.'),
     ).toBeVisible();
@@ -202,7 +202,7 @@ test.describe('forgot and reset password', () => {
     await page.goto('/reset-password?token=bogus');
     await page.getByLabel('New password').fill('Brand-new-pass-7');
     await page.getByLabel('Confirm password').fill('Brand-new-pass-7');
-    await page.getByRole('button', { name: 'Change password' }).click();
+    await page.getByRole('button', { name: 'Save password' }).click();
     await expect(page.getByRole('heading', { name: 'This link is no longer valid' })).toBeVisible();
   });
 });

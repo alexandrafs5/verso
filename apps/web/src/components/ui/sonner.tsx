@@ -13,21 +13,16 @@ export function Toaster(props: ToasterProps) {
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
       position="bottom-center"
       duration={4000}
-      style={
-        {
-          '--normal-bg': 'var(--surface-raised)',
-          '--normal-text': 'var(--text-primary)',
-          '--normal-border': 'var(--border)',
-          '--border-radius': 'var(--radius-card)',
-          '--success-bg': 'var(--surface-raised)',
-          '--success-text': 'var(--text-primary)',
-          '--success-border': 'var(--success)',
-          '--error-bg': 'var(--surface-raised)',
-          '--error-text': 'var(--text-primary)',
-          '--error-border': 'var(--danger)',
-          fontFamily: 'var(--font-ui)',
-        } as CSSProperties
-      }
+      // Inverted bar as in the design: ink background, page-colored text.
+      toastOptions={{
+        classNames: {
+          toast:
+            '!rounded-(--radius-button) !border-0 !bg-(--text-primary) !px-[18px] !py-3 !text-[14px] !text-(--background) !shadow-high',
+          actionButton:
+            '!bg-transparent !p-0 !text-[14px] !font-semibold !text-(--background) !underline',
+        },
+      }}
+      style={{ fontFamily: 'var(--font-ui)' } as CSSProperties}
       {...props}
     />
   );

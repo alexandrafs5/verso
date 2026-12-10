@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { BackButton } from '@/components/shell/BackButton';
 import { LIBRARY_PAGE } from './library-layout';
 import { LibrarySkeleton } from './LibrarySkeleton';
 
@@ -14,7 +13,6 @@ export function LibraryLoading() {
       <p role="status" className="sr-only">
         {t('loading')}
       </p>
-      <BackButton className="mb-4" />
       <LibrarySkeleton />
     </div>
   );

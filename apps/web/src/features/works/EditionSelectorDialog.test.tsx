@@ -115,13 +115,14 @@ describe('EditionSelectorDialog', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
 
     await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: /English · Grove/ }),
+      within(screen.getByRole('dialog')).getByRole('button', { name: /Spanish · Cátedra/ }),
+    );
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Edition: English · Grove · 1994 · 144 pages')).toBeVisible();
-    expect(screen.getByText('First published 1955 · 144 pages')).toBeVisible();
-    // The chosen edition has no cover: the generated one shows, not the work cover.
-    expect(document.querySelector('img[src="https://covers.example/work.jpg"]')).toBeNull();
+    expect(screen.getByText('Edition: Spanish · Cátedra · 1955 · 128 pages')).toBeVisible();
+    expect(screen.getByText('First published 1955')).toBeVisible();
   });
 
   it('keeps the work cover until an edition is chosen, then shows that edition cover', async () => {
@@ -134,7 +135,23 @@ describe('EditionSelectorDialog', () => {
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: /Spanish · Cátedra/ }),
     );
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }),
+    );
     expect(cover()).toHaveAttribute('src', 'https://covers.example/es.jpg');
+  });
+
+  it('does not change anything until Confirm, and Confirm is inert on the current edition', async () => {
+    open([spanish, english]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }));
+    expect(screen.getByRole('dialog')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: /Spanish · Cátedra/ }));
+    expect(screen.getByText('Edition: English · Grove · 1994 · 144 pages')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Edition: English · Grove · 1994 · 144 pages')).toBeVisible();
   });
 
   it('closes with Escape and the close button, and returns focus to Change', async () => {

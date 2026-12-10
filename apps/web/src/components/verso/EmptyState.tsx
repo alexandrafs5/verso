@@ -19,16 +19,11 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        'mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-12 text-center',
-        className,
-      )}
-    >
-      <Heading className="break-words">{heading}</Heading>
-      <p className="break-words text-muted">{description}</p>
+    <div className={cn('flex flex-col items-start gap-1.5 py-12 text-left md:py-16', className)}>
+      <Heading className="text-[26px] leading-tight break-words">{heading}</Heading>
+      <p className="text-[15px] break-words text-muted">{description}</p>
       {action ? (
-        <Button className="mt-2" onClick={action.onClick}>
+        <Button className="mt-3" onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}

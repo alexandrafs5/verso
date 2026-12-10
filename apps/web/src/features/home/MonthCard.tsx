@@ -15,7 +15,7 @@ export function MonthCard({ month }: { month: HomeResponse['month'] }) {
   ] as const;
 
   return (
-    <HomeCard headingId="home-month" heading={t('heading')}>
+    <HomeCard headingId="home-month" heading={format.dateTime(new Date(), { month: 'long' })}>
       <dl className="mt-3.5 flex flex-col gap-2.5 tabular-nums">
         {stats.map(([key, value]) => (
           <div

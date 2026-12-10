@@ -16,7 +16,7 @@ type StarsProps = {
 // Decorative row of five stars; partial stars are clipped fills. Meaning is carried by the text beside it.
 export function Stars({ value, size = 16, className }: StarsProps) {
   return (
-    <span aria-hidden="true" className={cn('inline-flex text-muted', className)}>
+    <span aria-hidden="true" className={cn('inline-flex text-brass', className)}>
       {Array.from({ length: STAR_COUNT }, (_, i) => {
         const fill = Math.min(1, Math.max(0, (value - i * POINTS_PER_STAR) / POINTS_PER_STAR));
         return (

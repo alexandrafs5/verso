@@ -56,7 +56,7 @@ describe('AuthorPage', () => {
   it('shows the name, life years, biography and the works in the order the API gives', async () => {
     open(json(author()));
     expect(await screen.findByRole('heading', { level: 1, name: 'Juan Rulfo' })).toBeVisible();
-    expect(screen.getByText('1917–1986')).toBeVisible();
+    expect(screen.getByText(/^1917–1986 · /)).toBeVisible();
     expect(screen.getByText('Mexican writer.')).toBeVisible();
 
     const links = within(screen.getByRole('list')).getAllByRole('link');
@@ -71,7 +71,7 @@ describe('AuthorPage', () => {
 
   it('shows "born" years alone and hides unknown life years and an empty bio', async () => {
     open(json(author({ deathYear: null, bio: null })));
-    expect(await screen.findByText('1917–')).toBeVisible();
+    expect(await screen.findByText(/^1917– · /)).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Biography' })).not.toBeInTheDocument();
   });
 

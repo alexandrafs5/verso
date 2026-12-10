@@ -19,11 +19,20 @@ export function DataSettings() {
 
   return (
     <section aria-labelledby="data-heading">
-      <h2 id="data-heading">{t('title')}</h2>
-      <h3 ref={heading} tabIndex={-1} className={cn('mt-4 rounded-(--radius-button)', focusRing)}>
+      <h2 id="data-heading" className="font-serif text-[30px] leading-[1.15] font-medium">
+        {t('title')}
+      </h2>
+      <h3
+        ref={heading}
+        tabIndex={-1}
+        className={cn(
+          'mt-7 rounded-(--radius-button) font-sans text-[15px] leading-normal font-medium',
+          focusRing,
+        )}
+      >
         {t('archivedHeading')}
       </h3>
-      <p className="mt-1 mb-6 text-muted">{t('intro')}</p>
+      <p className="mt-1 mb-4 text-[13px] text-muted">{t('intro')}</p>
       <ArchivedList heading={heading} />
     </section>
   );

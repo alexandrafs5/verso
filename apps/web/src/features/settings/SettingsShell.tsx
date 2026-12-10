@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { BackButton } from '@/components/shell/BackButton';
 import { focusRing, isActive } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 
@@ -20,12 +19,11 @@ export function SettingsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="mx-auto max-w-(--content-max) px-4 py-8">
-      <BackButton className="mb-4" />
+    <div>
       <h1>{t('settings.title')}</h1>
-      <div className="mt-6 flex flex-col gap-6 md:flex-row md:gap-10">
-        <nav aria-label={t('settings.navLabel')} className="shrink-0 md:w-48">
-          <ul className="flex gap-1 border-b border-border md:flex-col md:border-b-0">
+      <div className="mt-7 flex flex-col gap-6 md:grid md:grid-cols-[200px_minmax(0,1fr)] md:items-start md:gap-14">
+        <nav aria-label={t('settings.navLabel')} className="shrink-0 overflow-x-auto">
+          <ul className="flex gap-5 border-b border-border md:flex-col md:gap-0.5 md:border-b-0">
             {SECTIONS.map((section) => {
               const active = isActive(pathname, section.href);
               return (
@@ -34,8 +32,10 @@ export function SettingsShell({ children }: { children: ReactNode }) {
                     href={section.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium md:min-h-9 md:border-b-0 md:border-l-2',
-                      active ? 'border-brass text-foreground' : 'text-muted hover:text-foreground',
+                      '-mb-px flex min-h-11 items-center whitespace-nowrap border-b border-transparent text-sm font-medium md:mb-0 md:rounded-(--radius-button) md:border-b-0 md:px-3.5 md:py-2.5',
+                      active
+                        ? 'border-brass text-foreground md:bg-surface'
+                        : 'text-muted hover:text-foreground',
                       focusRing,
                     )}
                   >
@@ -46,7 +46,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
             })}
           </ul>
         </nav>
-        <div className="min-w-0 max-w-2xl flex-1">{children}</div>
+        <div className="max-w-[640px] min-w-0">{children}</div>
       </div>
     </div>
   );

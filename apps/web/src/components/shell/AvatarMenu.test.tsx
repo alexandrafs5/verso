@@ -25,9 +25,9 @@ function setup(user: ShellUser = base) {
 }
 
 describe('AvatarMenu', () => {
-  it('shows initials when there is no avatar image', () => {
+  it('shows the first letter when there is no avatar image', () => {
     setup();
-    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('AL');
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('A');
   });
 
   it('opens with the keyboard and lists Profile, Settings, Sign out (no Admin for USER)', async () => {

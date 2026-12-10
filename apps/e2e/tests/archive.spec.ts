@@ -9,7 +9,7 @@ test.describe('archive, restore and delete (S8 dialog, Settings → Data)', () =
     await page.getByRole('button', { name: 'More actions for Dracula' }).click();
     await page.getByRole('menuitem', { name: 'Remove from library' }).click();
     const dialog = page.getByRole('dialog', { name: 'Remove from library' });
-    await expect(dialog.getByText(/Archive hides the book everywhere/)).toBeVisible();
+    await expect(dialog.getByText(/Hidden everywhere/)).toBeVisible();
     await dialog.getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByText('Book archived')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your library is empty' })).toBeVisible();

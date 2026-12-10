@@ -13,7 +13,7 @@ export function BookDetailSkeleton() {
       <p role="status" className="sr-only">
         {t('loading')}
       </p>
-      <BackButton fallbackHref="/library" className="mb-4" />
+      <BackButton fallbackHref="/library" label={t('backLabel')} />
       <div aria-hidden="true" className={BOOK_LAYOUT}>
         <Skeleton className="mx-auto aspect-[2/3] w-48 md:mx-0 md:w-64" />
         <div className="space-y-4">

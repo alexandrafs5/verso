@@ -2,16 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
-import { AppShell } from '@/components/shell/AppShell';
+import { type ReactNode, useEffect } from 'react';
+import { AppShell } from './AppShell';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/verso/ErrorState';
 import { signOutAndLeave } from '@/features/auth/sign-out';
 import { useSession } from '@/lib/auth-client';
-import { HomeContent } from './HomeContent';
 
-// S1 Home (SPEC 29): the session check and the shell, around the content.
-export function HomePage() {
+// The signed-in app frame: session check plus the shell (top bar, tab bar) around every screen.
+export function AppFrame({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
   const { data, isPending, error, refetch } = useSession();
@@ -40,7 +39,7 @@ export function HomePage() {
       <div role="status" aria-busy="true" className="min-h-dvh bg-background text-foreground">
         <span className="sr-only">{t('home.checkingSession')}</span>
         <div className="border-b border-border">
-          <div className="mx-auto flex h-14 max-w-[1200px] items-center px-4">
+          <div className="flex h-14 items-center px-4 md:h-16 md:px-10">
             <Skeleton className="h-6 w-20" />
           </div>
         </div>
@@ -63,7 +62,7 @@ export function HomePage() {
       }}
       onSignOut={() => void signOutAndLeave()}
     >
-      <HomeContent />
+      {children}
     </AppShell>
   );
 }

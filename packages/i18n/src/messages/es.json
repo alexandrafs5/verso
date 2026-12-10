@@ -103,6 +103,7 @@
   },
   "shell": {
     "wordmark": "Verso",
+    "back": "Atrás",
     "mainNav": "Navegación principal",
     "tabBar": "Navegación principal",
     "home": "Inicio",
@@ -144,9 +145,10 @@
       "genreChip": "Género: {genre}",
       "removeGenre": "Quitar el filtro de género {genre}",
       "manualAdd": "¿No encuentras tu libro? Añádelo a mano",
+      "manualAddHint": "¿No encuentras tu libro?",
+      "manualAddLink": "Añádelo a mano",
+      "inputPlaceholder": "Título, autor o ISBN",
       "loadMore": "Cargar más",
-      "showMoreMatches": "Mostrar más coincidencias ({count})",
-      "hideMoreMatches": "Ocultar más coincidencias ({count})",
       "loadingMore": "Cargando más",
       "resultsLoaded": "{count, plural, one {# resultado cargado} other {# resultados cargados}}",
       "errorHeading": "No pudimos cargar los resultados",
@@ -205,6 +207,11 @@
   "editions": {
     "title": "Elige una edición",
     "description": "Elige la edición que quieres ver de este libro.",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "convertNote": "Tu progreso se convertirá: {from} → {to}",
+    "position": "p. {page} de {total} ({percent}%)",
+    "positionTo": "p. {page} de {total}",
     "close": "Cerrar",
     "languageFilter": "Filtrar por idioma",
     "allLanguages": "Todos",
@@ -228,6 +235,7 @@
     "readMore": "Leer más",
     "readLess": "Leer menos",
     "worksHeading": "Libros",
+    "worksCount": "{count, plural, one {# obra} other {# obras}}",
     "worksEmpty": "No encontramos libros de este autor",
     "worksEmptyHint": "Prueba buscando uno de sus libros.",
     "coverAlt": "Portada de {title}",
@@ -241,6 +249,7 @@
   },
   "series": {
     "worksHeading": "Libros de esta serie",
+    "label": "Serie",
     "readProgress": "Has leído {count} de {total}",
     "worksEmpty": "No encontramos libros en esta serie",
     "worksEmptyHint": "Esta serie todavía no tiene libros.",
@@ -275,8 +284,8 @@
       "strong": "Fuerte"
     },
     "signIn": {
-      "title": "Iniciar sesión",
-      "subtitle": "Te damos la bienvenida de nuevo a tu biblioteca.",
+      "title": "Te damos la bienvenida",
+      "subtitle": "Inicia sesión en tu biblioteca.",
       "forgot": "¿Olvidaste tu contraseña?",
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión",
@@ -286,7 +295,7 @@
     },
     "signUp": {
       "title": "Crear cuenta",
-      "subtitle": "Empieza tu biblioteca de lectura.",
+      "subtitle": "Empieza tu biblioteca. Solo toma un minuto.",
       "submit": "Crear cuenta",
       "submitting": "Creando cuenta",
       "hasAccount": "¿Ya tienes una cuenta?",
@@ -294,7 +303,7 @@
     },
     "verifyEmail": {
       "pendingTitle": "Revisa tu bandeja de entrada",
-      "pendingBody": "Enviamos un enlace de verificación a {email}. Ábrelo para activar tu cuenta.",
+      "pendingBody": "Enviamos un enlace de confirmación a {email}. Ábrelo para verificar tu cuenta.",
       "pendingBodyNoEmail": "Escribe tu correo y te enviaremos un nuevo enlace de verificación.",
       "successTitle": "Correo verificado",
       "successBody": "Tu correo está confirmado. Inicia sesión para empezar tu biblioteca.",
@@ -308,8 +317,8 @@
       "backToSignIn": "Volver a iniciar sesión"
     },
     "forgotPassword": {
-      "title": "¿Olvidaste tu contraseña?",
-      "subtitle": "Escribe tu correo y te enviaremos un enlace para restablecerla.",
+      "title": "Restablece tu contraseña",
+      "subtitle": "Escribe tu correo y te enviaremos un enlace.",
       "submit": "Enviar enlace",
       "submitting": "Enviando",
       "sentTitle": "Revisa tu bandeja de entrada",
@@ -321,7 +330,7 @@
       "subtitle": "Elige una contraseña que no hayas usado antes.",
       "newPassword": "Contraseña nueva",
       "confirmPassword": "Confirmar contraseña",
-      "submit": "Cambiar contraseña",
+      "submit": "Guardar contraseña",
       "submitting": "Cambiando contraseña",
       "expiredTitle": "Este enlace ya no es válido",
       "expiredBody": "El enlace para restablecer caducó o ya se usó. Solicita uno nuevo.",
@@ -365,6 +374,7 @@
     },
     "reading": {
       "heading": "Leyendo ahora",
+      "count": "{count, plural, one {# libro} other {# libros}}",
       "carousel": "Libros que estás leyendo",
       "empty": "Ahora no estás leyendo nada",
       "emptyAction": "Elige tu próximo libro",
@@ -381,11 +391,14 @@
     },
     "goal": {
       "heading": "Meta anual",
+      "headingYear": "Meta {year}",
       "barLabel": "Libros leídos en {year}",
       "set": "Fijar una meta anual",
       "of": "de {target} libros",
       "reached": "Meta alcanzada",
-      "toGo": "{count, plural, one {Falta #} other {Faltan #}}"
+      "toGo": "{count, plural, one {Falta #} other {Faltan #}}",
+      "toGoIn": "{count, plural, one {Falta #} other {Faltan #}} en {days, plural, one {# día} other {# días}}",
+      "onTrack": "vas bien"
     },
     "month": {
       "heading": "Este mes",
@@ -402,6 +415,7 @@
     },
     "empty": {
       "heading": "Empieza añadiendo el libro que estás leyendo",
+      "body": "Busca por título, autor o ISBN. Un resultado por libro, sin ediciones duplicadas.",
       "searchLabel": "Buscar un libro",
       "searchPlaceholder": "Título, autor o ISBN",
       "searchAction": "Buscar"
@@ -540,6 +554,7 @@
       }
     },
     "goal": {
+      "unit": "libros",
       "label": "¿Cuántos libros quieres leer en {year}?",
       "hint": "Un número entero del 1 al 999. Déjalo vacío para fijarlo más tarde.",
       "invalid": "Escribe un número entero del 1 al 999."
@@ -598,7 +613,9 @@
     "title": "Quitar de la biblioteca",
     "body": "Al archivar, el libro se oculta en todas partes. Puedes restaurarlo en Ajustes → Datos.",
     "archive": "Archivar",
+    "archiveHint": "Se oculta en todas partes. Restáuralo cuando quieras desde Ajustes.",
     "delete": "Eliminar definitivamente",
+    "deleteHint": "Elimina sesiones, anotaciones, reseña y valoración. No se puede deshacer.",
     "cancel": "Cancelar",
     "back": "Atrás",
     "confirmTitle": "¿Eliminar definitivamente?",
@@ -624,6 +641,9 @@
     "pages": "Páginas",
     "percent": "Porcentaje",
     "pageField": "Página actual (de {total})",
+    "pageLabel": "Página actual",
+    "ofTotal": "de {total}",
+    "lastAt": "última vez en {position}",
     "percentField": "Porcentaje actual",
     "dateField": "Fecha",
     "helperPages": "{count, plural, =0 {Sin páginas nuevas desde tu última sesión} one {+# página desde tu última sesión} other {+# páginas desde tu última sesión}}",
@@ -672,6 +692,7 @@
     "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   },
   "bookDetail": {
+    "backLabel": "Biblioteca",
     "title": "Mi libro",
     "tabsLabel": "Secciones del libro",
     "tabSessions": "Sesiones",

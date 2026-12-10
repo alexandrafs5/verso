@@ -63,15 +63,19 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
       <DialogContent
         closeLabel={tCommon('close')}
         aria-busy={pending}
+        className="max-w-[420px] justify-items-center gap-3.5 p-8 text-center"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           // The book may have left this list: the focus then stays where the page puts it.
           returnFocusRef.current?.focus({ preventScroll: true });
         }}
       >
-        <DialogHeader>
-          <DialogTitle>{done ? t('finishDone') : t('finishTitle')}</DialogTitle>
-          <DialogDescription className="break-words">
+        <span aria-hidden="true" className="h-px w-10 bg-brass" />
+        <DialogHeader className="items-center pr-0">
+          <DialogTitle className="text-[30px]">
+            {done ? t('finishDone') : t('finishTitle')}
+          </DialogTitle>
+          <DialogDescription className="text-[15px] break-words text-muted">
             {done ? t('finished') : t('finishBody', { title: book.title })}
           </DialogDescription>
         </DialogHeader>
@@ -80,7 +84,7 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
             <div
               aria-hidden="true"
               data-testid="finish-shimmer"
-              className="brass-shimmer h-1.5 rounded-full"
+              className="brass-shimmer h-1.5 w-full rounded-full"
             />
             {asksRating && ratingStyle ? (
               <div className="grid gap-3">
@@ -113,12 +117,18 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
             ) : null}
           </>
         ) : (
-          <DialogFooter>
-            <Button variant="ghost" {...busy} onClick={close}>
+          <DialogFooter className="mt-2.5 flex-row justify-center">
+            <Button
+              variant="secondary"
+              {...busy}
+              className={cn(busy.className, 'h-11 bg-transparent px-[18px]')}
+              onClick={close}
+            >
               {t('finishNo')}
             </Button>
             <Button
               {...busy}
+              className={cn(busy.className, 'h-11 px-[18px]')}
               onClick={() => {
                 if (pending) return;
                 finish.mutate(book.userBookId, { onSuccess: () => setDone(true) });

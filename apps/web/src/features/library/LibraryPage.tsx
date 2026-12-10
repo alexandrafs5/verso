@@ -4,7 +4,6 @@ import type { LibraryResponse } from '@verso/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { BackButton } from '@/components/shell/BackButton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { EmptyState, ErrorState } from '@/components/verso';
 import { LIBRARY_PAGE } from './library-layout';
@@ -50,7 +49,6 @@ export function LibraryPage() {
   return (
     <LogProgressHost>
       <div ref={focus.root} className={LIBRARY_PAGE}>
-        <BackButton className="mb-4" />
         <LibraryHeader
           total={meta?.total}
           sort={params.sort}
@@ -61,7 +59,7 @@ export function LibraryPage() {
           onValueChange={(next) =>
             update({ status: next === 'ALL' ? null : (next as LibraryParams['status']) })
           }
-          className="mt-6"
+          className="mt-7"
         >
           <StatusTabs counts={meta?.counts} active={tab} />
           <TagFilter

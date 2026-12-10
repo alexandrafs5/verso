@@ -103,6 +103,7 @@
   },
   "shell": {
     "wordmark": "Verso",
+    "back": "Back",
     "mainNav": "Main navigation",
     "tabBar": "Primary navigation",
     "home": "Home",
@@ -131,7 +132,7 @@
     "seeAll": "See all results",
     "searching": "Searching",
     "noMatch": "No books match ‘{query}’",
-    "noMatchHint": "Check the spelling or try another title or author.",
+    "noMatchHint": "Check the spelling, or search by author or ISBN.",
     "quickError": "Search is not available right now.",
     "retry": "Try again",
     "page": {
@@ -144,9 +145,10 @@
       "genreChip": "Genre: {genre}",
       "removeGenre": "Remove genre filter {genre}",
       "manualAdd": "Can’t find your book? Add it manually",
+      "manualAddHint": "Can’t find your book?",
+      "manualAddLink": "Add it manually",
+      "inputPlaceholder": "Title, author or ISBN",
       "loadMore": "Load more",
-      "showMoreMatches": "Show more matches ({count})",
-      "hideMoreMatches": "Hide more matches ({count})",
       "loadingMore": "Loading more",
       "resultsLoaded": "{count, plural, one {# result loaded} other {# results loaded}}",
       "errorHeading": "We couldn’t load the results",
@@ -205,6 +207,11 @@
   "editions": {
     "title": "Choose an edition",
     "description": "Pick the edition you want to see for this book.",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "convertNote": "Your progress will be converted: {from} → {to}",
+    "position": "p. {page} of {total} ({percent}%)",
+    "positionTo": "p. {page} of {total}",
     "close": "Close",
     "languageFilter": "Filter by language",
     "allLanguages": "All",
@@ -228,6 +235,7 @@
     "readMore": "Read more",
     "readLess": "Read less",
     "worksHeading": "Books",
+    "worksCount": "{count, plural, one {# work} other {# works}}",
     "worksEmpty": "No books found for this author",
     "worksEmptyHint": "Try searching for one of their books.",
     "coverAlt": "Cover of {title}",
@@ -241,6 +249,7 @@
   },
   "series": {
     "worksHeading": "Books in this series",
+    "label": "Series",
     "readProgress": "You’ve read {count} of {total}",
     "worksEmpty": "No books found in this series",
     "worksEmptyHint": "This series has no books yet.",
@@ -275,8 +284,8 @@
       "strong": "Strong"
     },
     "signIn": {
-      "title": "Sign in",
-      "subtitle": "Welcome back to your library.",
+      "title": "Welcome back",
+      "subtitle": "Sign in to your library.",
       "forgot": "Forgot password?",
       "submit": "Sign in",
       "submitting": "Signing in",
@@ -286,7 +295,7 @@
     },
     "signUp": {
       "title": "Create account",
-      "subtitle": "Start your reading library.",
+      "subtitle": "Start your library. It takes a minute.",
       "submit": "Create account",
       "submitting": "Creating account",
       "hasAccount": "Already have an account?",
@@ -294,7 +303,7 @@
     },
     "verifyEmail": {
       "pendingTitle": "Check your inbox",
-      "pendingBody": "We sent a verification link to {email}. Open it to activate your account.",
+      "pendingBody": "We sent a confirmation link to {email}. Open it to verify your account.",
       "pendingBodyNoEmail": "Enter your email and we will send a new verification link.",
       "successTitle": "Email verified",
       "successBody": "Your email is confirmed. Sign in to start your library.",
@@ -308,20 +317,20 @@
       "backToSignIn": "Back to sign in"
     },
     "forgotPassword": {
-      "title": "Forgot your password?",
-      "subtitle": "Enter your email and we will send you a link to reset it.",
-      "submit": "Send reset link",
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we'll send you a link.",
+      "submit": "Send link",
       "submitting": "Sending",
       "sentTitle": "Check your inbox",
       "sentBody": "If an account exists, we sent a link to reset your password.",
       "backToSignIn": "Back to sign in"
     },
     "resetPassword": {
-      "title": "Set a new password",
+      "title": "Choose a new password",
       "subtitle": "Choose a password you have not used before.",
       "newPassword": "New password",
       "confirmPassword": "Confirm password",
-      "submit": "Change password",
+      "submit": "Save password",
       "submitting": "Changing password",
       "expiredTitle": "This link is no longer valid",
       "expiredBody": "The reset link expired or was already used. Request a new one.",
@@ -365,6 +374,7 @@
     },
     "reading": {
       "heading": "Currently reading",
+      "count": "{count, plural, one {# book} other {# books}}",
       "carousel": "Books you are reading",
       "empty": "You're not reading anything right now",
       "emptyAction": "Pick your next book",
@@ -381,11 +391,14 @@
     },
     "goal": {
       "heading": "Yearly goal",
+      "headingYear": "{year} goal",
       "barLabel": "Books read in {year}",
       "set": "Set a yearly goal",
       "of": "of {target} books",
       "reached": "Goal reached",
-      "toGo": "{count} to go"
+      "toGo": "{count} to go",
+      "toGoIn": "{count} to go in {days, plural, one {# day} other {# days}}",
+      "onTrack": "on track"
     },
     "month": {
       "heading": "This month",
@@ -402,6 +415,7 @@
     },
     "empty": {
       "heading": "Start by adding the book you're reading",
+      "body": "Search by title, author or ISBN. One result per book, no duplicate editions.",
       "searchLabel": "Search for a book",
       "searchPlaceholder": "Title, author or ISBN",
       "searchAction": "Search"
@@ -540,6 +554,7 @@
       }
     },
     "goal": {
+      "unit": "books",
       "label": "How many books do you want to read in {year}?",
       "hint": "A whole number from 1 to 999. Leave it empty to set it later.",
       "invalid": "Enter a whole number from 1 to 999."
@@ -598,7 +613,9 @@
     "title": "Remove from library",
     "body": "Archive hides the book everywhere. You can restore it in Settings → Data.",
     "archive": "Archive",
+    "archiveHint": "Hidden everywhere. Restore it any time from Settings.",
     "delete": "Delete permanently",
+    "deleteHint": "Removes sessions, annotations, review and rating. This cannot be undone.",
     "cancel": "Cancel",
     "back": "Back",
     "confirmTitle": "Delete permanently?",
@@ -624,6 +641,9 @@
     "pages": "Pages",
     "percent": "Percent",
     "pageField": "Current page (of {total})",
+    "pageLabel": "Current page",
+    "ofTotal": "of {total}",
+    "lastAt": "last at {position}",
     "percentField": "Current percentage",
     "dateField": "Date",
     "helperPages": "{count, plural, =0 {No new pages since your last session} one {+# page since your last session} other {+# pages since your last session}}",
@@ -672,6 +692,7 @@
     "errorBody": "Check your connection and try again."
   },
   "bookDetail": {
+    "backLabel": "Library",
     "title": "My book",
     "tabsLabel": "Book sections",
     "tabSessions": "Sessions",

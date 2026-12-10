@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDownIcon, PlusIcon } from '@/components/ui/icons';
+import { ChevronDownIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { StatusDropdown } from './StatusDropdown';
 import { BOOK_STATUS_ORDER, type BookStatus } from './types';
@@ -28,6 +28,8 @@ type AddToLibraryButtonProps = {
   onAdd: (status: BookStatus) => void;
   onChange: (status: BookStatus) => void;
   pending?: boolean;
+  /** Smaller buttons, for rows of a list. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -37,6 +39,7 @@ export function AddToLibraryButton({
   onAdd,
   onChange,
   pending = false,
+  compact = false,
   className,
 }: AddToLibraryButtonProps) {
   if (status !== null) {
@@ -47,6 +50,7 @@ export function AddToLibraryButton({
         onChange={onChange}
         disabled={pending}
         busy={pending}
+        compact={compact}
         // The status stays readable while a change is pending.
         className={cn('disabled:opacity-80', className)}
       />
@@ -56,12 +60,11 @@ export function AddToLibraryButton({
   return (
     <div className={className ? `inline-flex ${className}` : 'inline-flex'} aria-busy={pending}>
       <Button
-        className="rounded-r-none"
+        className={cn('rounded-r-none', compact && 'md:h-9 md:px-3 md:text-[13px]')}
         disabled={pending}
         aria-label={labels.addAriaLabel}
         onClick={() => onAdd('WANT_TO_READ')}
       >
-        <PlusIcon />
         {labels.add}
       </Button>
       <DropdownMenu>
@@ -69,7 +72,10 @@ export function AddToLibraryButton({
           <Button
             size="icon"
             aria-label={labels.menu}
-            className="rounded-l-none border-l border-on-accent/30"
+            className={cn(
+              'rounded-l-none border-l border-on-accent/30',
+              compact && 'md:size-9 md:w-8',
+            )}
           >
             <ChevronDownIcon />
           </Button>

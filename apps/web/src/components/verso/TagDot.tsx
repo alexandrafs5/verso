@@ -17,12 +17,7 @@ export function TagDot({ color, className }: { color: TagColor; className?: stri
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        // The border keeps the dark colors visible on the dark theme.
-        'size-2.5 shrink-0 rounded-(--radius-round) border border-muted/60',
-        DOT_BG[color],
-        className,
-      )}
+      className={cn('size-2 shrink-0 rounded-(--radius-round)', DOT_BG[color], className)}
     />
   );
 }

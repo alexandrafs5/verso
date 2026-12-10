@@ -3,7 +3,7 @@
 import { SEARCH_QUERY_MAX } from '@verso/shared';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SearchIcon } from '@/components/ui/icons';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { cn } from '@/lib/utils';
@@ -32,6 +32,10 @@ export function TopBarSearch({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const recents = useRecentSearches();
+  const [hint, setHint] = useState('Ctrl K');
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setHint('⌘K');
+  }, []);
 
   const trimmed = text.trim();
   const searching = trimmed.length >= QUICK_MIN_LENGTH;
@@ -149,11 +153,17 @@ export function TopBarSearch({ className }: { className?: string }) {
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className={cn(
-          'h-10 w-56 rounded-(--radius-input) border border-border bg-surface pr-3 pl-9 text-sm text-foreground lg:w-72',
+          'h-10 w-56 rounded-(--radius-input) border border-border bg-background pr-14 pl-9 text-sm text-foreground lg:w-[260px]',
           'placeholder:text-muted hover:border-muted focus-visible:border-ring',
           'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
         )}
       />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-(--radius-chip) border border-border px-1.5 py-px text-[11px] leading-4 text-muted"
+      >
+        {hint}
+      </span>
       {showPanel ? (
         <div className="absolute top-full right-0 z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-(--radius-card) border border-border bg-raised shadow-popover">
           {searching ? (

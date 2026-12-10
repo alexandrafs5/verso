@@ -34,7 +34,7 @@ export function StatusTabs({
   }, [active]);
 
   return (
-    <TabsList ref={list} aria-label={t('libraryPage.tabsLabel')}>
+    <TabsList ref={list} aria-label={t('libraryPage.tabsLabel')} className="gap-7">
       {LIBRARY_TABS.map((tab) => (
         // The row scrolls and would clip an outline drawn outside the tab.
         <TabsTrigger key={tab} value={tab} className="focus-visible:-outline-offset-2">
@@ -68,7 +68,7 @@ export function TagFilter({ tags, selected, onChange }: TagFilterProps) {
     onChange(selected.includes(id) ? selected.filter((tag) => tag !== id) : [...selected, id]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="mt-1 flex flex-wrap items-center gap-2">
       {tags.length > 0 ? (
         <div role="group" aria-label={t('tagsLabel')} className="flex min-w-0 flex-wrap gap-2">
           {tags.map((tag) => (

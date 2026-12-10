@@ -36,7 +36,7 @@ export function LibraryHeader({ total, sort, onSortChange }: LibraryHeaderProps)
       <div className="flex flex-wrap items-center gap-2">
         <ViewToggle />
         <Select value={sort} onValueChange={(next) => onSortChange(next as LibrarySort)}>
-          <SelectTrigger aria-label={t('libraryPage.sortLabel')} className="w-56 max-w-full">
+          <SelectTrigger aria-label={t('libraryPage.sortLabel')} className="w-auto min-w-[7.5rem]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -10,6 +10,8 @@
  * utilities pointing at the live CSS variables, so light/dark switch for free.
  */
 @theme inline {
+  --breakpoint-desktop: 75rem; /* DESIGN: desktop >= 1200px */
+
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-raised: var(--surface-raised);

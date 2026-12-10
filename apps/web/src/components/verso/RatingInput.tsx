@@ -1,14 +1,13 @@
 'use client';
 
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { isStarStyle, Stars } from './RatingDisplay';
 import type { RatingStyle } from './types';
 
 const MAX = 100;
-const STAR_SIZE = 32;
+const STAR_SIZE = 24;
 
 // Step in 0-100 points. Decimal 1-10 uses 10 (one whole point of the 10 scale); hundred uses 1.
 const STEP: Record<RatingStyle, number> = {
@@ -63,9 +62,15 @@ export function RatingInput({ value, style, onChange, labels, className }: Ratin
       ) : (
         <NumericPicker value={value} style={style} onChange={onChange} labels={labels} />
       )}
-      <Button variant="ghost" size="sm" disabled={value === null} onClick={() => onChange(null)}>
-        {labels.clear}
-      </Button>
+      {value === null ? null : (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="inline-flex min-h-11 items-center rounded-sm text-[13px] text-muted hover:text-foreground md:min-h-0"
+        >
+          {labels.clear}
+        </button>
+      )}
     </div>
   );
 }
@@ -110,7 +115,7 @@ function StarPicker({ value, step, onChange, labels }: PickerProps & { step: num
       onKeyDown={handleKeyDown}
       className="inline-flex cursor-pointer touch-manipulation py-1.5"
     >
-      <Stars value={value ?? 0} size={STAR_SIZE} />
+      <Stars value={value ?? 0} size={STAR_SIZE} className="gap-1" />
     </div>
   );
 }

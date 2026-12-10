@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useLibraryFormat } from '@/features/library/library-format';
 import { ProgressBar } from '@/components/verso';
 import { useMe } from '@/features/me/use-me';
 import { ApiError } from '@/lib/api-client';
@@ -66,6 +67,7 @@ function LogProgressContent({
 }: LogProgressModalProps) {
   const t = useTranslations('logProgress');
   const tCommon = useTranslations('common');
+  const format = useLibraryFormat();
   const progress = book.progress as NonNullable<LoggedBook['progress']>;
   const timeZone = useMe().data?.settings.timeZone ?? 'UTC';
   const today = useMemo(() => todayIn(timeZone), [timeZone]);
@@ -142,7 +144,7 @@ function LogProgressContent({
       <DialogContent
         closeLabel={tCommon('close')}
         aria-busy={pending}
-        className="max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
+        className="max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[14px] max-sm:px-5 max-sm:pt-6 max-sm:pb-8"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           value.current?.focus();
@@ -154,20 +156,22 @@ function LogProgressContent({
       >
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription className="break-words">{book.title}</DialogDescription>
+          <DialogDescription className="mt-0 text-[13px] break-words text-muted">
+            {book.title} · {t('lastAt', { position: format.progress(progress) })}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form onSubmit={onSubmit} noValidate className="grid gap-5">
           {hasPages ? (
             <div
               role="radiogroup"
               aria-label={t('unitLabel')}
-              className="inline-flex w-fit rounded-(--radius-button) border border-border bg-surface p-0.5"
+              className="inline-flex w-fit rounded-(--radius-button) border border-border bg-background p-0.5"
             >
               {(['PAGES', 'PERCENT'] as const).map((option) => (
                 <label
                   key={option}
                   className={cn(
-                    'inline-flex h-10 cursor-pointer items-center rounded-(--radius-button) px-4 text-sm font-medium text-muted md:h-8',
+                    'inline-flex h-10 cursor-pointer items-center rounded-(--radius-chip) px-4 text-[13px] font-medium text-muted md:h-8',
                     'has-checked:bg-raised has-checked:text-foreground has-checked:shadow-card',
                     'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                   )}
@@ -185,55 +189,73 @@ function LogProgressContent({
               ))}
             </div>
           ) : null}
-          <div className="grid gap-1.5">
-            <label htmlFor={valueId} className="text-sm font-medium">
-              {unit === 'PAGES' ? t('pageField', { total: pageCount ?? 0 }) : t('percentField')}
-            </label>
-            <div className="flex items-center gap-2">
-              <Input
-                id={valueId}
-                inputMode="numeric"
-                autoComplete="off"
-                aria-invalid={valueError ? true : undefined}
-                aria-describedby={cn(valueError && `${valueId}-error`, `${valueId}-helper`)}
-                className="max-w-32"
-                {...valueField}
-                ref={(node) => {
-                  valueRef(node);
-                  value.current = node;
-                }}
-              />
-              {unit === 'PERCENT' ? <span aria-hidden="true">%</span> : null}
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="grid min-w-[150px] flex-1 gap-1.5">
+              <label htmlFor={valueId} className="text-[13px] text-muted">
+                {unit === 'PAGES' ? t('pageLabel') : t('percentField')}
+              </label>
+              <div
+                className={cn(
+                  'flex items-baseline gap-2.5 border-b pb-1.5',
+                  valueError ? 'border-danger' : 'border-brass',
+                )}
+              >
+                <input
+                  id={valueId}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-label={
+                    unit === 'PAGES' ? t('pageField', { total: pageCount ?? 0 }) : t('percentField')
+                  }
+                  aria-invalid={valueError ? true : undefined}
+                  aria-describedby={cn(valueError && `${valueId}-error`, `${valueId}-helper`)}
+                  className="w-full min-w-0 bg-transparent text-[44px] leading-[1.1] font-medium text-foreground tabular-nums outline-none"
+                  {...valueField}
+                  ref={(node) => {
+                    valueRef(node);
+                    value.current = node;
+                  }}
+                />
+                <span aria-hidden="true" className="text-[15px] whitespace-nowrap text-muted">
+                  {unit === 'PERCENT' ? '%' : t('ofTotal', { total: pageCount ?? 0 })}
+                </span>
+              </div>
             </div>
+            <div className="grid gap-1.5">
+              <label htmlFor={dateId} className="text-[13px] text-muted">
+                {t('dateField')}
+              </label>
+              <Input
+                id={dateId}
+                type="date"
+                max={today}
+                aria-invalid={dateError ? true : undefined}
+                aria-describedby={dateError ? `${dateId}-error` : undefined}
+                className="w-auto md:h-10"
+                {...register('date')}
+              />
+            </div>
+          </div>
+          <div>
+            <ProgressBar valueBp={bp} label={t('barLabel')} />
             {valueError ? (
-              <p id={`${valueId}-error`} className="text-sm text-danger">
+              <p id={`${valueId}-error`} className="mt-2.5 text-[13px] text-danger">
                 {valueError}
               </p>
             ) : null}
-            <p id={`${valueId}-helper`} aria-live="polite" className="min-h-5 text-sm text-muted">
+            <p
+              id={`${valueId}-helper`}
+              aria-live="polite"
+              className="mt-2.5 min-h-5 text-[13px] text-muted"
+            >
               {helper
                 ? helper.kind === 'pages'
                   ? t('helperPages', { count: helper.amount })
                   : t('helperPercent', { count: helper.amount })
                 : null}
             </p>
-            <ProgressBar valueBp={bp} label={t('barLabel')} />
-          </div>
-          <div className="grid gap-1.5">
-            <label htmlFor={dateId} className="text-sm font-medium">
-              {t('dateField')}
-            </label>
-            <Input
-              id={dateId}
-              type="date"
-              max={today}
-              aria-invalid={dateError ? true : undefined}
-              aria-describedby={dateError ? `${dateId}-error` : undefined}
-              className="max-w-48"
-              {...register('date')}
-            />
             {dateError ? (
-              <p id={`${dateId}-error`} className="text-sm text-danger">
+              <p id={`${dateId}-error`} className="text-[13px] text-danger">
                 {dateError}
               </p>
             ) : null}
@@ -243,12 +265,16 @@ function LogProgressContent({
               {saveError}
             </p>
           ) : null}
-          <DialogFooter>
+          <DialogFooter className="flex-row justify-end">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               aria-disabled={pending}
-              className={cn(focusRing, pending && 'opacity-50')}
+              className={cn(
+                'h-11 bg-transparent px-[18px] max-sm:flex-1',
+                focusRing,
+                pending && 'opacity-50',
+              )}
               onClick={close}
             >
               {t('cancel')}
@@ -257,7 +283,7 @@ function LogProgressContent({
             <Button
               type="submit"
               aria-disabled={pending}
-              className={cn(focusRing, pending && 'opacity-50')}
+              className={cn('h-11 px-[22px] max-sm:flex-1', focusRing, pending && 'opacity-50')}
             >
               {pending ? t('saving') : t('save')}
             </Button>

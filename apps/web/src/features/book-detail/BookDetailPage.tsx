@@ -28,7 +28,7 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
   if (book.isError) {
     return (
       <div className={BOOK_PAGE}>
-        <BackButton fallbackHref="/library" className="mb-4" />
+        <BackButton fallbackHref="/library" label={t('backLabel')} />
         {isMissing(book.error) ? (
           <EmptyState
             heading={t('notFoundHeading')}
@@ -49,10 +49,10 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
 
   return (
     <div className={BOOK_PAGE}>
-      <BackButton fallbackHref="/library" className="mb-4" />
+      <BackButton fallbackHref="/library" label={t('backLabel')} />
       <BookHeader book={book.data} />
-      <Tabs defaultValue="sessions" className="mt-10">
-        <TabsList aria-label={t('tabsLabel')}>
+      <Tabs defaultValue="sessions" className="mt-12">
+        <TabsList aria-label={t('tabsLabel')} className="gap-7">
           <TabsTrigger value="sessions">{t('tabSessions')}</TabsTrigger>
           <TabsTrigger value="readings">{t('tabReadings')}</TabsTrigger>
         </TabsList>

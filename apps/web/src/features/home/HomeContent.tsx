@@ -43,7 +43,7 @@ export function HomeContent() {
 
   return (
     <LogProgressHost>
-      <div className="flex flex-col gap-10 md:gap-14 md:pt-6">
+      <div className="flex flex-col gap-10 md:gap-14">
         <Greeting home={data} />
         <ReadingCarousel books={data.reading} />
         <div className="grid gap-5 md:grid-cols-3">

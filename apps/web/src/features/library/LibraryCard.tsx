@@ -20,9 +20,9 @@ export function useCoverAlt() {
       : t('coverAlt', { title: book.title });
 }
 
-// Opaque, so the marks stay legible on light and dark covers.
+// Dark chips with light text, legible on any cover (design prototype).
 const MARK =
-  'absolute z-10 rounded-(--radius-chip) border border-border bg-raised px-1.5 py-0.5 text-xs font-medium text-foreground';
+  'absolute z-10 rounded-(--radius-chip) bg-[rgb(30_26_23/0.78)] text-[11px] font-medium text-[var(--cover-ink)]';
 
 type LibraryCardProps = {
   book: LibraryItem;
@@ -44,7 +44,7 @@ export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
       <div className="relative">
         <Link
           href={bookHref(book.userBookId)}
-          className={cn('relative block rounded-(--radius-card)', focusRing)}
+          className={cn('@container relative block rounded-(--radius-card)', focusRing)}
         >
           <BookCover
             size="md"
@@ -57,29 +57,36 @@ export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
           />
           <span
             className={cn(
-              'pointer-events-none absolute inset-0 hidden flex-col justify-end gap-1 overflow-hidden bg-raised/95 p-3 pb-9 text-foreground opacity-0',
+              'pointer-events-none absolute inset-0 hidden flex-col justify-end gap-1 overflow-hidden bg-[rgb(30_26_23/0.86)] p-[12%] text-[var(--cover-ink)] opacity-0',
               'rounded-l-(--radius-cover-spine) rounded-r-(--radius-cover-open)',
               'transition-opacity duration-(--duration-fast) motion-reduce:transition-none',
               '[@media(hover:hover)]:flex group-hover:opacity-100 group-focus-within:opacity-100 group-has-data-[state=open]:opacity-100',
             )}
           >
             {/* The cover already names the title and the author. */}
-            <span aria-hidden="true" className="line-clamp-4 font-serif text-lg leading-tight">
+            <span
+              aria-hidden="true"
+              className="line-clamp-4 font-serif text-[length:max(16px,12cqw)] leading-[1.1]"
+            >
               {book.title}
             </span>
-            <span aria-hidden="true" className="line-clamp-2 text-xs text-muted">
+            <span aria-hidden="true" className="line-clamp-2 mt-1 text-xs opacity-80">
               {book.authors.join(', ')}
             </span>
-            <LibraryRating value={book.rating} className="flex-wrap" />
+            <span className="[&_.text-muted]:text-(--cover-ink)/70">
+              <LibraryRating value={book.rating} className="flex-wrap" />
+            </span>
           </span>
           {book.hiddenFromProfile ? (
-            <span className={cn(MARK, 'top-1 left-1')}>
+            <span
+              className={cn(MARK, 'top-1.5 left-2 flex size-[22px] items-center justify-center')}
+            >
               <LockIcon aria-hidden="true" />
               <span className="sr-only">{t('libraryPage.hidden')}</span>
             </span>
           ) : null}
           {book.readCount >= 2 ? (
-            <span className={cn(MARK, 'right-1 bottom-1')}>
+            <span className={cn(MARK, 'top-1.5 right-1.5 px-1.5 py-0.5')}>
               <span aria-hidden="true">
                 {t('library.readCountShort', { count: book.readCount })}
               </span>
@@ -92,7 +99,7 @@ export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
           book={book}
           tags={tags}
           onChangeStart={onChangeStart}
-          className="absolute top-1 right-1 z-20 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
+          className="absolute top-1.5 right-1.5 z-20 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
         />
       </div>
       {book.progress ? (

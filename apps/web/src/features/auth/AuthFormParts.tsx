@@ -27,7 +27,7 @@ export function AuthField({ id, label, error, labelAction, children }: AuthField
     // DOM order is label, control, error, action, so Tab goes input first and the action
     // (for example "Forgot password?") after it. The grid puts the action back on the label row.
     <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-      <label htmlFor={id} className="col-start-1 row-start-1 self-baseline text-sm font-medium">
+      <label htmlFor={id} className="col-start-1 row-start-1 self-baseline text-[13px] font-medium">
         {label}
       </label>
       <div className="col-span-2 row-start-2">{children}</div>

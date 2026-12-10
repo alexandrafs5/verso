@@ -20,13 +20,14 @@ import { useWork } from './use-work';
 import { useWorkEditions } from './use-work-editions';
 import { WorkInfo } from './WorkInfo';
 
-const PAGE = 'mx-auto max-w-(--content-max) px-4 py-8';
-const LAYOUT = 'grid gap-8 md:grid-cols-[16rem_minmax(0,1fr)]';
+// The shell already pads and centers the content (max 1200px).
+const PAGE = 'w-full';
+const LAYOUT = 'grid items-start gap-7 md:grid-cols-[260px_minmax(0,1fr)] md:gap-14';
 
 function WorkSkeleton() {
   return (
     <div className={PAGE}>
-      <BackButton className="mb-4" />
+      <BackButton />
       <div aria-hidden="true" className={LAYOUT}>
         <Skeleton className="mx-auto aspect-[2/3] w-48 md:mx-0 md:w-64" />
         <div className="space-y-4">
@@ -62,7 +63,7 @@ function WorkView({ workRef }: { workRef: string }) {
     if (isCatalogNotFound(work.error)) {
       return (
         <div className={PAGE}>
-          <BackButton className="mb-4" />
+          <BackButton />
           <EmptyState
             heading={t('notFoundHeading')}
             description={t('notFoundBody')}
@@ -73,7 +74,7 @@ function WorkView({ workRef }: { workRef: string }) {
     }
     return (
       <div className={PAGE}>
-        <BackButton className="mb-4" />
+        <BackButton />
         <ErrorState
           heading={t('errorHeading')}
           description={isRateLimited(work.error) ? t('rateLimited') : t('errorBody')}
@@ -110,7 +111,7 @@ function WorkView({ workRef }: { workRef: string }) {
 
   return (
     <div className={PAGE}>
-      <BackButton className="mb-4" />
+      <BackButton />
       <div className={LAYOUT}>
         <BookCover
           size="lg"
@@ -119,12 +120,12 @@ function WorkView({ workRef }: { workRef: string }) {
           coverUrl={coverEdition ? coverEdition.coverUrl : data.coverUrl}
           coverAlt={t('coverAlt', { title: data.title })}
           tone={pickCoverTone(data.title)}
-          className="mx-auto w-48 md:mx-0 md:w-64 [&_img]:shadow-(--shadow-high)"
+          hero
+          className="mx-auto w-[168px] md:mx-0 md:w-[260px]"
         />
         <WorkInfo
           work={data}
           description={pickDescription(data.description, editionList, locale)}
-          pageCount={edition?.pageCount ?? null}
           librarySlot={
             <RemoveFromLibrary
               title={data.title}
