@@ -78,9 +78,9 @@ Verso should feel like a private library at night: leather, dark wood, tall book
 | brass | #B08D57 | #C4A26B | Thin rules, focus details, streak and achievements, highlight quote bar |
 | success | #4F6B3A | #7E9C66 | Confirmations |
 | warning | #8A5A14 | #D3A04E | Warnings |
-| danger | #B23A2E | #E4806F | Errors, destructive actions (distinct from wine) |
+| danger | wine | wine text (#D88A95) | Errors and destructive actions. Same wine as the accent, never a separate red; destructive buttons look like primary buttons |
 
-Contrast-adjusted for WCAG AA (text >= 4.5:1 on background, surface and surface-raised): warning light, tobacco dark, danger dark. Brass light (2.6:1) is decorative only; focus rings use `--focus-ring` (#8F6F3A light, brass dark).
+Contrast-adjusted for WCAG AA (text >= 4.5:1 on background, surface and surface-raised): warning light, tobacco dark. Brass light (2.6:1) is decorative only; focus rings use `--focus-ring` (#8F6F3A light, brass dark).
 
 Rules: wine is an accent, never a large background except in the landing hero and Wrapped. Brass is the "pop" — used sparingly, mostly as 1px lines and small details. Dark mode follows the system by default; users can force light or dark. All text/background pairs must meet WCAG AA (verify the values above and adjust if needed).
 
