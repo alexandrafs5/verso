@@ -98,6 +98,10 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
     await page.getByRole('button', { name: 'Change' }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
     await dialog.getByRole('button', { name: /166 pages/ }).click();
+    await expect(
+      dialog.getByText(/Your progress will be converted: p\. 140 of 280 \(50%\) → p\. 83 of 166/),
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText(/Edition: .*166 pages/)).toBeVisible();
     await expect
       .poll(

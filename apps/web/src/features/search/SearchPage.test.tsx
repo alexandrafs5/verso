@@ -269,7 +269,7 @@ describe('SearchPage', () => {
     expect(screen.queryByText(/^Genre:/)).not.toBeInTheDocument();
   });
 
-  it('shows the fold button with the folded count and expands it', async () => {
+  it('keeps the folded works behind Load more and shows them on click', async () => {
     nav.search = 'q=pedro';
     stubFetch(() =>
       json({
@@ -284,25 +284,26 @@ describe('SearchPage', () => {
     renderWithProviders(<SearchPage />);
     await screen.findByRole('link', { name: /Pedro Páramo/ });
     expect(screen.queryByRole('link', { name: /Study one/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Show more matches (2)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(screen.getByRole('link', { name: /Study one/ })).toBeVisible();
     expect(screen.getByRole('link', { name: /Study two/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
-  it('has no fold button when nothing is folded', async () => {
+  it('has no button when nothing is folded and there is no next page', async () => {
     nav.search = 'q=dune';
     stubFetch(() => json({ items: [work('ol:OL1W', 'Dune')], moreMatches: [], nextCursor: null }));
     renderWithProviders(<SearchPage />);
     await screen.findByRole('link', { name: /Dune/ });
-    expect(screen.queryByRole('button', { name: /more matches/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
   });
 
-  it('collects folded works from every loaded page into one button', async () => {
+  it('opens the fold and loads the next page with the one button', async () => {
     nav.search = 'q=pedro';
     stubFetch((url) =>
       url.includes('cursor=')
         ? json({
-            items: [],
+            items: [work('ol:OL2W', 'Second page')],
             moreMatches: [work('ol:OL9W', 'Study three', { editionCount: 1 })],
             nextCursor: null,
           })
@@ -314,15 +315,15 @@ describe('SearchPage', () => {
     );
     renderWithProviders(<SearchPage />);
     await screen.findByRole('link', { name: /Pedro Páramo/ });
-    expect(screen.getByRole('button', { name: 'Show more matches (1)' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Load more' })).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    expect(
-      await screen.findByRole('button', { name: 'Show more matches (2)' }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /more matches/i })).toHaveLength(1);
+    expect(await screen.findByRole('link', { name: /Second page/ })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Study one/ })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Study three/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
-  it('shows the fold button even when the loaded pages have no main rows', async () => {
+  it('shows the button even when the loaded pages have no main rows', async () => {
     nav.search = 'q=pedro';
     stubFetch(() =>
       json({
@@ -332,9 +333,7 @@ describe('SearchPage', () => {
       }),
     );
     renderWithProviders(<SearchPage />);
-    expect(
-      await screen.findByRole('button', { name: 'Show more matches (1)' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Load more' })).toBeInTheDocument();
     expect(screen.queryByText(/No books match/)).not.toBeInTheDocument();
   });
 

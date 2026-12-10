@@ -324,6 +324,7 @@ describe('WorkPage', () => {
     const chooseFrench = async () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
       await userEvent.click(await screen.findByRole('button', { name: /Gallimard/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     };
 
     const openSaved = (patch: () => Response) => {

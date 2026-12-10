@@ -193,6 +193,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
             }
           }}
           saves
+          progress={book.progress}
           returnFocusRef={changeButton}
         />
       ) : null}

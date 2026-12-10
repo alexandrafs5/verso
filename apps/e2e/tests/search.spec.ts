@@ -82,7 +82,7 @@ test.describe('search results page', () => {
     await expect(page.getByText(/2 editions/).first()).toBeVisible();
   });
 
-  test('collapses near-duplicates of Pedro Páramo behind "Show more matches"', async ({
+  test('collapses near-duplicates of Pedro Páramo behind one Load more button', async ({
     page,
     user,
   }) => {
@@ -91,11 +91,8 @@ test.describe('search results page', () => {
     await expect(
       page.getByRole('link', { name: /^Cover of Pedro Páramo|Pedro Páramo/ }).first(),
     ).toBeVisible();
-    const more = page.getByRole('button', { name: /Show more matches/ });
-    if (await more.count()) {
-      await more.click();
-      await expect(page.getByRole('button', { name: /Hide more matches/ })).toBeVisible();
-    }
+    await expect(page.getByRole('button', { name: /more matches/i })).toHaveCount(0);
+    expect(await page.getByRole('button', { name: 'Load more' }).count()).toBeLessThanOrEqual(1);
   });
 
   test('empty result state offers manual add', async ({ page, user }) => {

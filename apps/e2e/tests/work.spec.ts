@@ -141,6 +141,7 @@ test.describe('edition selector (S4)', () => {
     await page.getByRole('button', { name: 'Change' }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
     await dialog.getByRole('button', { name: /166 pages/ }).click();
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Edition saved')).toBeVisible();
     await expect(page.getByText(/Edition:.*166 pages/)).toBeVisible();
     await page.reload();
@@ -157,6 +158,7 @@ test.describe('edition selector (S4)', () => {
     const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
     await expect(dialog.getByText('Pick the edition you want to see for this book.')).toBeVisible();
     await dialog.getByRole('button', { name: /166 pages/ }).click();
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText(/Edition:.*166 pages/)).toBeVisible();
     const library = await (await page.request.get('/api/v1/library')).json();
     expect(library.items).toHaveLength(0);

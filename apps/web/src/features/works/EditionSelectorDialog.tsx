@@ -4,10 +4,12 @@ import { type EditionDto, pickCoverTone } from '@verso/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { type RefObject, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -26,6 +28,8 @@ type EditionSelectorDialogProps = {
   returnFocusRef: RefObject<HTMLElement | null>;
   /** The book is in the library, so the choice is saved. */
   saves?: boolean;
+  /** Where the reader is, to show how it converts to another edition. */
+  progress?: { percentBp: number; currentPage: number | null; pageCount: number | null } | null;
 };
 
 /** Distinct non-null languages, in order of first appearance. */
@@ -36,8 +40,12 @@ export function editionLanguages(editions: readonly EditionDto[]): string[] {
 function EditionList({
   editions,
   selectedRef,
-  onSelect,
-}: Pick<EditionSelectorDialogProps, 'editions' | 'selectedRef' | 'onSelect'>) {
+  pickedRef,
+  onPick,
+}: Pick<EditionSelectorDialogProps, 'editions' | 'selectedRef'> & {
+  pickedRef: string;
+  onPick: (ref: string) => void;
+}) {
   const t = useTranslations('editions');
   const locale = useLocale();
   // The list is unmounted when the dialog closes, so the filter resets on every open.
@@ -93,10 +101,13 @@ function EditionList({
               <button
                 type="button"
                 aria-current={selected ? 'true' : undefined}
-                onClick={() => onSelect(edition.ref)}
+                aria-pressed={edition.ref === pickedRef}
+                onClick={() => onPick(edition.ref)}
                 className={cn(
                   'flex min-h-11 w-full items-center gap-3.5 rounded-(--radius-button) border px-3 py-3.5 text-left',
-                  selected ? 'border-foreground bg-surface' : 'border-border hover:border-muted',
+                  edition.ref === pickedRef
+                    ? 'border-foreground bg-surface'
+                    : 'border-border hover:border-muted',
                   focusRing,
                 )}
               >
@@ -131,15 +142,99 @@ function EditionList({
   );
 }
 
+/** The converted position, as "p. 140 of 280 (50%) → p. 83 of 166". */
+function conversion(
+  progress: EditionSelectorDialogProps['progress'],
+  current: EditionDto | undefined,
+  picked: EditionDto | undefined,
+) {
+  if (!progress || progress.currentPage === null || progress.pageCount === null) return null;
+  if (!current || !picked || !picked.pageCount || progress.pageCount === picked.pageCount) {
+    return null;
+  }
+  const percent = Math.round(progress.percentBp / 100);
+  return {
+    from: { page: progress.currentPage, total: progress.pageCount, percent },
+    to: {
+      page: Math.round((progress.percentBp / 10000) * picked.pageCount),
+      total: picked.pageCount,
+    },
+  };
+}
+
+function EditionDialogBody({
+  editions,
+  selectedRef,
+  onSelect,
+  onOpenChange,
+  saves,
+  progress,
+}: Omit<EditionSelectorDialogProps, 'open' | 'returnFocusRef'>) {
+  const t = useTranslations('editions');
+  const [pickedRef, setPickedRef] = useState(selectedRef);
+  const converted = saves
+    ? conversion(
+        progress,
+        editions.find((edition) => edition.ref === selectedRef),
+        editions.find((edition) => edition.ref === pickedRef),
+      )
+    : null;
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('title')}</DialogTitle>
+        <DialogDescription>{t(saves ? 'descriptionSaved' : 'description')}</DialogDescription>
+      </DialogHeader>
+      <EditionList
+        editions={editions}
+        selectedRef={selectedRef}
+        pickedRef={pickedRef}
+        onPick={setPickedRef}
+      />
+      {converted ? (
+        <p
+          role="status"
+          className="rounded-(--radius-button) border border-border bg-surface px-3.5 py-3 text-sm leading-[22px] tabular-nums"
+        >
+          {t('convertNote', {
+            from: t('position', converted.from),
+            to: t('positionTo', converted.to),
+          })}
+        </p>
+      ) : null}
+      <DialogFooter className="flex-row justify-end">
+        <Button
+          type="button"
+          variant="secondary"
+          className="bg-transparent"
+          onClick={() => onOpenChange(false)}
+        >
+          {t('cancel')}
+        </Button>
+        <Button
+          type="button"
+          aria-disabled={pickedRef === selectedRef}
+          className={cn(pickedRef === selectedRef && 'opacity-45', focusRing)}
+          onClick={() => {
+            if (pickedRef === selectedRef) return;
+            onSelect(pickedRef);
+            onOpenChange(false);
+          }}
+        >
+          {t('confirm')}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
 /** S4. The page decides what a choice does: show the edition, and save it for a library book. */
 export function EditionSelectorDialog({
   open,
   onOpenChange,
-  editions,
-  selectedRef,
-  onSelect,
   returnFocusRef,
-  saves = false,
+  ...body
 }: EditionSelectorDialogProps) {
   const t = useTranslations('editions');
 
@@ -153,18 +248,7 @@ export function EditionSelectorDialog({
           returnFocusRef.current?.focus();
         }}
       >
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t(saves ? 'descriptionSaved' : 'description')}</DialogDescription>
-        </DialogHeader>
-        <EditionList
-          editions={editions}
-          selectedRef={selectedRef}
-          onSelect={(ref) => {
-            onSelect(ref);
-            onOpenChange(false);
-          }}
-        />
+        <EditionDialogBody onOpenChange={onOpenChange} {...body} />
       </DialogContent>
     </Dialog>
   );

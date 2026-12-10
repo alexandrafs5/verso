@@ -233,8 +233,8 @@ End: lands on Home in its empty state.
 ### S2. Search results
 
 - Query field at top, tabs **Books** and **Users** with counts. F1 ships the Books list only, with a "Books" heading and no tabs or counts (the API returns no total). Tabs, counts and Users arrive with user search in M8.5 [F2].
-- **Books:** Near-duplicate works are merged into one row, and 1-edition entries sit behind one "Show more matches (N)" button after the list (M3.3b). List rows — cover thumbnail, title (serif), author(s), first publication year, number of editions ("12 editions"). If the book is in the user's library, its row shows the status in the Add-to-library control, and the row links to the saved work. Click → Work page.
-- Quick action on each row: the Add-to-library control (below), also under "Show more matches". At the right end of the row from tablet width, under the book text on phones (from the row edge on narrow phones: below 380px here, below 420px on S6, so it fits). The top-bar quick results have no control and no badge.
+- **Books:** Near-duplicate works are merged into one row, and 1-edition entries stay folded until the single "Load more" button after the list is pressed, which also loads the next page when there is one (M3.3b); the design has no second button. List rows — cover thumbnail, title (serif), author(s), first publication year, number of editions ("12 editions"). If the book is in the user's library, its row shows the status in the Add-to-library control, and the row links to the saved work. Click → Work page.
+- Quick action on each row: the Add-to-library control (below), also on the folded rows once shown. At the right end of the row from tablet width, under the book text on phones (from the row edge on narrow phones: below 380px here, below 420px on S6, so it fits). The top-bar quick results have no control and no badge.
 - **Users** (M8.5 [F2]): avatar, display name, @username, "Private" lock badge if applicable. Click → Profile (follow button lives only there).
 - "Can't find your book? Add it manually" link at the bottom of book results → S14.
 - Empty: "No books match ‘{query}’" + manual add link. Error and loading states as global.
@@ -254,7 +254,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 ### S4. Edition selector (modal)
 
 - Language filter (chips) at top; list of editions: cover, language, publisher, year, page count, format (paperback, hardcover, ebook), ISBN. The current one is marked "Selected".
-- Selecting while a reading is in progress shows a note: "Your progress will be converted: p. 150 of 300 (50%) → p. 200 of 400". Confirm / Cancel. Added with reading progress in M5. Before that, selecting an edition closes the modal, updates the work page and saves the edition of a book in the library.
+- Selecting while a reading is in progress shows a note: "Your progress will be converted: p. 150 of 300 (50%) → p. 200 of 400". A row only highlights the pick: "Confirm" (inert while the pick is the current edition) updates the work page and, for a book in the library, saves the edition; "Cancel" closes. The percentage is kept and the page is recomputed.
 - The language chips appear only when the editions have two or more languages.
 
 ### S5. Author page

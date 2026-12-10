@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/verso';
 import { ApiError } from '@/lib/api-client';
-import { MoreMatches } from './MoreMatches';
 import { SearchResultRow } from './SearchResultRow';
 import { flattenSearchPages, useSearchBooks } from './use-search-books';
 
@@ -73,6 +73,11 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
   const ts = useTranslations('search');
   const query = useSearchBooks({ q: q ?? '', genre, minLength: 1 });
   const label = q ?? genre ?? '';
+  // The folded 1-edition tail (SPEC 17) opens with the same button that loads the next page.
+  const [foldOpen, setFoldOpen] = useState(false);
+  useEffect(() => {
+    setFoldOpen(false);
+  }, [q, genre]);
 
   if (query.isPending) {
     return (
@@ -115,33 +120,37 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
   }
 
   const loadMoreFailed = query.isFetchNextPageError;
+  const foldHidden = !foldOpen && moreMatches.length > 0;
+  const rows = foldOpen ? [...items, ...moreMatches] : items;
+  const canLoadMore = foldHidden || query.hasNextPage;
 
   return (
     <div>
       <BooksTab count={`${items.length}${query.hasNextPage ? '+' : ''}`} />
       <ul className="divide-y divide-border border-b border-border">
-        {items.map((work, index) => (
+        {rows.map((work, index) => (
           // Not the ref: adding a book changes it, and the row must keep its focus.
           <SearchResultRow key={`${index}-${work.title}`} work={work} />
         ))}
       </ul>
-      <MoreMatches key={`${q ?? ''}|${genre ?? ''}`} works={moreMatches} />
       <div role="status" className="sr-only">
-        {query.isFetchingNextPage ? t('loadingMore') : t('resultsLoaded', { count: items.length })}
+        {query.isFetchingNextPage ? t('loadingMore') : t('resultsLoaded', { count: rows.length })}
       </div>
       {loadMoreFailed ? (
         <p role="alert" className="mt-4 text-sm text-danger">
           {t('loadMoreError')}
         </p>
       ) : null}
-      {query.hasNextPage ? (
+      {canLoadMore ? (
         <div className="mt-4">
           {/* aria-disabled keeps keyboard focus while the request runs. */}
           <Button
             variant="secondary"
             aria-disabled={query.isFetchingNextPage}
             onClick={() => {
-              if (!query.isFetchingNextPage) void query.fetchNextPage();
+              if (query.isFetchingNextPage) return;
+              if (foldHidden) setFoldOpen(true);
+              if (query.hasNextPage) void query.fetchNextPage();
             }}
           >
             {query.isFetchingNextPage
