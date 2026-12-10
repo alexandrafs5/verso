@@ -281,8 +281,8 @@
       "strong": "Strong"
     },
     "signIn": {
-      "title": "Sign in",
-      "subtitle": "Welcome back to your library.",
+      "title": "Welcome back",
+      "subtitle": "Sign in to your library.",
       "forgot": "Forgot password?",
       "submit": "Sign in",
       "submitting": "Signing in",
@@ -292,7 +292,7 @@
     },
     "signUp": {
       "title": "Create account",
-      "subtitle": "Start your reading library.",
+      "subtitle": "Start your library. It takes a minute.",
       "submit": "Create account",
       "submitting": "Creating account",
       "hasAccount": "Already have an account?",
@@ -300,7 +300,7 @@
     },
     "verifyEmail": {
       "pendingTitle": "Check your inbox",
-      "pendingBody": "We sent a verification link to {email}. Open it to activate your account.",
+      "pendingBody": "We sent a confirmation link to {email}. Open it to verify your account.",
       "pendingBodyNoEmail": "Enter your email and we will send a new verification link.",
       "successTitle": "Email verified",
       "successBody": "Your email is confirmed. Sign in to start your library.",
@@ -314,20 +314,20 @@
       "backToSignIn": "Back to sign in"
     },
     "forgotPassword": {
-      "title": "Forgot your password?",
-      "subtitle": "Enter your email and we will send you a link to reset it.",
-      "submit": "Send reset link",
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we'll send you a link.",
+      "submit": "Send link",
       "submitting": "Sending",
       "sentTitle": "Check your inbox",
       "sentBody": "If an account exists, we sent a link to reset your password.",
       "backToSignIn": "Back to sign in"
     },
     "resetPassword": {
-      "title": "Set a new password",
+      "title": "Choose a new password",
       "subtitle": "Choose a password you have not used before.",
       "newPassword": "New password",
       "confirmPassword": "Confirm password",
-      "submit": "Change password",
+      "submit": "Save password",
       "submitting": "Changing password",
       "expiredTitle": "This link is no longer valid",
       "expiredBody": "The reset link expired or was already used. Request a new one.",
@@ -412,6 +412,7 @@
     },
     "empty": {
       "heading": "Start by adding the book you're reading",
+      "body": "Search by title, author or ISBN. One result per book, no duplicate editions.",
       "searchLabel": "Search for a book",
       "searchPlaceholder": "Title, author or ISBN",
       "searchAction": "Search"
@@ -550,6 +551,7 @@
       }
     },
     "goal": {
+      "unit": "books",
       "label": "How many books do you want to read in {year}?",
       "hint": "A whole number from 1 to 999. Leave it empty to set it later.",
       "invalid": "Enter a whole number from 1 to 999."
@@ -608,7 +610,9 @@
     "title": "Remove from library",
     "body": "Archive hides the book everywhere. You can restore it in Settings → Data.",
     "archive": "Archive",
+    "archiveHint": "Hidden everywhere. Restore it any time from Settings.",
     "delete": "Delete permanently",
+    "deleteHint": "Removes sessions, annotations, review and rating. This cannot be undone.",
     "cancel": "Cancel",
     "back": "Back",
     "confirmTitle": "Delete permanently?",

@@ -59,10 +59,10 @@ function EditionList({
               aria-pressed={language === code}
               onClick={() => setLanguage(code)}
               className={cn(
-                'inline-flex min-h-11 items-center rounded-(--radius-chip) border border-border px-3 text-sm md:min-h-8',
+                'inline-flex min-h-11 items-center rounded-(--radius-chip) border px-2.5 text-[13px] text-foreground md:min-h-[30px]',
                 language === code
-                  ? 'bg-accent text-on-accent'
-                  : 'bg-surface text-foreground hover:bg-raised',
+                  ? 'border-foreground bg-surface'
+                  : 'border-border bg-transparent hover:border-muted',
                 focusRing,
               )}
             >
@@ -72,7 +72,7 @@ function EditionList({
         </div>
       ) : null}
 
-      <ul className="divide-y divide-border">
+      <ul className="flex flex-col gap-2">
         {visible.map((edition) => {
           const selected = edition.ref === selectedRef;
           const line1 = [
@@ -95,8 +95,8 @@ function EditionList({
                 aria-current={selected ? 'true' : undefined}
                 onClick={() => onSelect(edition.ref)}
                 className={cn(
-                  'flex min-h-11 w-full gap-3 rounded-(--radius-card) px-2 py-3 text-left hover:bg-surface',
-                  selected && 'bg-surface',
+                  'flex min-h-11 w-full items-center gap-3.5 rounded-(--radius-button) border px-3 py-3.5 text-left',
+                  selected ? 'border-foreground bg-surface' : 'border-border hover:border-muted',
                   focusRing,
                 )}
               >
@@ -109,17 +109,19 @@ function EditionList({
                 />
                 <span className="min-w-0 flex-1">
                   {line1.length > 0 ? (
-                    <span className="block text-sm break-words text-foreground">
+                    <span className="block text-sm font-medium break-words text-foreground">
                       {line1.join(' · ')}
                     </span>
                   ) : null}
-                  <span className="block text-sm break-words text-muted">{line2.join(' · ')}</span>
-                  {selected ? (
-                    <span className="mt-1 inline-block rounded-(--radius-chip) border border-border px-2 text-xs text-foreground">
-                      {t('selected')}
-                    </span>
-                  ) : null}
+                  <span className="mt-[3px] block text-xs break-words text-muted tabular-nums">
+                    {line2.join(' · ')}
+                  </span>
                 </span>
+                {selected ? (
+                  <span className="shrink-0 rounded-(--radius-chip) border border-border px-2 py-0.5 text-xs text-muted">
+                    {t('selected')}
+                  </span>
+                ) : null}
               </button>
             </li>
           );

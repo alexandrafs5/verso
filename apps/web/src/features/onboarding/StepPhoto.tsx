@@ -103,7 +103,7 @@ export function StepPhoto({ me, onBack, onNext }: StepPhotoProps) {
       onSkip={onNext}
     >
       <form id={STEP_FORM_ID} onSubmit={(event) => void onSubmit(event)}>
-        <div className="flex flex-col items-center gap-6">
+        <div className="flex flex-wrap items-center gap-7">
           {image ? (
             <AvatarCropper
               image={image}
@@ -120,13 +120,13 @@ export function StepPhoto({ me, onBack, onNext }: StepPhotoProps) {
             <img
               src={me.image}
               alt={t('photo.currentAlt')}
-              className="size-40 rounded-(--radius-round) border border-border object-cover"
+              className="size-32 rounded-(--radius-round) object-cover"
             />
           ) : (
             <span
               role="img"
               aria-label={t('photo.initialsAlt', { initials: initialsOf(me.name) })}
-              className="inline-flex size-40 items-center justify-center rounded-(--radius-round) bg-accent text-5xl font-medium text-on-accent"
+              className="inline-flex size-32 items-center justify-center rounded-(--radius-round) bg-tobacco font-serif text-[52px] text-(--cover-ink)"
             >
               {initialsOf(me.name)}
             </span>
@@ -147,7 +147,7 @@ export function StepPhoto({ me, onBack, onNext }: StepPhotoProps) {
             aria-label={t('photo.fileInput')}
             onChange={(event) => void onFileChosen(event)}
           />
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-col items-start gap-2.5">
             <Button
               type="button"
               variant="secondary"

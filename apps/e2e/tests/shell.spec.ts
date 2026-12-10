@@ -1,11 +1,8 @@
 import { test, expect } from '../fixtures';
 
-// The shell (top bar, tab bar, avatar menu) is mounted by Home today; other screens use a Back button.
+// The shell (top bar, tab bar, avatar menu) is mounted by Home today; every app screen shares it.
 test.describe('app shell', () => {
-  test('top bar marks Home as current and links to Library, which has a Back button', async ({
-    page,
-    user,
-  }) => {
+  test('top bar marks Home as current and links to Library', async ({ page, user }) => {
     void user;
     await page.goto('/home');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
@@ -13,7 +10,7 @@ test.describe('app shell', () => {
     await nav.getByRole('link', { name: 'Library' }).click();
     await expect(page).toHaveURL(/\/library/);
     await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await nav.getByRole('link', { name: 'Home' }).click();
     await expect(page).toHaveURL(/\/home/);
   });
 

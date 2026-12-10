@@ -6,7 +6,7 @@ test.describe('Spanish (Accept-Language: es)', () => {
 
   test('auth screens are translated', async ({ page }) => {
     await page.goto('/sign-in');
-    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Te damos la bienvenida' })).toBeVisible();
     await expect(page.getByLabel('Correo electrónico')).toBeVisible();
     await page.goto('/sign-up');
     await expect(page.getByRole('heading', { name: 'Crear cuenta' })).toBeVisible();
@@ -46,7 +46,7 @@ test.describe('English fallback', () => {
 
   test('an unsupported language falls back to English', async ({ page }) => {
     await page.goto('/sign-in');
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });

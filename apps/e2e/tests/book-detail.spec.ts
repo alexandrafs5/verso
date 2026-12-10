@@ -59,7 +59,7 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
       '50',
     );
     await expect(page.getByRole('tab')).toHaveText(['Sessions', 'Readings']);
-    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Library' })).toBeVisible();
   });
 
   test('"Go to my book" on the work page opens the same page', async ({ page, user }) => {
@@ -99,9 +99,12 @@ test.describe('S8 book detail: opening and header (M5.4)', () => {
     const dialog = page.getByRole('dialog', { name: 'Choose an edition' });
     await dialog.getByRole('button', { name: /166 pages/ }).click();
     await expect(page.getByText(/Edition: .*166 pages/)).toBeVisible();
-    expect(
-      ((await bookDetail(page.request, id))['edition'] as { pageCount: number }).pageCount,
-    ).toBe(166);
+    await expect
+      .poll(
+        async () =>
+          ((await bookDetail(page.request, id))['edition'] as { pageCount: number }).pageCount,
+      )
+      .toBe(166);
   });
 });
 
@@ -178,9 +181,11 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Remove tag Gothic' })).toBeVisible();
     await page.getByRole('button', { name: 'Remove tag Gothic' }).click();
-    await expect(page.getByText('No tags yet')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add tag' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove tag Gothic' })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByText('No tags yet')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add tag' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove tag Gothic' })).toHaveCount(0);
   });
 });
 

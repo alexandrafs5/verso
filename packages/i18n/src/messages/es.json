@@ -281,8 +281,8 @@
       "strong": "Fuerte"
     },
     "signIn": {
-      "title": "Iniciar sesión",
-      "subtitle": "Te damos la bienvenida de nuevo a tu biblioteca.",
+      "title": "Te damos la bienvenida",
+      "subtitle": "Inicia sesión en tu biblioteca.",
       "forgot": "¿Olvidaste tu contraseña?",
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión",
@@ -292,7 +292,7 @@
     },
     "signUp": {
       "title": "Crear cuenta",
-      "subtitle": "Empieza tu biblioteca de lectura.",
+      "subtitle": "Empieza tu biblioteca. Solo toma un minuto.",
       "submit": "Crear cuenta",
       "submitting": "Creando cuenta",
       "hasAccount": "¿Ya tienes una cuenta?",
@@ -300,7 +300,7 @@
     },
     "verifyEmail": {
       "pendingTitle": "Revisa tu bandeja de entrada",
-      "pendingBody": "Enviamos un enlace de verificación a {email}. Ábrelo para activar tu cuenta.",
+      "pendingBody": "Enviamos un enlace de confirmación a {email}. Ábrelo para verificar tu cuenta.",
       "pendingBodyNoEmail": "Escribe tu correo y te enviaremos un nuevo enlace de verificación.",
       "successTitle": "Correo verificado",
       "successBody": "Tu correo está confirmado. Inicia sesión para empezar tu biblioteca.",
@@ -314,8 +314,8 @@
       "backToSignIn": "Volver a iniciar sesión"
     },
     "forgotPassword": {
-      "title": "¿Olvidaste tu contraseña?",
-      "subtitle": "Escribe tu correo y te enviaremos un enlace para restablecerla.",
+      "title": "Restablece tu contraseña",
+      "subtitle": "Escribe tu correo y te enviaremos un enlace.",
       "submit": "Enviar enlace",
       "submitting": "Enviando",
       "sentTitle": "Revisa tu bandeja de entrada",
@@ -327,7 +327,7 @@
       "subtitle": "Elige una contraseña que no hayas usado antes.",
       "newPassword": "Contraseña nueva",
       "confirmPassword": "Confirmar contraseña",
-      "submit": "Cambiar contraseña",
+      "submit": "Guardar contraseña",
       "submitting": "Cambiando contraseña",
       "expiredTitle": "Este enlace ya no es válido",
       "expiredBody": "El enlace para restablecer caducó o ya se usó. Solicita uno nuevo.",
@@ -412,6 +412,7 @@
     },
     "empty": {
       "heading": "Empieza añadiendo el libro que estás leyendo",
+      "body": "Busca por título, autor o ISBN. Un resultado por libro, sin ediciones duplicadas.",
       "searchLabel": "Buscar un libro",
       "searchPlaceholder": "Título, autor o ISBN",
       "searchAction": "Buscar"
@@ -550,6 +551,7 @@
       }
     },
     "goal": {
+      "unit": "libros",
       "label": "¿Cuántos libros quieres leer en {year}?",
       "hint": "Un número entero del 1 al 999. Déjalo vacío para fijarlo más tarde.",
       "invalid": "Escribe un número entero del 1 al 999."
@@ -608,7 +610,9 @@
     "title": "Quitar de la biblioteca",
     "body": "Al archivar, el libro se oculta en todas partes. Puedes restaurarlo en Ajustes → Datos.",
     "archive": "Archivar",
+    "archiveHint": "Se oculta en todas partes. Restáuralo cuando quieras desde Ajustes.",
     "delete": "Eliminar definitivamente",
+    "deleteHint": "Elimina sesiones, anotaciones, reseña y valoración. No se puede deshacer.",
     "cancel": "Cancelar",
     "back": "Atrás",
     "confirmTitle": "¿Eliminar definitivamente?",

@@ -84,7 +84,7 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
             <div
               aria-hidden="true"
               data-testid="finish-shimmer"
-              className="brass-shimmer h-1.5 rounded-full"
+              className="brass-shimmer h-1.5 w-full rounded-full"
             />
             {asksRating && ratingStyle ? (
               <div className="grid gap-3">

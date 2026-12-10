@@ -29,6 +29,11 @@ type RemoveBookDialogProps = {
   onRemoved?: () => void;
 };
 
+const OPTIONS = [
+  { key: 'archive', danger: false },
+  { key: 'delete', danger: true },
+] as const;
+
 /** "Remove from library" (SPEC 24): archive, or delete with a second confirmation. */
 export function RemoveBookDialog(props: RemoveBookDialogProps) {
   // Mounted only while open, so every visit starts on the first step.
@@ -100,48 +105,71 @@ function RemoveBookContent({
             ) : (
               <>
                 <span className="font-medium text-foreground">{book.title}</span>
-                <span>{t('body')}</span>
               </>
             )}
           </DialogDescription>
         </DialogHeader>
-        {/* Reversed on phones, so the main action is on top there and last on wider screens. */}
-        <DialogFooter className="sm:flex-wrap">
-          <Button
-            ref={cancel}
-            variant="ghost"
-            {...busy}
-            onClick={() => {
-              if (pending) return;
-              if (confirming && !deleteOnly) setConfirming(false);
-              else close();
-            }}
-          >
-            {confirming && !deleteOnly ? t('back') : t('cancel')}
-          </Button>
-          {confirming ? (
-            // Its own key: a double click on step 1 must not land on the confirmation.
+        {confirming ? (
+          <DialogFooter className="sm:flex-wrap">
+            <Button
+              ref={cancel}
+              variant="ghost"
+              {...busy}
+              onClick={() => {
+                if (pending) return;
+                if (!deleteOnly) setConfirming(false);
+                else close();
+              }}
+            >
+              {deleteOnly ? t('cancel') : t('back')}
+            </Button>
+            {/* Its own key: a double click on step 1 must not land on the confirmation. */}
             <Button key="confirm" variant="destructive" {...busy} onClick={() => run(remove)}>
               {t('delete')}
             </Button>
-          ) : (
-            <>
-              <Button
-                key="delete"
-                variant="destructive"
-                {...busy}
+          </DialogFooter>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {OPTIONS.map(({ key, danger }) => (
+              <button
+                key={key}
+                type="button"
+                aria-labelledby={`remove-${key}-label`}
+                aria-describedby={`remove-${key}-hint`}
+                aria-disabled={pending}
                 onClick={() => {
-                  if (!pending) setConfirming(true);
+                  if (pending) return;
+                  if (key === 'archive') run(archive);
+                  else setConfirming(true);
                 }}
+                className={cn(
+                  'rounded-(--radius-button) border border-border bg-surface p-4 text-left transition-colors hover:border-muted',
+                  focusRing,
+                  pending && 'opacity-50',
+                )}
               >
-                {t('delete')}
-              </Button>
-              <Button key="archive" {...busy} onClick={() => run(archive)}>
-                {t('archive')}
-              </Button>
-            </>
-          )}
-        </DialogFooter>
+                <span
+                  id={`remove-${key}-label`}
+                  className={cn('block text-[15px] font-medium', danger && 'text-danger')}
+                >
+                  {t(key)}
+                </span>
+                <span id={`remove-${key}-hint`} className="mt-[3px] block text-[13px] text-muted">
+                  {t(`${key}Hint`)}
+                </span>
+              </button>
+            ))}
+            <Button
+              ref={cancel}
+              variant="secondary"
+              aria-disabled={pending}
+              className={cn('self-end bg-transparent', focusRing, pending && 'opacity-50')}
+              onClick={close}
+            >
+              {t('cancel')}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -97,7 +97,7 @@ Tag colors (user-selectable): wine, tobacco, brass, forest green #2F4A36, navy #
 
 - Corner radius: 6px for cards, inputs and buttons; 4px for chips and tags; book covers 2px on the spine side, 4px on the open side. Nothing pill-shaped except toggles and avatars (circular).
 - Shadows: soft, warm-tinted, low (e.g. 0 1px 2px and 0 8px 24px of rgba(30,26,23,0.08)). Used for covers, modals and menus only. Cards rely on borders.
-- Icons: thin line icons (1.25–1.5px stroke, e.g. Lucide or Phosphor Light), always paired with a text label except universally obvious ones (close, search, more "⋯", bell). **No emojis anywhere in the UI.**
+- Icons: thin line icons (1.25–1.5px stroke, e.g. Lucide or Phosphor Light), always paired with a text label except universally obvious ones (close, search, more "⋯", bell, and the Library grid / list toggle, which is two icons as in the prototype, each with an accessible name). **No emojis anywhere in the UI.**
 - No illustrations. Empty states use text only.
 
 ### Motion
@@ -124,7 +124,8 @@ A horizontal top bar, editorial in feel, on every signed-in screen:
 
 - **Left:** "Verso" wordmark → Home.
 - **Center:** Home · Library · Stats (active item underlined with a 1px brass rule).
-- **Right:** search field (compact; also opens with ⌘K / Ctrl+K) · notification bell with unread count · avatar menu (Profile, Settings, Admin — only for the admin role, Sign out).
+- **Right:** search field (compact, 260px, with a ⌘K / Ctrl K hint; also opens with ⌘K / Ctrl+K) · notification bell with unread count · avatar menu (Profile, Settings, Admin — only for the admin role, Sign out).
+- **Back:** screens that are not a tab root (everything but Home, Library and Stats) show a text link with an arrow above the content on desktop, named after the place it returns to ("Library", "Search"), and a back arrow in the top bar below 768px. It goes back in the browser history, or to Home when the page was opened directly. The shell (top bar, tab bar, avatar menu) is on every signed-in screen.
 - **Below 768px:** the top bar shows wordmark, search and bell; navigation moves to the bottom tab bar (see Mobile as a PWA).
 
 ### Search behavior \[F1\]
@@ -138,9 +139,9 @@ Breakpoints: mobile < 768px, tablet 768–1199px, desktop ≥ 1200px. Max conten
 ### States (every screen)
 
 - **Loading:** skeletons shaped like the final content (cover rectangles, text lines), never spinners for whole pages.
-- **Empty:** a short heading + one sentence + one primary action, text only.
+- **Empty:** a short heading + one sentence + one primary action, text only, left-aligned in the content area.
 - **Error:** what happened + what to do + a Retry button. Inline field errors under inputs.
-- **Toasts:** bottom-center, auto-dismiss in 4s, for confirmations ("Session saved") and undo where possible ("Book archived · Undo").
+- **Toasts:** inverted bar (ink background, page-colored text, bold underlined Undo), bottom-center, auto-dismiss in 4s, for confirmations ("Session saved") and undo where possible ("Book archived · Undo").
 
 ### Accessibility
 
@@ -194,14 +195,14 @@ Alternative headlines for exploration: "Read with intention.", "For those who re
 
 - **Layout:** split screen. Left half (dark, wine or charcoal): a literary quote from a public-domain author in large serif italic, with the author's name; it changes on each visit. Right half: the form on surface color. On mobile the quote collapses to a short band at the top.
 - **Create account:** name, email, password (with show/hide and strength hint), "Create account" button, divider "or", "Continue with Google". Link to Sign in.
-- **Sign in:** email, password, "Forgot password?" link, Sign in button, Google button, link to Create account.
-- **Verify email:** confirmation screen "Check your inbox" with the email shown and "Resend email" (with cooldown timer).
-- **Forgot password:** email field → "If an account exists, we sent a link". **Reset password:** new password + confirm.
+- **Sign in:** title "Welcome back", subtitle "Sign in to your library."; email, password, "Forgot password?" link, Sign in button, Google button, link to Create account. Create account has the subtitle "Start your library. It takes a minute." Fields are 44px high on the raised color, buttons 46px.
+- **Verify email:** confirmation screen "Check your inbox" ("We sent a confirmation link to {email}. Open it to verify your account.") with the email shown and "Resend email" (with cooldown timer).
+- **Forgot password:** title "Reset your password", email field and "Send link" → "If an account exists, we sent a link". **Reset password:** title "Choose a new password", new password + confirm, "Save password".
 - Errors: wrong credentials, email already in use, expired link, rate limited.
 
 ### P3. Onboarding \[F1\]
 
-One step per screen, with a thin progress bar and "Step 2 of 7". Back button on every step after the first (step 1 has nowhere to go back to); optional steps show "Skip".
+One step per screen, with a full-width thin progress bar under the header (italic wordmark left, "Step 2 of 7" right). Choices are cards with the radio dot on the right, the goal is a large underlined number, and the photo is a 128px circle with its buttons beside it. Back button on every step after the first (step 1 has nowhere to go back to); optional steps show "Skip".
 
 1. **Name and username** (required): display name; @username with live availability check.
 2. **Profile photo** (optional): upload and crop to circle; initials fallback.
@@ -221,8 +222,8 @@ End: lands on Home in its empty state.
 - Sections, in order:
   1. **Currently reading:** horizontal carousel of large covers. Each card: cover, title, author, thin progress bar, "p. 150 of 300" or "50%", and a "Log progress" button (opens S9). Rereads show "Reread · Read 2×".
   2. **Streak:** current streak number ("12 days") + the last 7 days as small marks (filled brass = read, outline = not).
-  3. **Yearly goal:** "12 of 30 books" with a progress bar; link to set a goal if none.
-  4. **This month:** pages read, books finished, average pages per day.
+  3. **Yearly goal:** headed "{year} goal", "12 of 30 books" with a progress bar; link to set a goal if none.
+  4. **This month:** headed with the month name ("December"): pages read, books finished, average pages per day.
   5. **Recent highlights** (arrives with M6.5): the 3 latest highlights (serif italic, book title, page), link "See all" to the book.
   6. **Want to read:** a row of covers to pick the next book.
   7. &#91;F3\] Feed section (see F3). \[F5\] "For you" recommendations (see F5).
@@ -244,7 +245,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 ### S3. Work page
 
-- **Layout:** classic editorial — large cover left (with soft shadow), info right. A "Back" button (arrow plus label) sits above the content on S2, S3, S5, S6, S7 and S13; it goes back in the browser history, or to Home when the page was opened directly.
+- **Layout:** classic editorial — large cover left (with soft shadow), info right. The "Back" link (see Web navigation) sits above the content on S2, S3, S5, S6 and S8.
 - **Info:** title (display serif), subtitle, author(s) linked to S5, series line "Book 2 of {Series}" linked to S6 (when known), genres as clickable chips (→ search filtered by genre; a fixed list of 23 genres in `packages/shared` maps the subjects of a work to translated chips (at most 5), and a work that matches none shows its first raw subjects, SPEC 18), first published year, page count of the selected edition, synopsis (collapsed to 5 lines with "Read more").
 - **User block:** Add-to-library control, above the edition line; it adds the edition shown. If in library: link "Go to my book" (S8, SPEC 28). Showing the progress and the rating here too is not built yet. Edition line: "Edition: Spanish · Penguin · 2019 · 320 pages · Change" (opens S4). Choosing an edition changes the page; for a book in the library it also saves that edition, with the toast "Edition saved" (converting its progress ships in M5). A book in the library opens on its saved edition. Otherwise the default edition is the first one in the original language of the book, then the first one in the interface language, then the first one (SPEC 18). The cover is the one search shows until the user chooses an edition. A book in the library shows the cover of its saved edition, the same as in the library, so adding a book can change the cover. A chosen or saved edition without a cover shows the generated cover. A book in the library also has a quiet "Remove from library" button under the control, which opens the dialog of S8; afterwards the control is the add button again and the edition on screen stays. Adding an archived book (here or in any add control) opens "You archived this book" with Restore and Cancel; Restore brings it back as it was and ignores the status just picked (SPEC 24).
 - **Reviews:** public reviews from public profiles only, newest first. Each: avatar, name, rating in the viewer's scale, date, text (collapsed if long). Reviews marked with spoilers show "This review contains spoilers · Show". Empty: "No reviews yet". Added with reviews in M6; not shown before.
@@ -268,8 +269,8 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 ### S7. My library
 
-- A "Back" button above the header (see S3), also while loading.
-- Header: "Library" + total count; view toggle (grid / list, icon plus text label); sort menu: date added, title, author, rating, progress, date finished; "Add book" button (→ search).
+- No Back link: Library is a tab root.
+- Header: "Library" + total count; view toggle (grid / list, icons only); sort menu: date added, title, author, rating, progress, date finished; "Add book" button (→ search).
 - **Status tabs:** Reading · Read · Want to read · Abandoned · All (each with count). The screen opens on All, sorted by date added. Each sort has one direction: newest, A to Z or highest first, with books without the value last. Author sorts by the last word of the first author's name.
 - **Tag chips** row under the tabs (colored dot + name), multi-select to filter; a book with any selected tag shows. The chips are hidden for a user without tags. A "Manage tags" link (→ Settings → Tags) sits at the end of the row for every user, also with an empty library, so the first tag can be created from a phone.
 - **Grid card:** cover only. Thin progress bar on Reading books; small "×2" mark on rereads. On hover or keyboard focus: overlay with title, author, rating, and a "more" button with the quick menu. Without hover (touch) there is no overlay and the "more" button is always visible. The quick menu changes the status, then lists the tags as checkboxes (it stays open while they change; a filtered book leaves when it closes), then "Manage tags", then "Remove from library" (the dialog of S8). Hide from profile joins it in M6.3. The list view has no quick menu.
@@ -293,7 +294,7 @@ The most important screen.
   3. **Readings:** history of read-throughs: "Reading 2 · started Mar 3, 2026 · in progress", "Reading 1 · Jan 2 – Feb 10, 2025 · finished", "Abandoned at p. 120". Dates editable; unknown dates shown as "Date unknown".
   4. **Review:** one review per book, editable. Text editor, visibility toggle (Public / Private). When publishing as public, a required question: "Does this review contain spoilers?" Yes / No.
 - **Finishing:** when progress hits the last page or 100%, a dialog asks "Did you finish it?" → status becomes Read with today's date, brass shimmer, then optional rating (SPEC 28) and review prompt (M6.4).
-- **Remove from library** dialog: choose "Archive" (recoverable, hidden everywhere) or "Delete permanently" (removes the reading history, rating and tags of the book, and from M5 and M6 its sessions, annotations and review; a second confirmation step names the book and starts on "Back"). "Book archived" offers Undo. Until S8 exists the dialog opens from the S7 card menu and the S3 button (SPEC 24).
+- **Remove from library** dialog: two option cards, each with a one-line explanation, then Cancel. Choose "Archive" (recoverable, hidden everywhere) or "Delete permanently" (removes the reading history, rating and tags of the book, and from M5 and M6 its sessions, annotations and review; a second confirmation step names the book and starts on "Back"). "Book archived" offers Undo. Until S8 exists the dialog opens from the S7 card menu and the S3 button (SPEC 24).
 
 **Built in SPEC 28 (M5.4):** the route is `/library/{id}` (id of the library book). Tabs: Sessions and Readings only; Annotations and Review join in M6.2 and M6.4, and so do "Hide from my profile" and the annotation visibility items of the "⋯" menu (M6.3). The "⋯" menu holds Reread, Abandon, Resume, Start over and Remove from library, each only in its status. Tags are added from a menu and removed with the "x" of each chip. Sessions: date, "from → to" in the scale they were logged in, pages read (points in percentage), Edit and Delete (Delete asks first). Readings: "Reading N", dates ("started …" for an open or abandoned reading, "from – to" for a finished one), state; "Edit dates" opens a dialog with the start date and, for a finished reading only, the finish date; each date can be cleared and the page then says "Date unknown". A date cannot be after today and the finish cannot be before the start. After "Yes, I finished it" the dialog shows the shimmer and, for an unrated book, "How would you rate it?" with Save rating and Skip. A missing, foreign or archived book, or an id that is not valid, shows "We could not find this book" with a link to the library. Removing the book returns to the library.
 
@@ -336,7 +337,7 @@ The most important screen.
 
 ### S13. Settings
 
-A "Back" button, then a left sub-navigation (top tabs on mobile). It lists only the sections already built; `/settings` opens the first of them (Tags until the others arrive):
+A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It lists only the sections already built; `/settings` opens the first of them (Tags until the others arrive):
 
 1. **Profile:** photo, display name, username, bio.
 2. **Account:** email (change with verification), password, link/unlink Google.

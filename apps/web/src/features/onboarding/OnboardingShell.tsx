@@ -51,21 +51,27 @@ export function OnboardingShell({
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <WakingBanner />
-      <header className="mx-auto w-full max-w-[560px] px-4 pt-6">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <span className="font-serif text-2xl leading-none">{tShell('wordmark')}</span>
-          <span className="text-sm text-muted">
-            {t('stepOf', { current: step, total: TOTAL_STEPS })}
-          </span>
-        </div>
-        <ProgressBar valueBp={(step / TOTAL_STEPS) * 10000} label={t('progressLabel')} />
+      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-5 md:px-10">
+        <span className="font-serif text-[28px] leading-none font-medium italic">
+          {tShell('wordmark')}
+        </span>
+        <span className="text-[13px] text-muted tabular-nums">
+          {t('stepOf', { current: step, total: TOTAL_STEPS })}
+        </span>
       </header>
+      <ProgressBar valueBp={(step / TOTAL_STEPS) * 10000} label={t('progressLabel')} />
 
-      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 py-8">
-        <h1 ref={headingRef} tabIndex={-1} className="outline-none">
+      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-9 pb-12 md:px-10 md:pt-18">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[34px] leading-[1.1] text-balance outline-none md:text-[44px]"
+        >
           {t(`steps.${stepKey}.title`)}
         </h1>
-        <p className="mt-2 mb-8 text-muted">{t(`steps.${stepKey}.description`)}</p>
+        <p className="mt-2.5 mb-9 text-base leading-[26px] text-muted">
+          {t(`steps.${stepKey}.description`)}
+        </p>
 
         <div className="flex-1">{children}</div>
 
@@ -75,22 +81,40 @@ export function OnboardingShell({
           </div>
         ) : null}
 
-        <div className="mt-8 flex items-center justify-between gap-3">
+        <div className="mt-12 flex items-center justify-between gap-3 border-t border-border pt-6">
           <div>
             {step > 1 ? (
-              <Button type="button" variant="ghost" disabled={pending} onClick={onBack}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="bg-transparent"
+                disabled={pending}
+                onClick={onBack}
+              >
                 {t('back')}
               </Button>
             ) : null}
           </div>
           <div className="flex items-center gap-2">
             {isOptionalStep(step) ? (
-              <Button type="button" variant="ghost" disabled={pending} onClick={onSkip}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted hover:bg-transparent hover:text-foreground"
+                disabled={pending}
+                onClick={onSkip}
+              >
                 {t('skip')}
               </Button>
             ) : null}
             {showPrimary ? (
-              <Button type="submit" form={STEP_FORM_ID} disabled={pending} aria-busy={pending}>
+              <Button
+                type="submit"
+                form={STEP_FORM_ID}
+                className="px-[22px]"
+                disabled={pending}
+                aria-busy={pending}
+              >
                 {pending ? t('saving') : (primaryLabel ?? t('continue'))}
               </Button>
             ) : null}

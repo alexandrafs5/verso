@@ -4,7 +4,6 @@ import { useMutation } from '@tanstack/react-query';
 import { type Me, goalSchema, upsertGoalSchema } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
-import { Input } from '@/components/ui/input';
 import { useRestoreFocus } from '@/features/auth/use-restore-focus';
 import { api } from '@/lib/api-client';
 import { currentYearIn } from '@/lib/time-zone';
@@ -53,27 +52,35 @@ export function StepGoal({ me, onBack, onNext }: StepGoalProps) {
       onBack={onBack}
       onSkip={onNext}
     >
-      <form id={STEP_FORM_ID} noValidate onSubmit={onSubmit} className="flex flex-col gap-1.5">
-        <label htmlFor={FIELD_ID} className="text-sm font-medium">
+      <form
+        id={STEP_FORM_ID}
+        noValidate
+        onSubmit={onSubmit}
+        className="flex max-w-60 flex-col gap-2"
+      >
+        <label htmlFor={FIELD_ID} className="text-[13px] font-medium">
           {t('goal.label', { year })}
         </label>
-        <Input
-          id={FIELD_ID}
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={999}
-          step={1}
-          value={value}
-          disabled={save.isPending}
-          aria-invalid={invalid || undefined}
-          aria-describedby={`${FIELD_ID}-hint`}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setInvalid(false);
-          }}
-          className="max-w-40"
-        />
+        <div className="flex items-baseline gap-3 border-b border-brass pb-1.5">
+          <input
+            id={FIELD_ID}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={999}
+            step={1}
+            value={value}
+            disabled={save.isPending}
+            aria-invalid={invalid || undefined}
+            aria-describedby={`${FIELD_ID}-hint`}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setInvalid(false);
+            }}
+            className="w-full min-w-0 bg-transparent text-[52px] leading-[1.1] font-medium text-foreground tabular-nums outline-none"
+          />
+          <span className="text-[15px] text-muted">{t('goal.unit')}</span>
+        </div>
         <p
           id={`${FIELD_ID}-hint`}
           className={`m-0 text-sm ${invalid ? 'text-danger' : 'text-muted'}`}

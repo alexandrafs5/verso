@@ -78,7 +78,7 @@ test.describe('search results page', () => {
     void user;
     await page.goto('/search?q=Jane Austen');
     await expect(page.getByRole('link', { name: /Pride and Prejudice/ }).first()).toBeVisible();
-    await expect(page.getByText('by Jane Austen').first()).toBeVisible();
+    await expect(page.getByText(/Jane Austen/).first()).toBeVisible();
     await expect(page.getByText(/2 editions/).first()).toBeVisible();
   });
 
