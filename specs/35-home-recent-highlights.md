@@ -1,6 +1,6 @@
 # SPEC 35 — Home "Recent highlights" section (M6.5)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 29, SPEC 31, SPEC 32
 > **Date:** 2026-12-10
 > **Objective:** Show the reader's 3 latest highlights on Home, each linking to its book.
@@ -63,30 +63,30 @@ homeResponseSchema.highlights: homeHighlight[]   // at most 3
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/home` returns `highlights` with the 3 newest highlights, newest first, and 401 without a session.
-- [ ] Bookmarks, notes and highlights of archived books never appear.
-- [ ] Another user's highlights never appear.
-- [ ] A restored book's highlights appear again.
-- [ ] Home shows each highlight with its text, book title and page (or percentage).
-- [ ] The title link opens the book on the Annotations tab.
-- [ ] A long highlight is cut after 4 lines and causes no horizontal scroll.
-- [ ] With books but no highlights, the section shows "No highlights yet".
-- [ ] A user with an empty library sees no highlights section.
-- [ ] A highlight added or deleted on the book page shows on Home without a reload.
-- [ ] Spanish copy shows with locale `es`; EN and ES message keys match.
-- [ ] `apps/e2e/tests/home.spec.ts`, `tests/a11y.spec.ts` and `tests/responsive.mobile.spec.ts` pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `GET /v1/home` returns `highlights` with the 3 newest highlights, newest first, and 401 without a session.
+- [x] Bookmarks, notes and highlights of archived books never appear.
+- [x] Another user's highlights never appear.
+- [x] A restored book's highlights appear again.
+- [x] Home shows each highlight with its text, book title and page (or percentage).
+- [x] The title link opens the book on the Annotations tab.
+- [x] A long highlight is cut after 4 lines and causes no horizontal scroll.
+- [x] With books but no highlights, the section shows "No highlights yet".
+- [x] A user with an empty library sees no highlights section.
+- [x] A highlight added or deleted on the book page shows on Home without a reload.
+- [x] Spanish copy shows with locale `es`; EN and ES message keys match.
+- [x] `apps/e2e/tests/home.spec.ts`, `tests/a11y.spec.ts` and `tests/responsive.mobile.spec.ts` pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: Recent highlights section
 
-- [ ] **Normal:** up to 3 highlights with title link.
-- [ ] **Loading:** skeleton in the Home skeleton, no layout jump.
-- [ ] **Empty:** "No highlights yet".
-- [ ] **Error:** covered by the Home error with Retry.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only.
-- [ ] **Mobile:** no horizontal scroll.
-- [ ] **Desktop:** text column no wider than 820px, as in `docs/design`.
+- [x] **Normal:** up to 3 highlights with title link.
+- [x] **Loading:** skeleton in the Home skeleton, no layout jump.
+- [x] **Empty:** "No highlights yet".
+- [x] **Error:** covered by the Home error with Retry.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only.
+- [x] **Mobile:** no horizontal scroll.
+- [x] **Desktop:** text column no wider than 820px, as in `docs/design`.
 
 ## Decisions
 
