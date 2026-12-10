@@ -350,8 +350,62 @@
     "title": "Inicio",
     "errorTitle": "No pudimos cargar tu cuenta",
     "checkingSession": "Cargando tu cuenta",
-    "emptyTitle": "Tu biblioteca aparecerá aquí",
-    "emptyBody": "Estamos construyendo Inicio. Tus libros y tu progreso aparecerán pronto en esta página."
+    "loading": "Cargando el inicio",
+    "loadErrorTitle": "No pudimos cargar el inicio",
+    "loadErrorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "greeting": {
+      "MORNING": "Buenos días, {name}",
+      "AFTERNOON": "Buenas tardes, {name}",
+      "EVENING": "Buenas noches, {name}"
+    },
+    "line": {
+      "streak": "{days, plural, one {# día seguido} other {# días seguidos}}",
+      "pagesLeft": "{pages, plural, one {Queda # página} other {Quedan # páginas}} de {title} · hoy no has registrado lectura",
+      "notLoggedToday": "Hoy no has registrado lectura"
+    },
+    "reading": {
+      "heading": "Leyendo ahora",
+      "carousel": "Libros que estás leyendo",
+      "empty": "Ahora no estás leyendo nada",
+      "emptyAction": "Elige tu próximo libro",
+      "reread": "Relectura · Leído {count}×",
+      "progressLabel": "Progreso en {title}",
+      "pagesLeft": "{count, plural, one {Queda # página} other {Quedan # páginas}}"
+    },
+    "streak": {
+      "heading": "Racha",
+      "marks": "Últimos 7 días",
+      "read": "{date}: leíste",
+      "notRead": "{date}: sin lectura",
+      "unit": "{count, plural, one {día seguido} other {días seguidos}}"
+    },
+    "goal": {
+      "heading": "Meta anual",
+      "barLabel": "Libros leídos en {year}",
+      "set": "Fijar una meta anual",
+      "of": "de {target} libros",
+      "reached": "Meta alcanzada",
+      "toGo": "{count, plural, one {Falta #} other {Faltan #}}"
+    },
+    "month": {
+      "heading": "Este mes",
+      "pagesRead": "Páginas leídas",
+      "booksFinished": "Libros terminados",
+      "avgPagesPerDay": "Páginas por día"
+    },
+    "want": {
+      "heading": "Quiero leer",
+      "row": "Libros que quieres leer",
+      "seeAll": "Ver todos",
+      "empty": "Todavía no hay nada esperando",
+      "find": "Buscar un libro"
+    },
+    "empty": {
+      "heading": "Empieza añadiendo el libro que estás leyendo",
+      "searchLabel": "Buscar un libro",
+      "searchPlaceholder": "Título, autor o ISBN",
+      "searchAction": "Buscar"
+    }
   },
   "plurals": {
     "books": "{count, plural, =0 {Ningún libro} one {# libro} other {# libros}}",

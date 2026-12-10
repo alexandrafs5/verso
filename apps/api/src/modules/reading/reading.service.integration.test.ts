@@ -197,6 +197,91 @@ describe('ReadingService (real Postgres)', () => {
     });
   });
 
+  describe('range totals (SPEC 29)', () => {
+    const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+    const makeReading = (
+      userBookId: string,
+      number: number,
+      state: 'IN_PROGRESS' | 'FINISHED',
+      finishedOn: string | null,
+    ) =>
+      prisma.reading.create({
+        data: {
+          id: uuidv7(),
+          userBookId,
+          number,
+          state,
+          finishedOn: finishedOn ? day(finishedOn) : null,
+        },
+      });
+    const makeSession = (
+      readingId: string,
+      userId: string,
+      localDate: string,
+      pagesRead: number | null,
+    ) =>
+      prisma.readingSession.create({
+        data: {
+          id: uuidv7(),
+          readingId,
+          userId,
+          localDate: day(localDate),
+          toPercentBp: 0,
+          fromPercentBp: 0,
+          pagesRead,
+        },
+      });
+
+    it('sums the pages of the range, both ends included, and ignores null pages', async () => {
+      const book = await userBook('READING');
+      const reading = await makeReading(book.id, 1, 'IN_PROGRESS', null);
+      await makeSession(reading.id, book.userId, '2026-11-30', 99);
+      await makeSession(reading.id, book.userId, '2026-12-01', 10);
+      await makeSession(reading.id, book.userId, '2026-12-09', 5);
+      await makeSession(reading.id, book.userId, '2026-12-09', null);
+      await makeSession(reading.id, book.userId, '2026-12-10', 77);
+
+      expect(await readings.pagesReadBetween(book.userId, '2026-12-01', '2026-12-09')).toBe(15);
+    });
+
+    it('is 0 for a user with no sessions and never counts another user', async () => {
+      const mine = await userBook('READING');
+      const other = await userBook('READING');
+      const reading = await makeReading(other.id, 1, 'IN_PROGRESS', null);
+      await makeSession(reading.id, other.userId, '2026-12-02', 40);
+
+      expect(await readings.pagesReadBetween(mine.userId, '2026-12-01', '2026-12-31')).toBe(0);
+    });
+
+    it('counts finished readings in the range, rereads twice, undated and open ones never', async () => {
+      const book = await userBook('READ');
+      await makeReading(book.id, 1, 'FINISHED', '2026-02-10');
+      await makeReading(book.id, 2, 'FINISHED', '2026-12-31');
+      await makeReading(book.id, 3, 'FINISHED', '2025-12-31');
+      await makeReading(book.id, 4, 'FINISHED', null);
+      await makeReading(book.id, 5, 'IN_PROGRESS', null);
+
+      expect(await readings.finishedBetween(book.userId, '2026-01-01', '2026-12-31')).toBe(2);
+      expect(await readings.finishedBetween(book.userId, '2026-12-01', '2026-12-31')).toBe(1);
+    });
+
+    it('never counts the finished readings of another user', async () => {
+      const mine = await userBook('READ');
+      const other = await userBook('READ');
+      await makeReading(other.id, 1, 'FINISHED', '2026-12-05');
+
+      expect(await readings.finishedBetween(mine.userId, '2026-12-01', '2026-12-31')).toBe(0);
+    });
+
+    it('counts the readings of archived books', async () => {
+      const book = await userBook('READ');
+      await prisma.userBook.update({ where: { id: book.id }, data: { archivedAt: new Date() } });
+      await makeReading(book.id, 1, 'FINISHED', '2026-12-05');
+
+      expect(await readings.finishedBetween(book.userId, '2026-12-01', '2026-12-31')).toBe(1);
+    });
+  });
+
   describe('assertNotInFuture', () => {
     it('accepts today, the past and missing dates', () => {
       expect(() => readings.assertNotInFuture({}, TODAY)).not.toThrow();

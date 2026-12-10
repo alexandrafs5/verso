@@ -307,6 +307,16 @@ export class ReadingService {
     };
   }
 
+  /** Pages read in the sessions of a date range, archived books included (SPEC 29). */
+  pagesReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
+    return this.repo.pagesReadBetween(userId, from, to);
+  }
+
+  /** Readings finished in a date range, rereads included, archived books included (SPEC 29). */
+  finishedBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
+    return this.repo.countFinishedBetween(userId, from, to);
+  }
+
   /** Streak of a user from every session they logged. */
   async streak(userId: string, today: LocalDate, tx?: PrismaTransaction): Promise<Streak> {
     return StreakCalculator.calculate(await this.repo.sessionDates(userId, tx), today);

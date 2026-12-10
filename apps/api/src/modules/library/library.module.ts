@@ -3,6 +3,9 @@ import { RateLimitModule } from '../../common/rate-limit/rate-limit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ReadingModule } from '../reading/reading.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { HomeController } from './home.controller.js';
+import { HomeService } from './home.service.js';
 import { LibraryListRepository } from './library-list.repository.js';
 import { LibraryListService } from './library-list.service.js';
 import { LibraryReadingsService } from './library-readings.service.js';
@@ -17,9 +20,16 @@ import { TagsRepository } from './tags.repository.js';
 import { TagsService } from './tags.service.js';
 
 @Module({
-  imports: [AuthModule, RateLimitModule, CatalogModule, ReadingModule],
-  controllers: [LibraryController, SessionsController, ReadingsController, TagsController],
+  imports: [AuthModule, RateLimitModule, CatalogModule, ReadingModule, UsersModule],
+  controllers: [
+    HomeController,
+    LibraryController,
+    SessionsController,
+    ReadingsController,
+    TagsController,
+  ],
   providers: [
+    HomeService,
     LibraryService,
     LibrarySessionsService,
     LibraryReadingsService,

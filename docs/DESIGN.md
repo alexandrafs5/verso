@@ -223,10 +223,11 @@ End: lands on Home in its empty state.
   2. **Streak:** current streak number ("12 days") + the last 7 days as small marks (filled brass = read, outline = not).
   3. **Yearly goal:** "12 of 30 books" with a progress bar; link to set a goal if none.
   4. **This month:** pages read, books finished, average pages per day.
-  5. **Recent highlights:** the 3 latest highlights (serif italic, book title, page), link "See all" to the book.
+  5. **Recent highlights** (arrives with M6.5): the 3 latest highlights (serif italic, book title, page), link "See all" to the book.
   6. **Want to read:** a row of covers to pick the next book.
   7. &#91;F3\] Feed section (see F3). \[F5\] "For you" recommendations (see F5).
 - **Empty state (new user):** "Start by adding the book you're reading", an inline search field, and a secondary button "Import from Goodreads".
+- **As built (SPEC 29):** one request, `GET /v1/home`. The second line follows the design reference: after a session today it is the streak ("12 days in a row"); otherwise it counts the pages left in the book closest to its end and adds "no reading logged today" ("24 pages left in Mrs Dalloway · no reading logged today"), or says only "No reading logged today" when no book has pages to count. A user with an empty library gets no line. The goal counts finished readings dated in the year (rereads count, archived books count) and, with no goal, links to Settings until its Yearly goal section exists (M5.6). "This month" divides pages by the day of the month. Want to read shows the 12 newest covers and "See all" opens the Library on that tab. The empty state shows only when the library has no books, and its "Import from Goodreads" button waits for M11. Recent highlights, Feed, "For you", the bell and the install banner arrive with their own tasks.
 
 ### S2. Search results
 
@@ -278,7 +279,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 - Hidden-from-profile books show a small lock.
 - The URL keeps the tab, tags and sort; the grid / list choice is remembered on the device.
 - Pages load with "Load more".
-- Empty per tab: e.g. "No books in Abandoned". With a tag filter: "No books match these tags" + "Clear tags". Whole-library empty: "Your library is empty" + "Add book" (the Home empty state arrives with M5.5).
+- Empty per tab: e.g. "No books in Abandoned". With a tag filter: "No books match these tags" + "Clear tags". Whole-library empty: "Your library is empty" + "Add book" (the Home empty state is in S1, SPEC 29).
 - No bulk actions in F1.
 
 ### S8. My book detail
@@ -298,7 +299,7 @@ The most important screen.
 
 ### S9. Log progress (modal)
 
-- Opened from Home and Book detail. Book detail has it since SPEC 28 ("Log progress" in the header and in the empty Sessions tab). Until Home exists (M5.5) it also opens from the Library: "Log progress" in the card menu and a button on the list row, for books being read (SPEC 27). The Library entry stays.
+- Opened from Home and Book detail. Book detail has it since SPEC 28 ("Log progress" in the header and in the empty Sessions tab). Home has it since SPEC 29 (on each Currently reading card). It also opens from the Library: "Log progress" in the card menu and a button on the list row, for books being read (SPEC 27). The Library entry stays.
 - Fields: current page **or** percentage (toggle, defaults to the user's preference), date (defaults to today, editable for past days).
 - **The toggle is remembered per book.** The first time a book is logged the toggle starts on the user's default (Settings, set in onboarding). When the user switches it, the choice is saved for that book and the modal opens on it from then on, until it is switched again. Changing the default in Settings never rewrites a book's saved choice. A book without a page count is always percentage and the toggle is hidden.
 - Live helper: "+32 pages since your last session" and the updated progress bar.

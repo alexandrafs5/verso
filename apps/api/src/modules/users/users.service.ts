@@ -117,6 +117,11 @@ export class UsersService {
     return { available: true };
   }
 
+  /** The yearly goal of a user, or null when none is set (SPEC 29). */
+  goalTarget(userId: string, year: number): Promise<number | null> {
+    return this.users.findGoalTarget(userId, year);
+  }
+
   async upsertGoal(userId: string, year: number, targetBooks: number): Promise<Goal> {
     const user = await this.requireUser(userId);
     if (!GoalPolicy.isYearAllowed(year, user.timeZone)) {

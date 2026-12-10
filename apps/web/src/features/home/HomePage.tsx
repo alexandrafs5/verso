@@ -5,14 +5,13 @@ import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/verso/EmptyState';
 import { ErrorState } from '@/components/verso/ErrorState';
 import { signOutAndLeave } from '@/features/auth/sign-out';
 import { useSession } from '@/lib/auth-client';
+import { HomeContent } from './HomeContent';
 
-// Placeholder until the real Home (M3 and later) and server-side route guards exist.
-// It exists so sign-in has somewhere to land and proves the session check works.
-export function HomePlaceholder() {
+// S1 Home (SPEC 29): the session check and the shell, around the content.
+export function HomePage() {
   const t = useTranslations();
   const router = useRouter();
   const { data, isPending, error, refetch } = useSession();
@@ -27,7 +26,7 @@ export function HomePlaceholder() {
       <div className="min-h-dvh bg-background py-12 text-foreground">
         <ErrorState
           heading={t('home.errorTitle')}
-          description={t('auth.errors.network')}
+          description={t('home.loadErrorBody')}
           retryLabel={t('common.retry')}
           onRetry={() => void refetch()}
         />
@@ -64,8 +63,7 @@ export function HomePlaceholder() {
       }}
       onSignOut={() => void signOutAndLeave()}
     >
-      <h1>{t('home.title')}</h1>
-      <EmptyState heading={t('home.emptyTitle')} description={t('home.emptyBody')} />
+      <HomeContent />
     </AppShell>
   );
 }

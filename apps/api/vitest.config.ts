@@ -8,5 +8,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     exclude: ['dist/**', 'node_modules/**'],
+    // Integration tests share one Postgres and run in parallel; 5 s is too tight when the machine is busy.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

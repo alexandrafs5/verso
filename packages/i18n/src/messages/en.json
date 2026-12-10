@@ -350,8 +350,62 @@
     "title": "Home",
     "errorTitle": "We could not load your account",
     "checkingSession": "Loading your account",
-    "emptyTitle": "Your library will appear here",
-    "emptyBody": "Home is being built. Your books and progress will show up on this page soon."
+    "loading": "Loading Home",
+    "loadErrorTitle": "We could not load Home",
+    "loadErrorBody": "Check your connection and try again.",
+    "greeting": {
+      "MORNING": "Good morning, {name}",
+      "AFTERNOON": "Good afternoon, {name}",
+      "EVENING": "Good evening, {name}"
+    },
+    "line": {
+      "streak": "{days, plural, one {# day} other {# days}} in a row",
+      "pagesLeft": "{pages, plural, one {# page} other {# pages}} left in {title} · no reading logged today",
+      "notLoggedToday": "No reading logged today"
+    },
+    "reading": {
+      "heading": "Currently reading",
+      "carousel": "Books you are reading",
+      "empty": "You're not reading anything right now",
+      "emptyAction": "Pick your next book",
+      "reread": "Reread · Read {count}×",
+      "progressLabel": "Progress in {title}",
+      "pagesLeft": "{count, plural, one {# page left} other {# pages left}}"
+    },
+    "streak": {
+      "heading": "Streak",
+      "marks": "Last 7 days",
+      "read": "{date}: read",
+      "notRead": "{date}: not read",
+      "unit": "{count, plural, one {day} other {days}} in a row"
+    },
+    "goal": {
+      "heading": "Yearly goal",
+      "barLabel": "Books read in {year}",
+      "set": "Set a yearly goal",
+      "of": "of {target} books",
+      "reached": "Goal reached",
+      "toGo": "{count} to go"
+    },
+    "month": {
+      "heading": "This month",
+      "pagesRead": "Pages read",
+      "booksFinished": "Books finished",
+      "avgPagesPerDay": "Pages per day"
+    },
+    "want": {
+      "heading": "Want to read",
+      "row": "Books you want to read",
+      "seeAll": "See all",
+      "empty": "Nothing waiting yet",
+      "find": "Find a book"
+    },
+    "empty": {
+      "heading": "Start by adding the book you're reading",
+      "searchLabel": "Search for a book",
+      "searchPlaceholder": "Title, author or ISBN",
+      "searchAction": "Search"
+    }
   },
   "plurals": {
     "books": "{count, plural, =0 {No books} one {# book} other {# books}}",

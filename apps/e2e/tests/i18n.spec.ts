@@ -33,7 +33,9 @@ test.describe('Spanish (Accept-Language: es)', () => {
   test('settings and Home are translated', async ({ page, user }) => {
     void user;
     await page.goto('/home');
-    await expect(page.getByRole('heading', { name: 'Tu biblioteca aparecerá aquí' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Empieza añadiendo el libro que estás leyendo' }),
+    ).toBeVisible();
     await page.goto('/settings/tags');
     await expect(page.getByRole('heading', { name: 'Etiquetas', level: 2 })).toBeVisible();
   });
