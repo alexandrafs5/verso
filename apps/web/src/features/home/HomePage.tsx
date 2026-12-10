@@ -26,7 +26,7 @@ export function HomePage() {
       <div className="min-h-dvh bg-background py-12 text-foreground">
         <ErrorState
           heading={t('home.errorTitle')}
-          description={t('auth.errors.network')}
+          description={t('home.loadErrorBody')}
           retryLabel={t('common.retry')}
           onRetry={() => void refetch()}
         />

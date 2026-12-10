@@ -15,7 +15,7 @@ export function MonthCard({ month }: { month: HomeResponse['month'] }) {
   ] as const;
 
   return (
-    <HomeCard headingId="home-month" heading={t('heading')}>
+    <HomeCard headingId="home-month" heading={t('heading')} className="md:col-span-2 lg:col-span-1">
       <dl className="grid grid-cols-3 gap-2">
         {stats.map(([key, value]) => (
           <div key={key} className="min-w-0">

@@ -25,9 +25,12 @@ export function HomeSkeleton() {
           </div>
         ))}
       </div>
-      <div className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-36 w-full" />
+          <Skeleton
+            key={key}
+            className={`h-40 w-full ${key === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}
+          />
         ))}
       </div>
       <Skeleton className="mt-8 h-8 w-40" />

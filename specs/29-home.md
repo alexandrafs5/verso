@@ -86,7 +86,7 @@ Conventions:
 - **goal.** `year` is the current year in the user's time zone. `target` is `YearlyGoal.targetBooks` or `null`. `finished` counts `FINISHED` readings whose `finishedOn` falls in that year; rereads count each time; a reading with no `finishedOn` does not count. Archived books still count. With a target the card shows "{finished} of {target} books" and a progress bar capped at 100%; at or above the target the bar is full and the text stays the same. With `target: null` the card shows "Set a yearly goal" linking to `/settings`.
 - **month.** The current local month. `pagesRead` is the sum of `ReadingSession.pagesRead` with `localDate` in the month (null counts as 0). `booksFinished` counts `FINISHED` readings with `finishedOn` in the month. `avgPagesPerDay = round(pagesRead / dayOfMonth)`, where `dayOfMonth` is today's day number (1 to 31). Archived books still count.
 - **wantToRead.** Books with status `WANT_TO_READ`, not archived, newest `addedAt` first, at most 12 in `items`; `total` is the full count. The row is a horizontal row of covers linking to the work page. "See all" links to `/library?status=WANT_TO_READ` when `total` is above 0. Empty: "Nothing waiting yet" and a link "Find a book" to `/search`.
-- **Currently reading empty.** With books in the library but none in Reading: "You're not reading anything right now" and a link "Pick your next book" to `/library?status=WANT_TO_READ`.
+- **Currently reading empty.** With books in the library but none in Reading: "You're not reading anything right now" and a link "Pick your next book" to `/library?status=WANT_TO_READ`, even when that tab is empty (it then shows its own empty state).
 - **Log progress.** The card button calls `useOpenLogProgress` inside a `LogProgressHost` that wraps Home, so finishing a book removes its card without closing the finish dialog (SPEC 27). After a save the Home query refreshes.
 - **Empty state (new user).** Shown when `libraryTotal` is 0, instead of every section: heading "Start by adding the book you're reading", an inline search field that goes to `/search?q=…` on submit, and no Goodreads button yet. The greeting stays above it.
 - **Auth.** The page follows the same session check and redirect to `/sign-in` as the other app screens.
@@ -98,7 +98,7 @@ Conventions:
 - **Empty:** the new-user state above; a section with no data shows its own short message (carousel and Want to read above; goal shows its link; streak shows 0 days and seven outline marks; this month shows zeros).
 - **Error:** one message with Retry (the whole payload failed). A failing "Log progress" shows its own toast and leaves the card usable.
 - **Light and dark:** tokens only, no raw hex, no emojis.
-- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in a three-column grid (Streak, Yearly goal, This month) from tablet width; no horizontal scroll on the page.
+- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in two columns from tablet width (This month spans both) and three columns from 1024px; no horizontal scroll on the page.
 - **Accessibility:** one `h1` (the greeting); each section has a heading; covers have alt text "Cover of {title}, by {authors}"; the carousel is a labeled region reachable by keyboard; progress bars have `role="progressbar"` with values; reduced motion disables the snap animation.
 
 ## Implementation plan
@@ -121,6 +121,8 @@ Conventions:
 - [x] `goal.finished` counts finished readings dated in the current year in the user's time zone, counts a reread twice, and ignores a reading with no finish date.
 - [x] `month.pagesRead` sums the month's sessions and `avgPagesPerDay` equals `round(pagesRead / dayOfMonth)`; a session on the last day of the previous month in the user's time zone is not counted.
 - [x] `timeOfDay` is `MORNING` at 05:00, `AFTERNOON` at 12:00, `EVENING` at 18:00 and at 04:59, in the user's time zone.
+- [x] `goal.year` follows the user's clock at New Year: at 23:30 UTC on 31 December a user in Pacific/Auckland gets the next year and only that year's finished readings.
+- [x] `timeOfDay` follows daylight saving time of the user's zone (a July and a December case in New York).
 - [x] `line` follows the rule order: a 2-day streak wins over pages left; pages left wins over not logged today; a user with no Reading book gets `null`.
 - [x] Another user's books, sessions and goal never appear in the payload.
 - [x] Home shows a greeting with the right time-of-day word and the first word of the display name.
@@ -149,12 +151,18 @@ Conventions:
 - [x] **Mobile:** all states work at phone width, no horizontal scroll.
 - [x] **Desktop:** all states work at desktop width.
 
+## Verification
+
+Run `docker compose up -d` first: the integration and e2e tests need Postgres and Mailpit. Then `pnpm --filter @verso/shared test` (step 1), `pnpm --filter api test` (steps 2 to 4), `pnpm --filter @verso/i18n test` (step 5), `pnpm --filter web test` (steps 6 and 7), `pnpm --filter @verso/e2e exec playwright test tests/home.spec.ts` (step 8) and finally `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e`.
+
 ## Decisions
 
 - **Yes:** the "Set a yearly goal" link goes to `/settings`. The Yearly goal section arrives in M5.6; a link to a missing route would be broken until then. (User decision.)
 - **Yes:** the empty state shows only when the library has no books (archived excluded). A reader with Want to read books still gets a useful Home. (User decision.)
 - **Yes:** `avgPagesPerDay` divides by the days elapsed in the month, today included. Stable and honest about quiet days. (User decision.)
-- **Yes:** the goal counts every finished reading dated in the year, rereads included, up to 12 Want to read covers. Matches how the reader experiences "books read" and the DESIGN S1 row. (User decision.)
+- **Yes:** the goal counts every finished reading dated in the year, rereads included. Matches how the reader experiences "books read". (User decision.)
+- **Yes:** the Want to read row shows 12 covers. Enough to pick from without a long row. (User decision.)
+- **Yes:** a user whose books are all archived sees the new-user state, because archived books are out of `libraryTotal`. Accepted edge case; Settings → Data lists them.
 - **Yes:** the greeting line order is streak, pages left, not logged today. A streak is the strongest nudge and "No reading logged today" is the weakest. (Claude proposal; not asked, change it in review if unwanted.)
 - **Yes:** goal and month counts include archived books. Archiving tidies the Library; it does not undo reading. (Claude proposal; not asked.)
 - **Yes:** the server sends `timeOfDay` and `line` as data and the web writes the words. Copy stays in `packages/i18n`, and the time zone is the user's setting, not the browser's.

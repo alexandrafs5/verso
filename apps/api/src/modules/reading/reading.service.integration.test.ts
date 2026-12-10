@@ -265,6 +265,14 @@ describe('ReadingService (real Postgres)', () => {
       expect(await readings.finishedBetween(book.userId, '2026-12-01', '2026-12-31')).toBe(1);
     });
 
+    it('never counts the finished readings of another user', async () => {
+      const mine = await userBook('READ');
+      const other = await userBook('READ');
+      await makeReading(other.id, 1, 'FINISHED', '2026-12-05');
+
+      expect(await readings.finishedBetween(mine.userId, '2026-12-01', '2026-12-31')).toBe(0);
+    });
+
     it('counts the readings of archived books', async () => {
       const book = await userBook('READ');
       await prisma.userBook.update({ where: { id: book.id }, data: { archivedAt: new Date() } });

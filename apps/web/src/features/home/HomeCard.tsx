@@ -17,7 +17,7 @@ export function HomeCard({
     <section
       aria-labelledby={headingId}
       className={cn(
-        'rounded-(--radius-card) border border-border bg-surface p-5 flex flex-col gap-3',
+        'flex min-h-40 flex-col gap-3 rounded-(--radius-card) border border-border bg-surface p-5',
         className,
       )}
     >

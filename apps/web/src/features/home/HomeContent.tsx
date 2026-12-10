@@ -45,7 +45,7 @@ export function HomeContent() {
     <LogProgressHost>
       <Greeting home={data} />
       <ReadingCarousel books={data.reading} />
-      <div className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <StreakCard streak={data.streak} />
         <GoalCard goal={data.goal} />
         <MonthCard month={data.month} />

@@ -1,7 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@verso/i18n';
 import type { HomeReadingItem, HomeResponse } from '@verso/shared';
+import { NextIntlClientProvider } from 'next-intl';
+import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseMe, json, mockApi, problem, renderWithProviders } from '../onboarding/test-utils';
 import { HomeContent } from './HomeContent';
@@ -249,6 +252,59 @@ describe('HomeContent', () => {
     open(home({ libraryTotal: 0, reading: [] }));
     await userEvent.click(await screen.findByRole('button', { name: t.empty.searchAction }));
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('puts the scrollable rows in the tab order, with a name', async () => {
+    open();
+    const carousel = await screen.findByRole('region', { name: t.reading.carousel });
+    expect(carousel).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('region', { name: t.want.row })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('returns focus to the card button after the modal closes', async () => {
+    open();
+    const button = await screen.findByRole('button', { name: 'Log progress: Book 1' });
+    await userEvent.click(button);
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(button).toHaveFocus();
+  });
+
+  it('writes the greeting, sections and lines in Spanish', async () => {
+    mockApi({
+      'GET /api/v1/home': () =>
+        json(
+          home({
+            timeOfDay: 'AFTERNOON',
+            line: { kind: 'PAGES_LEFT', title: 'Pedro Páramo', pages: 1 },
+          }),
+        ),
+      'GET /api/v1/me': () => json(baseMe),
+    });
+    render(
+      <NextIntlClientProvider locale="es" messages={messages.es}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <HomeContent />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Buenas tardes, Ada' }),
+    ).toBeVisible();
+    expect(screen.getByText('Queda 1 página de Pedro Páramo')).toBeVisible();
+    for (const heading of [
+      messages.es.home.reading.heading,
+      messages.es.home.streak.heading,
+      messages.es.home.goal.heading,
+      messages.es.home.month.heading,
+      messages.es.home.want.heading,
+    ]) {
+      expect(screen.getByRole('heading', { name: heading, level: 2 })).toBeVisible();
+    }
   });
 
   it('shows an error with Retry, and loads again', async () => {
