@@ -272,6 +272,16 @@ export class LibraryListRepository {
     return new Map(rows.map((row) => [row.id, row.work.title]));
   }
 
+  /** The page count of the edition of each of these books, archived ones included, by id. */
+  async findPageCounts(userId: string, ids: string[]): Promise<Map<string, number | null>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.userBook.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, edition: { select: { pageCount: true } } },
+    });
+    return new Map(rows.map((row) => [row.id, row.edition.pageCount]));
+  }
+
   countAll(userId: string): Promise<number> {
     return this.prisma.userBook.count({ where: { userId, archivedAt: null } });
   }

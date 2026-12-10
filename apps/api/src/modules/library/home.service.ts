@@ -116,7 +116,9 @@ export class HomeService {
       this.repo.countAll(user.id),
       this.readings.streak(user.id, today),
       this.users.goalTarget(user.id, year),
-      this.readings.pagesReadBetween(user.id, monthStart, monthEnd),
+      this.readings.pagesReadBetween(user.id, monthStart, monthEnd, (userBookIds) =>
+        this.repo.findPageCounts(user.id, userBookIds),
+      ),
       this.readings.finishedBetween(user.id, monthStart, monthEnd),
       this.readings.finishedBetween(user.id, `${year}-01-01`, `${year}-12-31`),
       this.highlights(user.id),

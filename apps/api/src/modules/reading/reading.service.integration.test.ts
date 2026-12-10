@@ -232,6 +232,8 @@ describe('ReadingService (real Postgres)', () => {
         },
       });
 
+    const noPageCounts = () => Promise.resolve(new Map<string, number | null>());
+
     it('sums the pages of the range, both ends included, and ignores null pages', async () => {
       const book = await userBook('READING');
       const reading = await makeReading(book.id, 1, 'IN_PROGRESS', null);
@@ -241,7 +243,9 @@ describe('ReadingService (real Postgres)', () => {
       await makeSession(reading.id, book.userId, '2026-12-09', null);
       await makeSession(reading.id, book.userId, '2026-12-10', 77);
 
-      expect(await readings.pagesReadBetween(book.userId, '2026-12-01', '2026-12-09')).toBe(15);
+      expect(
+        await readings.pagesReadBetween(book.userId, '2026-12-01', '2026-12-09', noPageCounts),
+      ).toBe(15);
     });
 
     it('is 0 for a user with no sessions and never counts another user', async () => {
@@ -250,7 +254,9 @@ describe('ReadingService (real Postgres)', () => {
       const reading = await makeReading(other.id, 1, 'IN_PROGRESS', null);
       await makeSession(reading.id, other.userId, '2026-12-02', 40);
 
-      expect(await readings.pagesReadBetween(mine.userId, '2026-12-01', '2026-12-31')).toBe(0);
+      expect(
+        await readings.pagesReadBetween(mine.userId, '2026-12-01', '2026-12-31', noPageCounts),
+      ).toBe(0);
     });
 
     it('counts finished readings in the range, rereads twice, undated and open ones never', async () => {

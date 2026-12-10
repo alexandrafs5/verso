@@ -325,10 +325,23 @@ export class ReadingService {
     };
   }
 
-  /** Pages read in the sessions of a date range, archived books included (SPEC 29, SPEC 36). */
-  async pagesReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
+  /**
+   * Pages read in the sessions of a date range, archived books included (SPEC 29, SPEC 36).
+   * Editions are not reading data: the caller answers the page counts of the books asked for.
+   */
+  async pagesReadBetween(
+    userId: string,
+    from: LocalDate,
+    to: LocalDate,
+    pageCountsOf: (userBookIds: string[]) => Promise<Map<string, number | null>>,
+  ): Promise<number> {
     const sessions = await this.repo.sessionsBetween(userId, from, to);
-    return sessions.reduce((sum, row) => sum + sessionPages(row, row.editionPageCount), 0);
+    const withoutPages = sessions.filter((row) => row.pagesRead === null);
+    const pageCounts = await pageCountsOf([...new Set(withoutPages.map((row) => row.userBookId))]);
+    return sessions.reduce(
+      (sum, row) => sum + sessionPages(row, pageCounts.get(row.userBookId) ?? null),
+      0,
+    );
   }
 
   /** Readings finished in a date range, rereads included, archived books included (SPEC 29). */

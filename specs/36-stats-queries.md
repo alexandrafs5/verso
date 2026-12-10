@@ -1,7 +1,7 @@
 # SPEC 36 — Stats queries and per-user cache (M7.1)
 
 > **Status:** Approved
-> **Depends on:** SPEC 13, SPEC 26, SPEC 29, SPEC 30
+> **Depends on:** SPEC 13, SPEC 19, SPEC 24, SPEC 26, SPEC 29, SPEC 30
 > **Date:** 2026-12-10
 > **Objective:** Serve the reader's stats and reading calendar from two cached endpoints.
 
@@ -15,7 +15,7 @@
 - A per-user cache in `ExternalCache` (10 minutes), invalidated by an event on writes.
 - Zod schemas in `packages/shared/src/stats.ts`.
 - Unit, integration and Playwright tests.
-- Docs: `ARCHITECTURE.md` (§6.2, §7, §8), `CLAUDE.md` (the second read exception), `ROADMAP.md` tick.
+- Docs: `ARCHITECTURE.md` (§6.1, §6.2, §7, §8), `docs/DESIGN.md` (S10 helper rule), `CLAUDE.md` (both read exceptions), `ROADMAP.md` tick.
 
 **Out of scope (for future specs):**
 
@@ -75,11 +75,11 @@ calendarResponseSchema = { year: int, days: [{ date, pages: int }] }
 2. Else, when the edition of the book now has a page count: `round(toPercentBp × pageCount / 10000) − round(fromPercentBp × pageCount / 10000)`, never below 0.
 3. Else the session adds no pages. It still counts as a day read.
 
-`GET /v1/home` uses the same rule for `month.pagesRead`. Home keeps `avgPagesPerDay` over calendar days.
+`GET /v1/home` uses the same rule for `month.pagesRead`, which replaces SPEC 29 (a null counted as 0). The library module passes the page counts to the reading module. Home keeps `avgPagesPerDay` over calendar days.
 
 ### Totals
 
-- `booksFinished`: `FINISHED` readings with `finishedOn` in range. Rereads count. All time also counts readings without a finish date.
+- `booksFinished`: `FINISHED` readings with `finishedOn` in range. Rereads count. `booksPerYear`, `genres.books`, `authors.books` and `unknownDateBooks` count finished readings the same way. All time also counts readings without a finish date.
 - `pagesRead`: pages of the sessions with `localDate` in range.
 - `daysRead`: distinct session dates in range.
 - `avgPagesPerDay`: `round(pagesRead / daysRead)`, or null when `daysRead` is 0.
@@ -92,7 +92,7 @@ calendarResponseSchema = { year: int, days: [{ date, pages: int }] }
 
 ### Charts
 
-- `months`: one entry per month, oldest first, with zeros. The span is the range. All time, and ranges over 120 months, use the span from the first to the last session in range. The span is empty without sessions. This list feeds both the pages bars and the pace line.
+- `months`: one entry per month, oldest first, with zeros. The span is the range. All time, and ranges over 120 months, use the span from the first to the last session in range. `months` is empty when the range has no sessions, also for a dated range. Daily data for a month view comes from the calendar endpoint. This list feeds both the pages bars and the pace line.
 - `booksPerYear`: all time only, else empty. One entry per year from the first to the last dated finished reading, with zeros.
 - `genres`: top 8 genres of the finished readings in range. A book with two genres counts in both. Order: books descending, then name.
 - `authors`: top 5 authors of the finished readings in range. Every listed author of a work counts. Order: books descending, then name. `coverUrls` holds up to 3 distinct covers, latest finish first. `ref` is the local author id.
@@ -155,6 +155,9 @@ UI states: N/A, no screen changes.
 - **Yes:** one page total rule for Stats and Home. (User decision.)
 - **Yes:** the calendar endpoint ships now. M7.3 is UI only. (User decision.)
 - **Yes:** `StatsRepository` is a second read-only exception to module boundaries. (User decision.)
+- **Yes:** all time counts reads without a finish date in totals, genres, authors and records. DESIGN S10 now says so. (User decision.)
+- **Yes:** genre and author counts count finished reads, rereads included. (User decision.)
+- **Yes:** the reading module gets page counts from the library module, not from the edition table. (User decision.)
 - **Yes:** invalidation by event, as CLAUDE.md asks for side effects across modules. New dependency `@nestjs/event-emitter`: the official NestJS event bus named in ARCHITECTURE §7.
 - **Yes:** one payload for the whole screen, so a cold start stays one request.
 - **Yes:** `forbidden` has no case here. Both routes are `/me` routes, so the tests check data isolation.

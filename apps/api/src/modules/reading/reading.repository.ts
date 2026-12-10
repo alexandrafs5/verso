@@ -247,7 +247,7 @@ export class ReadingRepository {
     return rows.map((row) => toLocalDate(row.localDate) as LocalDate);
   }
 
-  /** The sessions dated from `from` to `to`, both included, with their edition's page count. */
+  /** The sessions dated from `from` to `to`, both included, with the book each belongs to. */
   async sessionsBetween(userId: string, from: LocalDate, to: LocalDate) {
     const rows = await this.prisma.readingSession.findMany({
       where: {
@@ -258,13 +258,10 @@ export class ReadingRepository {
         pagesRead: true,
         fromPercentBp: true,
         toPercentBp: true,
-        reading: { select: { userBook: { select: { edition: { select: { pageCount: true } } } } } },
+        reading: { select: { userBookId: true } },
       },
     });
-    return rows.map(({ reading, ...session }) => ({
-      ...session,
-      editionPageCount: reading.userBook.edition.pageCount,
-    }));
+    return rows.map(({ reading, ...session }) => ({ ...session, userBookId: reading.userBookId }));
   }
 
   /** FINISHED readings with a finish date from `from` to `to`, both included (SPEC 29). */

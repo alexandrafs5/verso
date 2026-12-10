@@ -371,7 +371,7 @@ Rules:
 
 - Logging progress that reaches the last page or 100% returns `suggestFinish: true`; the UI asks "Did you finish it?" and calls `finish`.
 - "Read ×N" = count of FINISHED readings.
-- Books marked READ with no finish date count in totals but not in time-based stats.
+- Books marked READ with no finish date count in all-time stats (totals, genres, authors, records) but not in any dated range or per-month and per-year chart.
 - ABANDONED readings never count in stats.
 - Rating and review are per UserBook (one each, editable), not per reading.
 - `BookPermissions` (`library/domain/book-permissions.ts`) decides what can be added from the readings, not the status: a highlight, bookmark or note needs any reading; a first rating or review needs a `FINISHED` or `ABANDONED` one. Only creation is gated: existing items can always be edited and deleted. `GET /v1/library/{id}` answers `canAnnotate` and `canReview`.
