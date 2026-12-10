@@ -692,7 +692,9 @@
     "rateTitle": "¿Cómo lo valoras?",
     "rateSave": "Guardar valoración",
     "rateSkip": "Omitir",
-    "rated": "Valoración guardada"
+    "rated": "Valoración guardada",
+    "writeReview": "Escribir reseña",
+    "reviewLater": "Ahora no"
   },
   "dataPage": {
     "title": "Datos",

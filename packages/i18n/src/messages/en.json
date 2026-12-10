@@ -692,7 +692,9 @@
     "rateTitle": "How would you rate it?",
     "rateSave": "Save rating",
     "rateSkip": "Skip",
-    "rated": "Rating saved"
+    "rated": "Rating saved",
+    "writeReview": "Write a review",
+    "reviewLater": "Not now"
   },
   "dataPage": {
     "title": "Data",

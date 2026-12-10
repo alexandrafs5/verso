@@ -13,8 +13,9 @@ import {
   renderWithProviders,
 } from '../onboarding/test-utils';
 
+const push = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -300,6 +301,7 @@ describe('Log progress modal (SPEC 27)', () => {
     it('asks for an optional rating and skips it', async () => {
       const page = await finishAndRate();
       await userEvent.click(screen.getByRole('button', { name: t.rateSkip }));
+      await userEvent.click(screen.getByRole('button', { name: t.reviewLater }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(page.calls('PATCH')).toHaveLength(0);
     });
@@ -312,6 +314,15 @@ describe('Log progress modal (SPEC 27)', () => {
       await userEvent.click(screen.getByRole('button', { name: t.rateSave }));
       await waitFor(() => expect(page.calls('PATCH')).toHaveLength(1));
       expect(bodyOf(page.calls('PATCH')[0]?.[1])).toEqual({ rating: 10 });
+      expect(await screen.findByRole('button', { name: t.writeReview })).toBeVisible();
+    });
+
+    it('opens the review editor of the book (SPEC 34)', async () => {
+      await finishAndRate();
+      await userEvent.click(screen.getByRole('button', { name: t.rateSkip }));
+      await userEvent.click(screen.getByRole('button', { name: t.writeReview }));
+      expect(push).toHaveBeenCalledWith(`/library/${id}?tab=review&write=1`);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
   });
 

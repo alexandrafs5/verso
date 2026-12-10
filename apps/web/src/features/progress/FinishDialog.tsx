@@ -1,7 +1,8 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,10 +26,10 @@ type FinishDialogProps = {
   returnFocusRef: RefObject<HTMLElement | null>;
 };
 
-/** How long the brass shimmer stays before the dialog closes. */
-const SHIMMER_MS = 1300;
-
-/** "Did you finish it?" (DESIGN S9). Yes finishes the book, then a brass shimmer plays once. */
+/**
+ * "Did you finish it?" (DESIGN S9). Yes finishes the book and a brass shimmer plays once; then an
+ * unrated book asks for a rating, and every book offers a review (SPEC 34).
+ */
 export function FinishDialog(props: FinishDialogProps) {
   return props.open ? <FinishContent {...props} /> : null;
 }
@@ -43,15 +44,18 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
   const setRating = useSetRating(book.userBookId);
   const tRating = useTranslations('rating');
   // Only a book known to be unrated asks (SPEC 28).
-  const asksRating = book.rating === null && ratingStyle !== undefined;
+  const [rated, setRated] = useState(false);
+  const asksRating = !rated && book.rating === null && ratingStyle !== undefined;
   const pending = finish.isPending;
+  const router = useRouter();
+  /** The editor takes the focus, so it does not go back to the opener. */
+  const writing = useRef(false);
 
-  useEffect(() => {
-    // With the rating step the user closes the dialog.
-    if (!done || asksRating) return;
-    const timer = setTimeout(() => onOpenChange(false), SHIMMER_MS);
-    return () => clearTimeout(timer);
-  }, [done, asksRating, onOpenChange]);
+  const writeReview = () => {
+    writing.current = true;
+    onOpenChange(false);
+    router.push(`/library/${book.userBookId}?tab=review&write=1`);
+  };
 
   const close = () => {
     if (!pending) onOpenChange(false);
@@ -66,6 +70,7 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
         className="max-w-[420px] justify-items-center gap-3.5 p-8 text-center"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
+          if (writing.current) return;
           // The book may have left this list: the focus then stays where the page puts it.
           returnFocusRef.current?.focus({ preventScroll: true });
         }}
@@ -101,20 +106,27 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
                   }}
                 />
                 <DialogFooter>
-                  <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                  <Button variant="ghost" onClick={() => setRated(true)}>
                     {t('rateSkip')}
                   </Button>
                   <Button
                     disabled={picked === null || setRating.isPending}
-                    onClick={() =>
-                      setRating.mutate(picked, { onSuccess: () => onOpenChange(false) })
-                    }
+                    onClick={() => setRating.mutate(picked, { onSuccess: () => setRated(true) })}
                   >
                     {t('rateSave')}
                   </Button>
                 </DialogFooter>
               </div>
-            ) : null}
+            ) : (
+              <DialogFooter className="mt-2.5 flex-row justify-center">
+                <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                  {t('reviewLater')}
+                </Button>
+                <Button autoFocus onClick={writeReview}>
+                  {t('writeReview')}
+                </Button>
+              </DialogFooter>
+            )}
           </>
         ) : (
           <DialogFooter className="mt-2.5 flex-row justify-center">
