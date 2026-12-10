@@ -397,7 +397,7 @@ Computed with SQL over `ReadingSession` and `Reading` (no precomputed tables), c
 | `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification and reset emails through `EmailProvider` | users, infra/email |
 | `users` | Me, settings, onboarding, username availability, avatar upload URL, delete account | infra/storage |
 | `catalog` | Book and author search, work and edition reads (cached), ISBN resolution, authors, series, the viewer's `libraryStatus` on those reads, persisting works and editions when added, manual book creation | infra/catalog, library (`LibraryStatusModule` only) |
-| `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading |
+| `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal) |
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
 | `annotations` | Highlights, bookmarks, notes, visibility toggles | social (visibility) |
 | `reviews` | Create, update, delete review; work-page review list | social (access) |
@@ -414,7 +414,7 @@ Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.req
 
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog` and `reading`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
-**One read exception (SPEC 22, widened by SPEC 24 and SPEC 28).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, `GET /v1/library/archived` and `GET /v1/library/{id}`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
+**One read exception (SPEC 22, widened by SPEC 24, SPEC 28 and SPEC 29).** `LibraryListRepository` (`modules/library`) reads `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Tag` and `UserBookTag` directly for `GET /v1/library`, `GET /v1/library/archived` and `GET /v1/library/{id}` and `GET /v1/home`, because filtering, sorting and paging happen in the database. It never writes, and every query is scoped to the session user. Writes still go through the owning module's service.
 
 ### Infrastructure interfaces
 
@@ -509,7 +509,7 @@ Conventions:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/v1/home` | Aggregated Home payload |
+| GET | `/v1/home` | Aggregated Home payload for S1 (SPEC 29): 200 `{ displayName, timeOfDay, line, libraryTotal, reading, streak, goal, month, wantToRead }`. `timeOfDay` (MORNING 05:00–11:59, AFTERNOON 12:00–17:59, EVENING otherwise) and `line` (STREAK from 2 days, else PAGES_LEFT, else NOT_LOGGED_TODAY, else null) follow the user's time zone. `reading`: books being read, newest activity first, at most 20, with `progress`, `rating`, `readCount`, `isReread`. `goal`: `{ year, target, finished }`, finished readings dated in the year, rereads and archived books included. `month`: pages read, books finished and `avgPagesPerDay` (pages / day of the month). `wantToRead`: 12 newest covers plus `total`. Archived books are out of the lists. 401 without a session. No rate limit bucket |
 | GET | `/v1/library?status=&tags=&sort=&cursor=&limit=` | Library list of the session user, without archived books. `tags` is comma-separated tag ids and matches any of them; `sort` is `added` (default), `title`, `author`, `rating`, `progress` or `finished`, each with a fixed direction; `limit` 1–60, default 24. 200 `{ items, nextCursor, counts, total, tags }`: `counts` per status plus `ALL` follow the tag filter, `total` ignores both filters, `tags` are all of the user's. 400 `VALIDATION_ERROR` or `INVALID_CURSOR`. No rate limit bucket (SPEC 22) |
 | POST | `/v1/library` | Add `{ workRef, editionRef?, status, startedOn?, finishedOn? }`; dates only with `READ` and not after today in the user's time zone. Without `editionRef`: original language, else the user's language, else the first ranked edition. 201 `{ userBookId, workRef, status, readCount, editionRef }`; 409 `BOOK_ALREADY_IN_LIBRARY`, or 409 `BOOK_ARCHIVED` with `userBookId` for an archived book (SPEC 24), 422 `NO_EDITION_AVAILABLE` or `EDITION_NOT_IN_WORK`, 400 `READING_DATE_IN_FUTURE` (SPEC 20) |
 | GET | `/v1/library/{id}` | Book detail for S8: 200 `{ userBookId, workRef, title, authors: [{ ref, name }], status, readCount, editionRef, rating, edition: { ref, language, publisher, year, pageCount, coverUrl }, progress, tags }`; `progress` as in the list, only while Reading. 404 `NOT_FOUND` for a missing, foreign or archived book, 400 `VALIDATION_ERROR` for an id that is not a UUID. No rate limit bucket (SPEC 28) |
