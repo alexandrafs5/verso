@@ -1,6 +1,6 @@
 # SPEC 31 — Annotation and Note tables, VisibilityResolver (M6.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 19
 > **Date:** 2026-12-09
 > **Objective:** Add the `Annotation` and `Note` tables and a pure, fully unit-tested `VisibilityResolver` that decides the effective visibility of a highlight, bookmark or note.
@@ -135,34 +135,34 @@ Steps 3, 4 and 5 need Postgres running.
 
 Shared types:
 
-- [ ] `annotationTypeSchema` and `inheritableVisibilitySchema` accept their values and reject any other string.
+- [x] `annotationTypeSchema` and `inheritableVisibilitySchema` accept their values and reject any other string.
 
 Database:
 
-- [ ] `pnpm db:migrate` applies cleanly on the current dev database and on an empty one.
-- [ ] The migration creates two tables and one enum. No column of an existing table changes.
-- [ ] A second `pnpm db:migrate` creates no new migration and reports no drift.
-- [ ] An annotation with neither `page` nor `percentBp` fails. One with only either of them succeeds.
-- [ ] `page` -1, `percentBp` -1 and `percentBp` 10001 fail.
-- [ ] A highlight with null or blank `text` fails. A bookmark with `text` fails.
-- [ ] A blank note body fails.
-- [ ] One annotation holds several notes.
-- [ ] `visibility` defaults to `INHERIT` and `isFavorite` to false.
-- [ ] Deleting an annotation deletes its notes.
-- [ ] Deleting a `UserBook` deletes its annotations and notes.
-- [ ] Deleting a user deletes their annotations and notes.
+- [x] `pnpm db:migrate` applies cleanly on the current dev database and on an empty one.
+- [x] The migration creates two tables and one enum. No column of an existing table changes.
+- [x] A second `pnpm db:migrate` creates no new migration and reports no drift.
+- [x] An annotation with neither `page` nor `percentBp` fails. One with only either of them succeeds.
+- [x] `page` -1, `percentBp` -1 and `percentBp` 10001 fail.
+- [x] A highlight with null or blank `text` fails. A bookmark with `text` fails.
+- [x] A blank note body fails.
+- [x] One annotation holds several notes.
+- [x] `visibility` defaults to `INHERIT` and `isFavorite` to false.
+- [x] Deleting an annotation deletes its notes.
+- [x] Deleting a `UserBook` deletes its annotations and notes.
+- [x] Deleting a user deletes their annotations and notes.
 
 Domain:
 
-- [ ] A test covers every combination of `item`, `parentAnnotation` (including absent), `book` and `userDefault`, with the expected `visibility` and `source`.
-- [ ] `visibility-resolver.ts` imports nothing from `@nestjs/*`, Prisma or the generated client.
+- [x] A test covers every combination of `item`, `parentAnnotation` (including absent), `book` and `userDefault`, with the expected `visibility` and `source`.
+- [x] `visibility-resolver.ts` imports nothing from `@nestjs/*`, Prisma or the generated client.
 
 Docs and checks:
 
-- [ ] `ARCHITECTURE.md` §5.3 lists the CHECK constraints, and §6 says the resolver returns the source.
-- [ ] M6.1 is ticked in `ROADMAP.md`.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
-- [ ] `pnpm test:e2e` passes with no new or changed spec file.
+- [x] `ARCHITECTURE.md` §5.3 lists the CHECK constraints, and §6 says the resolver returns the source.
+- [x] M6.1 is ticked in `ROADMAP.md`.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `pnpm test:e2e` passes with no new or changed spec file.
 
 UI states: N/A, this spec changes no screen or component.
 
