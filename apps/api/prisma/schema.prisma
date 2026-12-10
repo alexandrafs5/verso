@@ -95,6 +95,11 @@ enum InheritableVisibility {
   PRIVATE
 }
 
+enum AnnotationType {
+  HIGHLIGHT
+  BOOKMARK
+}
+
 enum TagColor {
   WINE
   TOBACCO
@@ -137,6 +142,8 @@ model User {
   userBooks                   UserBook[]
   tags                        Tag[]
   readingSessions             ReadingSession[]
+  annotations                 Annotation[]
+  notes                       Note[]
 }
 
 model Session {
@@ -336,6 +343,7 @@ model UserBook {
   updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
   readings             Reading[]
   tags                 UserBookTag[]
+  annotations          Annotation[]
 
   @@unique([userId, workId])
   @@index([userId, status])
@@ -384,6 +392,42 @@ model ReadingSession {
 
   @@index([readingId, localDate])
   @@index([userId, localDate])
+}
+
+// Highlights and bookmarks (M6.1). Every row has a page or a percent; the CHECKs are in the migration.
+model Annotation {
+  id         String                @id
+  userBookId String
+  userBook   UserBook              @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       AnnotationType
+  page       Int?
+  percentBp  Int?
+  text       String? // highlights only
+  visibility InheritableVisibility @default(INHERIT)
+  isFavorite Boolean               @default(false) // used from F2
+  createdAt  DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime              @updatedAt @db.Timestamptz(3)
+  notes      Note[]
+
+  @@index([userBookId, page])
+  @@index([userId])
+}
+
+model Note {
+  id           String                @id
+  annotationId String
+  annotation   Annotation            @relation(fields: [annotationId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body         String
+  visibility   InheritableVisibility @default(INHERIT)
+  createdAt    DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@index([annotationId])
+  @@index([userId])
 }
 
 model Tag {
