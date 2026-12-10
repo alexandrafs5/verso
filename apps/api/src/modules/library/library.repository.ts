@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BookStatus, ProgressStyle } from '@verso/shared';
+import type { BookStatus, InheritableVisibility, ProgressStyle } from '@verso/shared';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -11,6 +11,7 @@ export type NewUserBook = Pick<
 
 export type LockedBook = {
   status: BookStatus;
+  annotationVisibility: InheritableVisibility;
   edition: { id: string; olEditionKey: string | null; pageCount: number | null };
 };
 
@@ -39,6 +40,15 @@ export class LibraryRepository {
       select: { workId: true },
     });
     return book?.workId ?? null;
+  }
+
+  /** The annotation visibility of one active book of the user, or null. */
+  async findActiveVisibility(userId: string, id: string): Promise<InheritableVisibility | null> {
+    const book = await this.prisma.userBook.findFirst({
+      where: { id, userId, archivedAt: null },
+      select: { annotationVisibility: true },
+    });
+    return book?.annotationVisibility ?? null;
   }
 
   async setEdition(
@@ -100,6 +110,7 @@ export class LibraryRepository {
       where: { id, userId },
       select: {
         status: true,
+        annotationVisibility: true,
         edition: { select: { id: true, olEditionKey: true, pageCount: true } },
       },
     });
@@ -117,6 +128,7 @@ export class LibraryRepository {
       select: {
         status: true,
         archivedAt: true,
+        annotationVisibility: true,
         edition: { select: { id: true, olEditionKey: true, pageCount: true } },
       },
     });

@@ -1,0 +1,82 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  type Annotation,
+  type AnnotationList,
+  type AnnotationListQuery,
+  type CreateAnnotationBody,
+  ErrorCode,
+  type UpdateAnnotationBody,
+} from '@verso/shared';
+import { ApiException } from '../../common/api-exception.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
+import type { BookVisibility } from '../annotations/domain/annotation-view.js';
+import { AnnotationsService } from '../annotations/annotations.service.js';
+import type { AuthUser } from '../auth/index.js';
+import { LibraryRepository } from './library.repository.js';
+
+const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+
+type Locked = { pageCount: number | null; context: BookVisibility };
+
+/**
+ * Annotations of the session user's books (SPEC 32). As with sessions, it lives here because it
+ * owns the `UserBook` row lock. 404 for a missing, foreign or archived book or item.
+ */
+@Injectable()
+export class LibraryAnnotationsService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(LibraryRepository) private readonly repo: LibraryRepository,
+    @Inject(AnnotationsService) private readonly annotations: AnnotationsService,
+  ) {}
+
+  async list(
+    user: AuthUser,
+    userBookId: string,
+    query: AnnotationListQuery,
+  ): Promise<AnnotationList> {
+    const book = await this.repo.findActiveVisibility(user.id, userBookId);
+    if (book === null) throw notFound();
+    return this.annotations.list(userBookId, query, contextOf(user, book));
+  }
+
+  create(user: AuthUser, userBookId: string, body: CreateAnnotationBody): Promise<Annotation> {
+    return this.locked(user, userBookId, (tx, { pageCount, context }) =>
+      this.annotations.create(tx, { userId: user.id, userBookId, pageCount, context, body }),
+    );
+  }
+
+  async update(user: AuthUser, id: string, body: UpdateAnnotationBody): Promise<Annotation> {
+    const userBookId = await this.annotations.bookOfAnnotation(user.id, id);
+    return this.locked(user, userBookId, (tx, { pageCount, context }) =>
+      this.annotations.update(tx, { userId: user.id, id, pageCount, context, body }),
+    );
+  }
+
+  async remove(user: AuthUser, id: string): Promise<void> {
+    const userBookId = await this.annotations.bookOfAnnotation(user.id, id);
+    await this.locked(user, userBookId, (tx) => this.annotations.remove(tx, user.id, id));
+  }
+
+  /** Runs `work` in a transaction that holds the book row. */
+  private locked<T>(
+    user: AuthUser,
+    userBookId: string,
+    work: (tx: PrismaTransaction, book: Locked) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      const book = await this.repo.lockActive(tx, user.id, userBookId);
+      if (!book) throw notFound();
+      return work(tx, {
+        pageCount: book.edition.pageCount,
+        context: contextOf(user, book.annotationVisibility),
+      });
+    });
+  }
+}
+
+const contextOf = (user: AuthUser, book: BookVisibility['book']): BookVisibility => ({
+  book,
+  userDefault: user.defaultAnnotationVisibility,
+});

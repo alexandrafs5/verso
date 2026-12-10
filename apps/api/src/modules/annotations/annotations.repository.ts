@@ -1,0 +1,88 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { AnnotationType, InheritableVisibility } from '@verso/shared';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
+import type { AnnotationPosition } from './domain/annotation-cursor.js';
+import type { AnnotationRecord } from './domain/annotation-view.js';
+
+const withNotes = {
+  notes: { orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }] },
+};
+
+export type AnnotationData = {
+  page: number | null;
+  percentBp: number | null;
+  text: string | null;
+  visibility: InheritableVisibility;
+};
+
+/** Prisma only. */
+@Injectable()
+export class AnnotationsRepository {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /** One page of the annotations of a book, by position. Fetches `limit + 1` to see a next page. */
+  listForBook(
+    userBookId: string,
+    after: AnnotationPosition | null,
+    limit: number,
+  ): Promise<AnnotationRecord[]> {
+    return this.prisma.annotation.findMany({
+      where: {
+        userBookId,
+        ...(after
+          ? {
+              OR: [
+                { percentBp: { gt: after.percentBp } },
+                {
+                  percentBp: after.percentBp,
+                  OR: [
+                    { createdAt: { gt: after.createdAt } },
+                    { createdAt: after.createdAt, id: { gt: after.id } },
+                  ],
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ percentBp: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      include: withNotes,
+    });
+  }
+
+  /** The book an annotation of the user belongs to, or null. Read before the book is locked. */
+  async findBookId(userId: string, id: string): Promise<string | null> {
+    const row = await this.prisma.annotation.findFirst({
+      where: { id, userId },
+      select: { userBookId: true },
+    });
+    return row?.userBookId ?? null;
+  }
+
+  /** An annotation of the user with its notes, or null for a missing or foreign one. */
+  find(tx: PrismaTransaction, userId: string, id: string): Promise<AnnotationRecord | null> {
+    return tx.annotation.findFirst({ where: { id, userId }, include: withNotes });
+  }
+
+  async create(
+    tx: PrismaTransaction,
+    data: AnnotationData & {
+      id: string;
+      userBookId: string;
+      userId: string;
+      type: AnnotationType;
+    },
+  ): Promise<void> {
+    await tx.annotation.create({ data });
+  }
+
+  async update(tx: PrismaTransaction, id: string, data: Partial<AnnotationData>): Promise<void> {
+    await tx.annotation.update({ where: { id }, data });
+  }
+
+  /** The database removes the notes with the annotation (cascade). */
+  async delete(tx: PrismaTransaction, id: string): Promise<void> {
+    await tx.annotation.delete({ where: { id } });
+  }
+}
