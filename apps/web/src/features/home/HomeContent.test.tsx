@@ -54,6 +54,7 @@ const home = (change: Partial<HomeResponse> = {}): HomeResponse => ({
   },
   goal: { year: 2026, target: 30, finished: 12 },
   month: { pagesRead: 310, booksFinished: 2, avgPagesPerDay: 34 },
+  highlights: [],
   wantToRead: {
     items: [
       { userBookId: id(2), workRef: id(102), title: 'Book 2', authors: ['A'], coverUrl: null },

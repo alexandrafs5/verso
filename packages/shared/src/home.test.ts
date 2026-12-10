@@ -16,6 +16,7 @@ const empty = {
   streak,
   goal: { year: 2026, target: null, finished: 0 },
   month: { pagesRead: 0, booksFinished: 0, avgPagesPerDay: 0 },
+  highlights: [],
   wantToRead: { items: [], total: 0 },
 };
 
@@ -48,6 +49,22 @@ describe('homeResponseSchema', () => {
     expect(
       homeResponseSchema.safeParse({ ...empty, goal: { year: 2026, target: 0, finished: 0 } })
         .success,
+    ).toBe(false);
+  });
+
+  it('caps the highlights at 3', () => {
+    const highlight = {
+      id: '0192d1c0-0000-7000-8000-000000000001',
+      userBookId: '0192d1c0-0000-7000-8000-000000000002',
+      title: 'T',
+      text: 'A line',
+      page: null,
+      percentBp: 5000,
+    };
+    const three = Array.from({ length: 3 }, () => highlight);
+    expect(homeResponseSchema.safeParse({ ...empty, highlights: three }).success).toBe(true);
+    expect(
+      homeResponseSchema.safeParse({ ...empty, highlights: [...three, highlight] }).success,
     ).toBe(false);
   });
 

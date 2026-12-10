@@ -5,6 +5,7 @@ import { streakSchema } from './sessions';
 
 export const HOME_READING_MAX = 20;
 export const HOME_WANT_MAX = 12;
+export const HOME_HIGHLIGHTS_MAX = 3;
 
 export const homeTimeOfDaySchema = z.enum(['MORNING', 'AFTERNOON', 'EVENING']);
 
@@ -41,6 +42,16 @@ export const homeWantItemSchema = z.object({
   coverUrl: z.string().nullable(),
 });
 
+/** One of the latest highlights, with the book it belongs to (SPEC 35). */
+export const homeHighlightSchema = z.object({
+  id: z.string().uuid(),
+  userBookId: z.string().uuid(),
+  title: z.string(),
+  text: z.string(),
+  page: z.number().int().min(0).nullable(),
+  percentBp: z.number().int().min(0).max(10000).nullable(),
+});
+
 const countSchema = z.number().int().min(0);
 
 /** `GET /v1/home`: everything the Home screen needs in one call. */
@@ -62,6 +73,7 @@ export const homeResponseSchema = z.object({
     booksFinished: countSchema,
     avgPagesPerDay: countSchema,
   }),
+  highlights: z.array(homeHighlightSchema).max(HOME_HIGHLIGHTS_MAX),
   wantToRead: z.object({
     items: z.array(homeWantItemSchema).max(HOME_WANT_MAX),
     total: countSchema,
@@ -72,4 +84,5 @@ export type HomeTimeOfDay = z.infer<typeof homeTimeOfDaySchema>;
 export type HomeLine = z.infer<typeof homeLineSchema>;
 export type HomeReadingItem = z.infer<typeof homeReadingItemSchema>;
 export type HomeWantItem = z.infer<typeof homeWantItemSchema>;
+export type HomeHighlight = z.infer<typeof homeHighlightSchema>;
 export type HomeResponse = z.infer<typeof homeResponseSchema>;

@@ -1,11 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  HOME_HIGHLIGHTS_MAX,
   HOME_READING_MAX,
   HOME_WANT_MAX,
+  type HomeHighlight,
   type HomeReadingItem,
   type HomeResponse,
   type HomeWantItem,
 } from '@verso/shared';
+import { AnnotationsService } from '../annotations/annotations.service.js';
 import { localToday } from '../reading/domain/local-date.js';
 import { ReadingService } from '../reading/reading.service.js';
 import type { AuthUser } from '../auth/index.js';
@@ -71,7 +74,22 @@ export class HomeService {
     @Inject(LibraryListRepository) private readonly repo: LibraryListRepository,
     @Inject(ReadingService) private readonly readings: ReadingService,
     @Inject(UsersService) private readonly users: UsersService,
+    @Inject(AnnotationsService) private readonly annotations: AnnotationsService,
   ) {}
+
+  private async highlights(userId: string): Promise<HomeHighlight[]> {
+    const archived = await this.repo.findArchivedIds(userId);
+    const items = await this.annotations.latestHighlights(userId, archived, HOME_HIGHLIGHTS_MAX);
+    const titles = await this.repo.findTitles(
+      userId,
+      items.map((item) => item.userBookId),
+    );
+    // A book archived between the two reads has no title: its highlight is left out.
+    return items.flatMap((item) => {
+      const title = titles.get(item.userBookId);
+      return title === undefined ? [] : [{ ...item, title }];
+    });
+  }
 
   async get(user: AuthUser, now: Date = new Date()): Promise<HomeResponse> {
     const today = localToday(user.timeZone, now);
@@ -90,6 +108,7 @@ export class HomeService {
       pagesRead,
       booksFinished,
       finished,
+      highlights,
     ] = await Promise.all([
       this.repo.findReadingForHome(user.id),
       this.repo.findWantToRead(user.id, HOME_WANT_MAX),
@@ -100,6 +119,7 @@ export class HomeService {
       this.readings.pagesReadBetween(user.id, monthStart, monthEnd),
       this.readings.finishedBetween(user.id, monthStart, monthEnd),
       this.readings.finishedBetween(user.id, `${year}-01-01`, `${year}-12-31`),
+      this.highlights(user.id),
     ]);
 
     const sorted = readingRows.sort(byActivity);
@@ -138,6 +158,7 @@ export class HomeService {
         booksFinished,
         avgPagesPerDay: avgPagesPerDay(pagesRead, Number(today.slice(8))),
       },
+      highlights,
       wantToRead: { items: wantRows.map(toWantItem), total: counts.get('WANT_TO_READ') ?? 0 },
     };
   }

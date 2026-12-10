@@ -51,6 +51,16 @@ export class AnnotationsRepository {
     });
   }
 
+  /** The newest highlights of the user, leaving out those of the given books. */
+  latestHighlights(userId: string, excludedUserBookIds: string[], limit: number) {
+    return this.prisma.annotation.findMany({
+      where: { userId, type: 'HIGHLIGHT', userBookId: { notIn: excludedUserBookIds } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      select: { id: true, userBookId: true, text: true, page: true, percentBp: true },
+    });
+  }
+
   /** The book an annotation of the user belongs to, or null. Read before the book is locked. */
   async findBookId(userId: string, id: string): Promise<string | null> {
     const row = await this.prisma.annotation.findFirst({
