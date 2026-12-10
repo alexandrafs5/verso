@@ -74,7 +74,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 - [x] **M5.2** ReadingSession table; sessions endpoints; `suggestFinish`; edition change converts progress.
 - [x] **M5.3** S9 Log progress modal (pages/percent toggle, date, "+N pages" helper, finish dialog with brass shimmer). The toggle starts on `User.progressStyle` and the last choice is **remembered per book** in `UserBook.progressStyle` (DESIGN S9); a book without a page count is always percentage.
 - [x] **M5.4** S8 book detail: header, Sessions tab, Readings tab (editable dates, "Date unknown"), rating input in user's scale (SPEC 28).
-- [ ] **M5.5** `GET /v1/home` aggregate + S1 Home: changing greeting, currently reading carousel, streak (7 days), yearly goal, this month, want to read, empty state.
+- [x] **M5.5** `GET /v1/home` aggregate + S1 Home: changing greeting, currently reading carousel, streak (7 days), yearly goal, this month, want to read, empty state.
 - [ ] **M5.6** `GET /v1/me/goals/{year}` and Settings → Yearly goal (the `YearlyGoal` table and `PUT` already exist from M2.5).
 
 **Done when:** you can read a book in Verso end to end: start, log sessions, see the streak, finish, reread.

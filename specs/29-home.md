@@ -1,6 +1,6 @@
 # SPEC 29 — Home: aggregate endpoint and S1 screen (M5.5)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 11, SPEC 19, SPEC 22, SPEC 25, SPEC 26, SPEC 27, SPEC 28
 > **Date:** 2026-12-09
 > **Objective:** Add `GET /v1/home` and replace the Home placeholder with the S1 screen: changing greeting, Currently reading carousel with "Log progress", 7-day streak, yearly goal, this month and a Want to read row, plus the empty state for a new user.
@@ -74,7 +74,7 @@ Conventions:
 
 ## Behavior
 
-- **Endpoint.** `GET /v1/home`: 200 with `homeResponseSchema`; 401 without a session. No rate limit bucket. Owned by the `library` module (ARCHITECTURE §7: Home aggregate). It reads the reading module through its exported `ReadingService`, and the book lists through `LibraryListRepository`, whose recorded read-only exception widens to this endpoint (as SPEC 28 did for the detail).
+- **Endpoint.** `GET /v1/home`: 200 with `homeResponseSchema`; 401 without a session. No rate limit bucket (the per-user throttler guard of the library controllers applies, as on every read). Owned by the `library` module (ARCHITECTURE §7: Home aggregate). It reads the reading module through its exported `ReadingService`, and the book lists through `LibraryListRepository`, whose recorded read-only exception widens to this endpoint (as SPEC 28 did for the detail).
 - **timeOfDay.** `MORNING` from 05:00 to 11:59, `AFTERNOON` from 12:00 to 17:59, `EVENING` from 18:00 to 04:59, on the clock of the user's time zone. The web shows "Good morning / afternoon / evening, {first word of displayName}".
 - **line.** First rule that applies wins:
   1. `STREAK` when `streak.current` is 2 or more.
@@ -98,56 +98,56 @@ Conventions:
 - **Empty:** the new-user state above; a section with no data shows its own short message (carousel and Want to read above; goal shows its link; streak shows 0 days and seven outline marks; this month shows zeros).
 - **Error:** one message with Retry (the whole payload failed). A failing "Log progress" shows its own toast and leaves the card usable.
 - **Light and dark:** tokens only, no raw hex, no emojis.
-- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in a two-column grid for Streak, Yearly goal and This month from tablet width; no horizontal scroll on the page.
+- **Mobile and desktop:** the carousel scrolls and snaps horizontally by touch and by keyboard; sections stack in one column on a phone and sit in a three-column grid (Streak, Yearly goal, This month) from tablet width; no horizontal scroll on the page.
 - **Accessibility:** one `h1` (the greeting); each section has a heading; covers have alt text "Cover of {title}, by {authors}"; the carousel is a labeled region reachable by keyboard; progress bars have `role="progressbar"` with values; reduced motion disables the snap animation.
 
 ## Implementation plan
 
 1. Shared: `packages/shared/src/home.ts` with the schemas above, exported from the index, plus unit tests (line union, bounds, caps).
 2. Domain, pure and with unit tests: `HomeGreeting` in `apps/api/src/modules/library/domain/` (`timeOfDay(now, timeZone)` boundaries and DST, `line(...)` rule order) and `MonthSummary` (average, day 1, day 31, null pages).
-3. Reading module: `ReadingService.monthSummary(userId, month)` and `finishedBetween(userId, from, to)` with repository queries and integration tests (time-zone edge days, rereads, undated readings, archived books counted).
-4. Library module: `HomeService` and `GET /v1/home` in a controller, queries for reading and want-to-read lists in `LibraryListRepository`, `libraryTotal`. Integration tests: 401, empty user, full payload, caps (20 and 12), order, archived books out of the lists but in the counts, another user's data never shows.
+3. Reading module: `ReadingService.pagesReadBetween(userId, from, to)` and `finishedBetween(userId, from, to)` (the month and the year use the same two) with repository queries and integration tests (time-zone edge days, rereads, undated readings, archived books counted).
+4. Users module: `UsersService.goalTarget(userId, year)` reads the yearly goal; the library module imports `UsersModule` (ARCHITECTURE §7). Library module: `HomeService` and `GET /v1/home` in a controller, queries for reading and want-to-read lists in `LibraryListRepository`, `libraryTotal`. Integration tests: 401, empty user, full payload, caps (20 and 12), order, archived books out of the lists but in the counts, another user's data never shows.
 5. i18n: EN and ES keys for S1 (greeting, lines, sections, empty states, link labels). The message parity test passes.
 6. Web data layer in `apps/web/src/features/home/`: `use-home`, `queryKeys.home`, and Home refresh added to the shared invalidation in `library-cache.ts`. Unit tests.
 7. Screen: `HomePage` replacing `HomePlaceholder`, `Greeting`, `ReadingCarousel` and `ReadingCard`, `StreakCard`, `GoalCard`, `MonthCard`, `WantToReadRow`, `HomeEmpty`, skeleton and error state, wrapped in `LogProgressHost`. Component tests.
-8. `e2e`: `apps/e2e/tests/home.spec.ts`; helpers in `support/library-api.ts`; axe scan of Home (light and dark) in `tests/a11y.spec.ts`; mobile case in `responsive.mobile.spec.ts`; update the existing e2e tests that expect the placeholder (`auth`, `onboarding`, `shell`). Docs: DESIGN S1, ARCHITECTURE §7 and §8, ROADMAP tick.
+8. `e2e`: `apps/e2e/tests/home.spec.ts`; helpers in `support/library-api.ts`; axe scan of Home (light and dark) in `tests/a11y.spec.ts`; mobile case in `responsive.mobile.spec.ts`; update the existing e2e tests that expect the placeholder (`auth`, `onboarding`, `shell`). Docs: DESIGN S1 and S9, ARCHITECTURE §7 (module table and read exception) and the §8 `GET /v1/home` row, ROADMAP tick.
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/home` returns the payload for an authenticated user and 401 without a session.
-- [ ] A user with no books gets `libraryTotal` 0, empty lists, streak 0, `goal.target` null, `goal.finished` 0 and zeros in `month`.
-- [ ] `reading` holds only non-archived Reading books, newest activity first, at most 20; `wantToRead.items` holds at most 12 newest first and `total` is the full count.
-- [ ] `isReread` is true for a book whose open reading has number 2 or more, and `readCount` counts finished readings.
-- [ ] `goal.finished` counts finished readings dated in the current year in the user's time zone, counts a reread twice, and ignores a reading with no finish date.
-- [ ] `month.pagesRead` sums the month's sessions and `avgPagesPerDay` equals `round(pagesRead / dayOfMonth)`; a session on the last day of the previous month in the user's time zone is not counted.
-- [ ] `timeOfDay` is `MORNING` at 05:00, `AFTERNOON` at 12:00, `EVENING` at 18:00 and at 04:59, in the user's time zone.
-- [ ] `line` follows the rule order: a 2-day streak wins over pages left; pages left wins over not logged today; a user with no Reading book gets `null`.
-- [ ] Another user's books, sessions and goal never appear in the payload.
-- [ ] Home shows a greeting with the right time-of-day word and the first word of the display name.
-- [ ] A Currently reading card shows cover, title, author, bar and "p. 150 of 300" (or "50%"); "Reread · Read 2×" appears for a reread.
-- [ ] "Log progress" on a card opens the modal; saving updates the card's bar and the streak without a reload; finishing a book removes its card and the finish dialog stays open.
-- [ ] The streak card shows the current number and seven marks, filled for the days read.
-- [ ] With a goal of 3 and 1 book finished the card shows "1 of 3 books" and a bar at one third; without a goal it shows "Set a yearly goal" linking to `/settings`.
-- [ ] This month shows pages read, books finished and average pages per day.
-- [ ] The Want to read row shows covers linking to the work page; "See all" opens the Library on the Want to read tab.
-- [ ] A new user (empty library) sees the empty state with the search field; submitting a query goes to `/search?q=…`; no Goodreads button exists.
-- [ ] A user with books but none in Reading sees the Currently reading empty message and the other sections.
-- [ ] Recent highlights, Feed, "For you", bell icon and the install banner do not exist.
-- [ ] Spanish copy shows with locale `es`; EN and ES message keys match.
-- [ ] Keyboard only: reach every control, scroll the carousel, open and close the modal with focus returning to its button.
-- [ ] `apps/e2e/tests/home.spec.ts` passes (empty state, populated Home, Log progress and finish from a card, streak marks, goal with and without target, this month, Want to read and See all, a second user's isolation, unauthenticated visit, Spanish); axe scan clean in light and dark; mobile case passes.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] `GET /v1/home` returns the payload for an authenticated user and 401 without a session.
+- [x] A user with no books gets `libraryTotal` 0, empty lists, streak 0, `goal.target` null, `goal.finished` 0 and zeros in `month`.
+- [x] `reading` holds only non-archived Reading books, newest activity first, at most 20; `wantToRead.items` holds at most 12 newest first and `total` is the full count.
+- [x] `isReread` is true for a book whose open reading has number 2 or more, and `readCount` counts finished readings.
+- [x] `goal.finished` counts finished readings dated in the current year in the user's time zone, counts a reread twice, and ignores a reading with no finish date.
+- [x] `month.pagesRead` sums the month's sessions and `avgPagesPerDay` equals `round(pagesRead / dayOfMonth)`; a session on the last day of the previous month in the user's time zone is not counted.
+- [x] `timeOfDay` is `MORNING` at 05:00, `AFTERNOON` at 12:00, `EVENING` at 18:00 and at 04:59, in the user's time zone.
+- [x] `line` follows the rule order: a 2-day streak wins over pages left; pages left wins over not logged today; a user with no Reading book gets `null`.
+- [x] Another user's books, sessions and goal never appear in the payload.
+- [x] Home shows a greeting with the right time-of-day word and the first word of the display name.
+- [x] A Currently reading card shows cover, title, author, bar and "p. 150 of 300" (or "50%"); "Reread · Read 2×" appears for a reread.
+- [x] "Log progress" on a card opens the modal; saving updates the card's bar and the streak without a reload; finishing a book removes its card and the finish dialog stays open.
+- [x] The streak card shows the current number and seven marks, filled for the days read.
+- [x] With a goal of 3 and 1 book finished the card shows "1 of 3 books" and a bar at one third; without a goal it shows "Set a yearly goal" linking to `/settings`.
+- [x] This month shows pages read, books finished and average pages per day.
+- [x] The Want to read row shows covers linking to the work page; "See all" opens the Library on the Want to read tab.
+- [x] A new user (empty library) sees the empty state with the search field; submitting a query goes to `/search?q=…`; no Goodreads button exists.
+- [x] A user with books but none in Reading sees the Currently reading empty message and the other sections.
+- [x] Recent highlights, Feed, "For you", bell icon and the install banner do not exist.
+- [x] Spanish copy shows with locale `es`; EN and ES message keys match.
+- [x] Keyboard only: reach every control, scroll the carousel, open and close the modal with focus returning to its button.
+- [x] `apps/e2e/tests/home.spec.ts` passes (empty state, populated Home, Log progress and finish from a card, streak marks, goal with and without target, this month, Want to read and See all, a second user's isolation, unauthenticated visit, Spanish); axe scan clean in light and dark; mobile case passes.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: S1 Home
 
-- [ ] **Normal:** renders with real data and all elements present.
-- [ ] **Loading:** skeleton of greeting and sections, no layout jump.
-- [ ] **Empty:** new-user state; per-section empty messages.
-- [ ] **Error:** message with Retry; a failing "Log progress" shows a toast.
-- [ ] **Light theme:** all states legible, tokens only.
-- [ ] **Dark theme:** all states legible, tokens only.
-- [ ] **Mobile:** all states work at phone width, no horizontal scroll.
-- [ ] **Desktop:** all states work at desktop width.
+- [x] **Normal:** renders with real data and all elements present.
+- [x] **Loading:** skeleton of greeting and sections, no layout jump.
+- [x] **Empty:** new-user state; per-section empty messages.
+- [x] **Error:** message with Retry; a failing "Log progress" shows a toast.
+- [x] **Light theme:** all states legible, tokens only.
+- [x] **Dark theme:** all states legible, tokens only.
+- [x] **Mobile:** all states work at phone width, no horizontal scroll.
+- [x] **Desktop:** all states work at desktop width.
 
 ## Decisions
 
