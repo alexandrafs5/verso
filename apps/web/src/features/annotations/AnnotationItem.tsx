@@ -74,7 +74,8 @@ export function AnnotationItem({ annotation, onAction, onLock }: AnnotationItemP
         <ul className="mt-3 space-y-3 border-l border-border pl-4">
           {annotation.notes.map((note, index) => (
             <li key={note.id}>
-              <CollapsibleText text={note.body} />
+              {/* A new text starts collapsed again. */}
+              <CollapsibleText key={note.body} text={note.body} />
               <div className="flex flex-wrap items-center gap-1">
                 <ItemLock
                   effective={note.effective}

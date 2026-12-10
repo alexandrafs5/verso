@@ -2,7 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import {
+  addAnnotation,
   addBook,
+  addNote,
   createTag,
   EDITIONS,
   logSession,
@@ -116,6 +118,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await setBookTags(page.request, id, [tag]);
       await page.goto(`/library/${id}`);
       await expect(page.getByRole('heading', { level: 1, name: 'Frankenstein' })).toBeVisible();
+      await page.getByRole('tab', { name: 'Sessions' }).click();
       await expect(page.getByText('0 → 100')).toBeVisible();
       await scan(page);
 
@@ -131,6 +134,31 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: 'Sessions' }).click();
       await page.getByRole('button', { name: /Edit session of/ }).click();
       await expect(page.getByRole('dialog', { name: 'Edit session' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+    });
+
+    test('annotations tab and its forms', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await page.goto(`/library/${id}`);
+      await expect(
+        page.getByRole('heading', { name: 'No highlights or bookmarks yet' }),
+      ).toBeVisible();
+      await scan(page);
+      const annotation = await addAnnotation(page.request, id, {
+        type: 'HIGHLIGHT',
+        text: 'Beware; for I am fearless.',
+        page: 10,
+      });
+      await addNote(page.request, annotation, 'A thought.');
+      await page.reload();
+      await expect(page.getByText('A thought.')).toBeVisible();
+      await scan(page);
+
+      await page.getByRole('button', { name: 'Add highlight' }).click();
+      await expect(page.getByRole('dialog', { name: 'Add highlight' })).toBeVisible();
       await scan(page, ['aria-hidden-focus']);
     });
 
