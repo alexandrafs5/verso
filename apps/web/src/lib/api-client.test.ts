@@ -124,7 +124,7 @@ describe('api.get retries and waking state', () => {
     expect(getSnapshot()).toBe('idle');
   });
 
-  it('sends a POST once when the app answers CATALOG_UNAVAILABLE', async () => {
+  it.each(['get', 'post'] as const)('sends a %s once on CATALOG_UNAVAILABLE', async (method) => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(
         {
@@ -139,7 +139,11 @@ describe('api.get retries and waking state', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(api.post('/api/v1/library', schema, {})).rejects.toMatchObject({
+    const pending =
+      method === 'get'
+        ? api.get('/api/v1/search/books?q=dune', schema)
+        : api.post('/api/v1/library', schema, {});
+    await expect(pending).rejects.toMatchObject({
       status: 503,
       code: ErrorCode.CATALOG_UNAVAILABLE,
     });

@@ -37,12 +37,11 @@ function backoffDelay(retryIndex: number): number {
 }
 
 function isRetryable(method: string, error: ApiError): boolean {
-  // The app answered with its own 503 (storage is not configured): waiting will not help.
-  if (error.code === 'STORAGE_UNAVAILABLE') return false;
+  // The app answered with its own 503 (storage is not configured, or Open Library failed): the API
+  // is awake, so waiting will not help. The screen shows the error with a Retry action.
+  if (error.code === 'STORAGE_UNAVAILABLE' || error.code === 'CATALOG_UNAVAILABLE') return false;
   if (method === 'GET') return [0, 502, 503, 504].includes(error.status);
-  // Non-GET: only when the request surely never reached the app. CATALOG_UNAVAILABLE is the app's
-  // own answer.
-  if (error.code === 'CATALOG_UNAVAILABLE') return false;
+  // Non-GET: only when the request surely never reached the app.
   return error.status === 502 || error.status === 503;
 }
 
