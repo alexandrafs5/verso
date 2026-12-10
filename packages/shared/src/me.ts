@@ -120,3 +120,12 @@ export const goalYearParamSchema = z
 
 /** Path param of `GET /v1/usernames/{username}/availability`. Only a sanity bound: UsernamePolicy decides what is valid and reports the reason. */
 export const usernameParamSchema = z.string().min(1).max(255);
+
+/** `GET /v1/me/goals/{year}`: the goal and how many books are finished that year. `targetBooks` is null when no goal is set. */
+export const goalStatusSchema = z.object({
+  year: z.number().int(),
+  targetBooks: z.number().int().nullable(),
+  finished: z.number().int().min(0),
+});
+
+export type GoalStatus = z.infer<typeof goalStatusSchema>;
