@@ -33,6 +33,10 @@ export function HomeSkeleton() {
         ))}
       </div>
       <div>
+        <Skeleton className="mb-5 h-4 w-40" />
+        <Skeleton className="h-24 w-full max-w-[820px]" />
+      </div>
+      <div>
         <Skeleton className="mb-5 h-4 w-32" />
         <div className="grid grid-cols-3 gap-3.5 md:grid-cols-6 md:gap-7">
           {[0, 1, 2].map((key) => (

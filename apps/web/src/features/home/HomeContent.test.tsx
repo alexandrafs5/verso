@@ -224,6 +224,49 @@ describe('HomeContent', () => {
     expect(within(card).getByText('34')).toBeVisible();
   });
 
+  it('shows the recent highlights, each linking to its book', async () => {
+    open(
+      home({
+        highlights: [
+          {
+            id: id(50),
+            userBookId: id(1),
+            title: 'Book 1',
+            text: 'First line',
+            page: 42,
+            percentBp: 1400,
+          },
+          {
+            id: id(51),
+            userBookId: id(2),
+            title: 'Book 2',
+            text: 'Second line',
+            page: null,
+            percentBp: 5000,
+          },
+        ],
+      }),
+    );
+
+    const section = (await screen.findByRole('heading', { name: t.highlights.heading })).closest(
+      'section',
+    )!;
+    expect(within(section).getByText('First line')).toBeVisible();
+    expect(within(section).getByRole('link', { name: 'Book 1 · p. 42' })).toHaveAttribute(
+      'href',
+      `/library/${id(1)}`,
+    );
+    expect(within(section).getByRole('link', { name: 'Book 2 · 50%' })).toHaveAttribute(
+      'href',
+      `/library/${id(2)}`,
+    );
+  });
+
+  it('says so when there are no highlights', async () => {
+    open();
+    expect(await screen.findByText(t.highlights.empty)).toBeVisible();
+  });
+
   it('shows Want to read covers linking to the work page and See all', async () => {
     open();
     const region = await screen.findByRole('list', { name: t.want.row });
