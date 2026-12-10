@@ -88,6 +88,7 @@ function open(setup: Setup = {}) {
     [`GET /api/v1/library/${id}/sessions`]: () =>
       json({ items: setup.sessions ?? [], nextCursor: null }),
     [`GET /api/v1/library/${id}/readings`]: () => json({ items: setup.readings ?? [reading()] }),
+    [`GET /api/v1/library/${id}/annotations`]: () => json({ items: [], nextCursor: null }),
     'GET /api/v1/works/*': () => json([]),
     ...setup.extra,
   });
@@ -224,13 +225,18 @@ describe('S8 states (SPEC 28)', () => {
 });
 
 describe('Sessions tab (SPEC 28)', () => {
+  const openTab = async () =>
+    userEvent.click(await screen.findByRole('tab', { name: t.tabSessions }));
+
   it('says there are no sessions yet', async () => {
     open({ sessions: [] });
+    await openTab();
     expect(await screen.findByRole('heading', { name: t.sessions.empty })).toBeVisible();
   });
 
   it('lists the sessions with the range and the pages read', async () => {
     open({ sessions: [session()] });
+    await openTab();
     const row = (await screen.findByText('100 → 150', { exact: false })).closest('li');
     expect(row).toHaveTextContent('50 pages');
     expect(row).toHaveTextContent('Reading 1');
@@ -256,6 +262,7 @@ describe('Sessions tab (SPEC 28)', () => {
           }),
       },
     });
+    await openTab();
     await userEvent.click(await screen.findByRole('button', { name: /Edit session of/ }));
     const field = screen.getByLabelText('Page (of 300)');
     await userEvent.clear(field);
@@ -273,6 +280,7 @@ describe('Sessions tab (SPEC 28)', () => {
         [`DELETE /api/v1/sessions/${sessionId}`]: () => new Response(null, { status: 204 }),
       },
     });
+    await openTab();
     await userEvent.click(await screen.findByRole('button', { name: /Delete session of/ }));
     const dialog = await screen.findByRole('dialog', { name: t.sessions.deleteTitle });
     expect(page.calls('DELETE', `/sessions/${sessionId}`)).toHaveLength(0);

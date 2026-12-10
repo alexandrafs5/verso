@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { AnnotationsTab } from '@/features/annotations/AnnotationsTab';
 import { BackButton } from '@/components/shell/BackButton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState, ErrorState } from '@/components/verso';
@@ -17,7 +18,7 @@ import { useBookDetail } from './use-book-detail';
 const isMissing = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.status === 400);
 
-/** S8 My book detail (SPEC 28): header, then the Sessions and Readings tabs. */
+/** S8 My book detail (SPEC 28): header, then the Annotations, Sessions and Readings tabs. */
 export function BookDetailPage({ userBookId }: { userBookId: string }) {
   const t = useTranslations('bookDetail');
   const router = useRouter();
@@ -51,11 +52,15 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
     <div className={BOOK_PAGE}>
       <BackButton fallbackHref="/library" label={t('backLabel')} />
       <BookHeader book={book.data} />
-      <Tabs defaultValue="sessions" className="mt-12">
+      <Tabs defaultValue="annotations" className="mt-12">
         <TabsList aria-label={t('tabsLabel')} className="gap-7">
+          <TabsTrigger value="annotations">{t('tabAnnotations')}</TabsTrigger>
           <TabsTrigger value="sessions">{t('tabSessions')}</TabsTrigger>
           <TabsTrigger value="readings">{t('tabReadings')}</TabsTrigger>
         </TabsList>
+        <TabsContent value="annotations">
+          <AnnotationsTab book={book.data} />
+        </TabsContent>
         <TabsContent value="sessions">
           <SessionsTab book={book.data} />
         </TabsContent>
