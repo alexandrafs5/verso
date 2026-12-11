@@ -119,7 +119,9 @@ test.describe('Home (M5.5)', () => {
     await expect(streak.getByText('day in a row')).toBeVisible();
     await expect(streak.getByText(/: read$/)).toHaveCount(1);
     await expect(streak.getByText(/: not read$/)).toHaveCount(6);
-    await expect(section(page, monthName('en-US')).getByText('168', { exact: true })).toHaveCount(2);
+    await expect(section(page, monthName('en-US')).getByText('168', { exact: true })).toHaveCount(
+      2,
+    );
   });
 
   test('finishing from a card removes it, keeps the dialog and moves the goal', async ({

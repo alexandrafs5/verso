@@ -2,7 +2,9 @@
 
 import type { StatsResponse } from '@verso/shared';
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { AuthorsPanel } from './AuthorsPanel';
+import { BooksDialog, type BooksSubject } from './BooksDialog';
 import { monthRows } from './chart-rows';
 import { ChartPanel } from './ChartPanel';
 import { ColumnChart, PaceChart } from './charts';
@@ -28,6 +30,8 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
   const { totals, goal, booksPerYear, genres, authors, records } = stats;
   // A year in progress comes with its twelve months.
   const months = stats.months.filter(({ month }) => month <= today.slice(0, 7));
+  const [opened, setOpened] = useState<{ subject: BooksSubject; opener: HTMLElement } | null>(null);
+  const open = (subject: BooksSubject, opener: HTMLElement) => setOpened({ subject, opener });
   const empty = totals.daysRead === 0 && totals.booksFinished === 0;
 
   const pace = monthRows(months, locale, (month) => month.avgPagesPerDay ?? 0);
@@ -51,7 +55,7 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
         ) : (
           <MonthlyPagesPanel months={months} />
         )}
-        {genres.length > 0 ? <GenresPanel genres={genres} /> : null}
+        {genres.length > 0 ? <GenresPanel genres={genres} onOpen={open} /> : null}
       </Pair>
 
       <Pair>
@@ -76,7 +80,7 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
       </Pair>
 
       <Pair>
-        {authors.length > 0 ? <AuthorsPanel authors={authors} /> : null}
+        {authors.length > 0 ? <AuthorsPanel authors={authors} onOpen={open} /> : null}
         {hasRecords ? <RecordsPanel records={records} /> : null}
       </Pair>
 
@@ -86,6 +90,15 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
           ? ` ${t('notes.unknownDates', { count: totals.unknownDateBooks })}`
           : null}
       </p>
+
+      {opened ? (
+        <BooksDialog
+          subject={opened.subject}
+          opener={opened.opener}
+          range={range}
+          onClose={() => setOpened(null)}
+        />
+      ) : null}
     </>
   );
 }

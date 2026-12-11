@@ -115,3 +115,28 @@ export function records(readings: readonly FinishedReading[]) {
     highestRated: rated && { ...recordBook(rated.reading), rating: rated.score },
   };
 }
+
+/**
+ * The books behind the number of a genre or an author: one row per book, with the finished reads
+ * of the period, so the reads add up to that number (SPEC 38).
+ */
+export function booksBehind(
+  readings: readonly FinishedReading[],
+  workIds: ReadonlySet<string>,
+  authors: readonly WorkAuthorRow[],
+) {
+  const books = new Map<string, { latest: FinishedReading; reads: number }>();
+  for (const reading of readings.filter((r) => workIds.has(r.workId)).sort(byRecency)) {
+    const book = books.get(reading.userBookId);
+    if (book) book.reads += 1;
+    else books.set(reading.userBookId, { latest: reading, reads: 1 });
+  }
+  return [...books.values()].map(({ latest, reads }) => ({
+    userBookId: latest.archived ? null : latest.userBookId,
+    title: latest.title,
+    authors: authors.filter((a) => a.workId === latest.workId).map((a) => a.name),
+    coverUrl: latest.coverUrl,
+    finishedOn: latest.finishedOn,
+    reads,
+  }));
+}

@@ -101,6 +101,10 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
         await scan(page);
       }
+      await page.goto('/stats');
+      await page.getByRole('region', { name: 'Top authors' }).getByRole('button').first().click();
+      await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(1);
+      await scan(page);
       await page.goto('/stats?period=custom&from=2020-01-01&to=2020-02-01');
       await expect(page.getByText('No reading in this period')).toBeVisible();
       await scan(page);

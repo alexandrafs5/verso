@@ -26,5 +26,15 @@ test.describe('stats screen on a phone', () => {
         page.viewportSize()?.width ?? 0,
       );
     }
+
+    // The list of an author takes the whole screen.
+    await page
+      .getByRole('region', { name: 'Autores más leídos' })
+      .getByRole('button')
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('listitem')).toHaveCount(1);
+    expect((await dialog.boundingBox())?.width).toBe(page.viewportSize()?.width);
   });
 });
