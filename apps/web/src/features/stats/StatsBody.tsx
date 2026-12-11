@@ -25,7 +25,9 @@ type StatsBodyProps = {
 export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
   const t = useTranslations('stats');
   const locale = useLocale();
-  const { totals, goal, months, booksPerYear, genres, authors, records } = stats;
+  const { totals, goal, booksPerYear, genres, authors, records } = stats;
+  // A year in progress comes with its twelve months.
+  const months = stats.months.filter(({ month }) => month <= today.slice(0, 7));
   const empty = totals.daysRead === 0 && totals.booksFinished === 0;
 
   const pace = monthRows(months, locale, (month) => month.avgPagesPerDay ?? 0);

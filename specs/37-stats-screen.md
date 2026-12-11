@@ -64,7 +64,7 @@ New query keys in `lib/query-keys.ts`: `stats(from, to)` and `statsCalendar(year
   - Month, and custom ranges up to 62 days: pages per day, from the calendar endpoint. A range over two years makes two calendar requests. Days without data are zero bars.
   - Longer ranges, Year and All time: pages per month, from `months`.
 - **Books per year (bars, wine):** All time only.
-- **Reading pace (line, tobacco):** pages per day for each month, from `months[].avgPagesPerDay`. Shown only when `months` has 2 or more entries. A month without sessions is zero.
+- **Reading pace (line, tobacco):** pages per day for each month, from `months[].avgPagesPerDay`. Shown only when `months` has 2 or more entries. A month without sessions is zero. Months after the current one are left out, here and in the monthly bars.
 - **Genres (horizontal bars, tobacco):** top 8. The label is `genres.<slug>` in the active locale, or `name` for an unknown slug.
 - **Top authors:** ranked list with name, book count and up to 3 cover thumbnails. The name links to the author page.
 - **Records:** longest book (pages), fastest read (pages/day), highest rated (rating in the reader's scale). A title links to `/library/{userBookId}`, and is plain text when that is null. A null record shows "—" with its label.

@@ -37,7 +37,7 @@ export function useCalendarDays({ from, to }: { from: string; to: string }) {
 
   return {
     isPending: results.some((r) => r.isPending),
-    isError: results.some((r) => r.isError),
+    isError: results.some((r) => r.isError && !r.data),
     days: results.flatMap((r) => r.data?.days ?? []),
     refetch: () => Promise.all(results.map((r) => r.refetch())),
   };

@@ -28,7 +28,10 @@ export function GoalPanel({ goal, currentYear }: GoalPanelProps) {
         {target === null ? (
           <Link
             href="/settings/goal"
-            className={cn('text-accent-text underline-offset-4 hover:underline', focusRing)}
+            className={cn(
+              '-my-3 inline-flex min-h-11 items-center text-accent-text underline-offset-4 hover:underline',
+              focusRing,
+            )}
           >
             {t('set')}
           </Link>

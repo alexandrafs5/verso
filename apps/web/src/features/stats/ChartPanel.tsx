@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { type ReactNode, useId } from 'react';
 import { cn } from '@/lib/utils';
 import { PANEL, PANEL_TITLE } from './stats-layout';
@@ -25,6 +26,7 @@ type ChartPanelProps = {
 /** A chart with its values as a table for screen readers; the drawing is hidden from them. */
 export function ChartPanel({ title, columns, rows, children, className }: ChartPanelProps) {
   const id = useId();
+  const number = new Intl.NumberFormat(useLocale());
   return (
     <section aria-labelledby={id} className={cn(PANEL, className)}>
       <h2 id={id} className={PANEL_TITLE}>
@@ -47,7 +49,7 @@ export function ChartPanel({ title, columns, rows, children, className }: ChartP
             {rows.map((row) => (
               <tr key={row.key}>
                 <th scope="row">{row.name}</th>
-                <td>{row.value}</td>
+                <td>{number.format(row.value)}</td>
               </tr>
             ))}
           </tbody>

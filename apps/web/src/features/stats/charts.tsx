@@ -59,13 +59,7 @@ export function ColumnChart({ rows }: { rows: ChartRow[] }) {
           tickFormatter={format}
         />
         <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--border)', opacity: 0.4 }} />
-        <Bar
-          dataKey="value"
-          fill="var(--accent)"
-          radius={[2, 2, 0, 0]}
-          maxBarSize={36}
-          isAnimationActive="auto"
-        />
+        <Bar dataKey="value" fill="var(--accent)" maxBarSize={36} isAnimationActive="auto" />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -119,7 +113,6 @@ export function RankChart({ rows }: { rows: ChartRow[] }) {
         <Bar
           dataKey="value"
           fill="var(--tobacco)"
-          radius={[0, 2, 2, 0]}
           barSize={8}
           isAnimationActive="auto"
           label={{ position: 'right', fill: 'var(--text-primary)', fontSize: 12 }}

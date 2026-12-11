@@ -154,6 +154,18 @@ test.describe('stats screen (M7.2)', () => {
     await expect(page).toHaveURL(/\/stats$/);
   });
 
+  test('a custom date can be typed with the keyboard', async ({ page, user }) => {
+    void user;
+    await finishedBook(page);
+    await page.goto('/stats?period=custom');
+    const from = page.getByLabel('From');
+    await from.focus();
+    await page.keyboard.type('03152025', { delay: 50 });
+    await expect(from).toHaveValue('2025-03-15');
+    await expect(page).toHaveURL(/from=2025-03-15/);
+    await expect(total(page, 'Pages read')).toHaveText('140');
+  });
+
   test('a bad range shows an error and a period without reading says so', async ({
     page,
     user,

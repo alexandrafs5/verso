@@ -41,7 +41,7 @@ export function StatsPage() {
   );
 
   if (everything.isPending) return <StatsSkeleton />;
-  if (everything.isError) {
+  if (!everything.data) {
     // Both requests usually fail together, so Retry repeats both.
     return error(() => Promise.all([everything.refetch(), range && stats.refetch()]));
   }
@@ -76,8 +76,10 @@ export function StatsPage() {
 
   function body() {
     if (range === null) return null;
-    if (stats.isPending) return <StatsBodySkeleton />;
-    if (stats.isError) return error(stats.refetch);
+    if (!stats.data) {
+      if (stats.isError) return error(stats.refetch);
+      return <StatsBodySkeleton withGoal={period.kind === 'year'} />;
+    }
     return <StatsBody stats={stats.data} period={period} range={range} today={today} />;
   }
 

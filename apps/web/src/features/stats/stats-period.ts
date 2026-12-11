@@ -32,7 +32,7 @@ export function localToday(timeZone: string, now = new Date()): string {
   }).format(now);
 }
 
-function isDate(value: string, today: string): boolean {
+export function isDate(value: string, today: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const ms = time(value);
   return !Number.isNaN(ms) && iso(ms) === value && yearOf(value) >= MIN_YEAR && value <= today;

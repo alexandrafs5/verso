@@ -21,10 +21,10 @@ export function Headline({ totals }: { totals: StatsResponse['totals'] }) {
       {items.map(([key, value]) => (
         <div
           key={key}
-          className="flex min-w-0 flex-col-reverse justify-end rounded-(--radius-card) border border-border bg-surface px-4 py-5 md:px-6"
+          className="flex min-w-0 flex-col-reverse justify-end rounded-(--radius-card) border border-border bg-surface px-4 py-5 lg:px-6"
         >
           <dt className="mt-2.5 text-[13px] text-muted">{t(key)}</dt>
-          <dd className="text-[30px] leading-none font-medium break-words tabular-nums md:text-[40px]">
+          <dd className="text-[30px] leading-none font-medium break-words tabular-nums lg:text-[40px]">
             {value}
           </dd>
         </div>

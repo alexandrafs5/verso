@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { HEADLINE_GRID, PANEL_GRID, STATS_PAGE } from './stats-layout';
 
 /** Tiles and panels while the numbers load; sized like the real thing. */
-export function StatsBodySkeleton() {
+export function StatsBodySkeleton({ withGoal = false }: { withGoal?: boolean }) {
   const t = useTranslations('stats');
   return (
     <div aria-busy="true" className={STATS_PAGE}>
@@ -17,6 +17,7 @@ export function StatsBodySkeleton() {
           <Skeleton key={key} className="h-[104px] w-full" />
         ))}
       </div>
+      {withGoal ? <Skeleton className="h-[78px] w-full" /> : null}
       <div className={PANEL_GRID}>
         <Skeleton className="h-72 w-full" />
         <Skeleton className="h-72 w-full" />
@@ -32,7 +33,8 @@ export function StatsSkeleton() {
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-11 w-full max-w-80" />
       </div>
-      <StatsBodySkeleton />
+      <Skeleton className="h-[66px] w-40" />
+      <StatsBodySkeleton withGoal />
     </div>
   );
 }

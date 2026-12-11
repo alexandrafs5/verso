@@ -76,7 +76,11 @@ function BookTitle({ userBookId, title }: { userBookId: string | null; title: st
   return (
     <Link
       href={`/library/${userBookId}`}
-      className={cn(style, 'underline-offset-4 hover:text-accent-text hover:underline', focusRing)}
+      className={cn(
+        style,
+        'flex min-h-11 items-center underline-offset-4 hover:text-accent-text hover:underline',
+        focusRing,
+      )}
     >
       {title}
     </Link>

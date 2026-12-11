@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { defaultPeriod, PERIOD_KINDS, type StatsPeriod } from './stats-period';
+import { defaultPeriod, isDate, PERIOD_KINDS, type StatsPeriod } from './stats-period';
 
 type PeriodProps = {
   period: StatsPeriod;
@@ -113,11 +113,20 @@ export function PeriodFields({ period, today, years, onChange }: PeriodProps) {
           {t(field)}
           <Input
             type="date"
-            value={period[field]}
+            defaultValue={period[field]}
             max={today}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'stats-range-error' : undefined}
-            onChange={(event) => onChange({ ...period, [field]: event.target.value })}
+            // A year being typed passes through values like 0002: wait for a real date.
+            onChange={({ target }) => {
+              if (target.value === '' || isDate(target.value, today)) {
+                onChange({ ...period, [field]: target.value });
+              }
+            }}
+            // A date that was never accepted does not stay on screen.
+            onBlur={({ target }) => {
+              if (target.value !== period[field]) target.value = period[field];
+            }}
             className="w-44 text-foreground"
           />
         </label>
