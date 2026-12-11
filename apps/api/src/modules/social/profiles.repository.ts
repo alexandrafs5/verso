@@ -41,6 +41,16 @@ const librarySelect = {
   readings: { where: { state: 'FINISHED' }, select: { id: true } },
 } satisfies Prisma.UserBookSelect;
 
+const reviewSelect = {
+  id: true,
+  body: true,
+  containsSpoilers: true,
+  createdAt: true,
+  updatedAt: true,
+  userBook: { select: { ...bookSelect, rating: true } },
+} satisfies Prisma.ReviewSelect;
+
+export type ProfileReviewRow = Prisma.ReviewGetPayload<{ select: typeof reviewSelect }>;
 export type ProfileBookRow = Prisma.UserBookGetPayload<{ select: typeof bookSelect }>;
 export type ProfileLibraryRow = Prisma.UserBookGetPayload<{ select: typeof librarySelect }>;
 
@@ -108,6 +118,23 @@ export class ProfilesRepository {
       _count: { _all: true },
     });
     return new Map(groups.map((group) => [group.status, group._count._all]));
+  }
+
+  /** PUBLIC reviews of shown books, newest first. */
+  findReviews(userId: string, { after, limit }: ProfilePage): Promise<ProfileReviewRow[]> {
+    return this.prisma.review.findMany({
+      where: {
+        userId,
+        visibility: 'PUBLIC',
+        userBook: shownBooks,
+        ...(after
+          ? { OR: [{ createdAt: { lt: after.at } }, { createdAt: after.at, id: { lt: after.id } }] }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      select: reviewSelect,
+    });
   }
 
   /** FINISHED readings dated in the year, hidden and archived books included, as the goal does. */

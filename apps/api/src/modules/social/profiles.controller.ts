@@ -4,6 +4,9 @@ import {
   type ProfileLibraryQuery,
   profileLibraryQuerySchema,
   type ProfileLibraryResponse,
+  type ProfileListQuery,
+  profileListQuerySchema,
+  type ProfileReviewsResponse,
   usernameParamSchema,
 } from '@verso/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -31,5 +34,14 @@ export class ProfilesController {
     @Query(new ZodValidationPipe(profileLibraryQuerySchema)) query: ProfileLibraryQuery,
   ): Promise<ProfileLibraryResponse> {
     return this.profiles.library(user?.id ?? null, username, query);
+  }
+
+  @Get('reviews')
+  reviews(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
+    @Query(new ZodValidationPipe(profileListQuerySchema)) query: ProfileListQuery,
+  ): Promise<ProfileReviewsResponse> {
+    return this.profiles.reviews(user?.id ?? null, username, query);
   }
 }

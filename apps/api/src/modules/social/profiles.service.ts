@@ -7,7 +7,9 @@ import {
   type ProfileHeader,
   type ProfileLibraryQuery,
   type ProfileLibraryResponse,
+  type ProfileListQuery,
   type ProfileRelationship,
+  type ProfileReviewsResponse,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import { localToday } from '../reading/domain/local-date.js';
@@ -98,6 +100,30 @@ export class ProfilesService {
       })),
       nextCursor,
       counts,
+    };
+  }
+
+  async reviews(
+    viewerId: ViewerId,
+    username: string,
+    { cursor, limit }: ProfileListQuery,
+  ): Promise<ProfileReviewsResponse> {
+    const owner = await this.openProfile(viewerId, username);
+    const after = positionOf(cursor);
+    const rows = await this.repo.findReviews(owner.id, { after, limit: limit + 1 });
+    const { page, nextCursor } = paged(rows, limit, (row) => ({ at: row.createdAt, id: row.id }));
+    return {
+      items: page.map((row) => ({
+        id: row.id,
+        book: toBook(row.userBook),
+        rating: row.userBook.rating,
+        body: row.body,
+        // A public review always answers; if one did not, hide its text behind the warning.
+        containsSpoilers: row.containsSpoilers ?? true,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      nextCursor,
     };
   }
 

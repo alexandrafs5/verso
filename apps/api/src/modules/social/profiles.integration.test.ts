@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { problemSchema, profileHeaderSchema, profileLibraryResponseSchema } from '@verso/shared';
+import {
+  problemSchema,
+  profileHeaderSchema,
+  profileLibraryResponseSchema,
+  profileReviewsResponseSchema,
+} from '@verso/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -215,6 +220,72 @@ describe('profiles (HTTP, real Postgres)', () => {
         followingCount: 1,
         booksReadThisYear: 3,
       });
+    });
+  });
+
+  describe('reviews tab', () => {
+    const list = async (owner: Reader, viewer?: Reader, query = '') => {
+      const res = await get(`${owner.username}/reviews${query}`, viewer).expect(200);
+      return profileReviewsResponseSchema.parse(res.body);
+    };
+
+    const review = (
+      owner: Reader,
+      saved: { id: string; workId: string },
+      data: { visibility?: 'PUBLIC' | 'PRIVATE'; createdAt?: Date } = {},
+    ) =>
+      prisma.review.create({
+        data: {
+          id: uuidv7(),
+          userId: owner.id,
+          userBookId: saved.id,
+          workId: saved.workId,
+          body: 'Loved it',
+          visibility: 'PUBLIC',
+          containsSpoilers: false,
+          ...data,
+        },
+      });
+
+    it('shows only public reviews of shown books, also to the owner', async () => {
+      const owner = await reader();
+      const shown = await review(owner, await book(owner, { rating: 90 }));
+      await review(owner, await book(owner), { visibility: 'PRIVATE' });
+      await review(owner, await book(owner, { hiddenFromProfile: true }));
+      await review(owner, await book(owner, { archivedAt: new Date() }));
+
+      for (const viewer of [undefined, owner]) {
+        const { items } = await list(owner, viewer);
+        expect(items).toHaveLength(1);
+        expect(items[0]).toMatchObject({ id: shown.id, rating: 90, containsSpoilers: false });
+      }
+    });
+
+    it('is closed on a private profile except to approved followers', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const friend = await reader();
+      const stranger = await reader();
+      await follow(friend, owner);
+      await review(owner, await book(owner));
+
+      expectProblem(await get(`${owner.username}/reviews`), 403, 'FORBIDDEN');
+      expectProblem(await get(`${owner.username}/reviews`, stranger), 403, 'FORBIDDEN');
+      expect((await list(owner, friend)).items).toHaveLength(1);
+    });
+
+    it('pages newest first, without repeats between reviews of the same instant', async () => {
+      const owner = await reader();
+      const createdAt = new Date('2026-02-01T00:00:00Z');
+      const ids = [];
+      for (let i = 0; i < 3; i++) {
+        ids.push((await review(owner, await book(owner), { createdAt })).id);
+      }
+
+      const first = await list(owner, undefined, '?limit=2');
+      const rest = await list(owner, undefined, `?limit=2&cursor=${first.nextCursor}`);
+
+      expect([...first.items, ...rest.items].map((item) => item.id).sort()).toEqual(ids.sort());
+      expect(rest.nextCursor).toBeNull();
     });
   });
 
