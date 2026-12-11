@@ -1,6 +1,6 @@
 # SPEC 39 — Reading calendar heatmap (M7.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 36, SPEC 37, SPEC 38
 > **Date:** 2026-12-10
 > **Objective:** Show the days the reader read as a heatmap on the `/stats` screen.
