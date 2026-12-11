@@ -21,6 +21,8 @@ export const queryKeys = {
   /** The Home aggregate (S1). */
   home: ['home'] as const,
   stats: (from?: string, to?: string) => ['stats', from ?? null, to ?? null] as const,
+  statsBooks: (kind: string, id: string, from?: string, to?: string) =>
+    ['stats', 'books', kind, id, from ?? null, to ?? null] as const,
   statsCalendar: (year: number) => ['stats', 'calendar', year] as const,
   /** The yearly goal of one year (Settings). */
   goal: (year: number) => ['goal', year] as const,

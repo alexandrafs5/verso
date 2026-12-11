@@ -1004,8 +1004,7 @@
       "books": "Books",
       "day": "Day",
       "month": "Month",
-      "year": "Year",
-      "genre": "Genre"
+      "year": "Year"
     },
     "authors": {
       "heading": "Top authors",
@@ -1024,6 +1023,14 @@
     "notes": {
       "abandoned": "Abandoned books don’t count.",
       "unknownDates": "{count, plural, one {# book with an unknown date counts} other {# books with unknown dates count}} in All time only."
+    },
+    "books": {
+      "description": "Books finished in this period",
+      "authorPage": "Author page",
+      "finished": "Finished {date}",
+      "unknownDate": "Date unknown",
+      "coverAlt": "Cover of {title}",
+      "unit": "{count, plural, one {book} other {books}}"
     }
   }
 }

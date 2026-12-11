@@ -93,31 +93,3 @@ export function PaceChart({ rows }: { rows: ChartRow[] }) {
     </ResponsiveContainer>
   );
 }
-
-/** Horizontal bars with their names and values: the genres. */
-export function RankChart({ rows }: { rows: ChartRow[] }) {
-  return (
-    <ResponsiveContainer width="100%" height={rows.length * 34 + 8}>
-      <BarChart data={rows} layout="vertical" {...CHART} margin={{ ...CHART.margin, right: 28 }}>
-        <XAxis type="number" hide />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={112}
-          tick={TICK}
-          tickLine={false}
-          axisLine={false}
-          interval={0}
-        />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--border)', opacity: 0.4 }} />
-        <Bar
-          dataKey="value"
-          fill="var(--tobacco)"
-          barSize={8}
-          isAnimationActive="auto"
-          label={{ position: 'right', fill: 'var(--text-primary)', fontSize: 12 }}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}

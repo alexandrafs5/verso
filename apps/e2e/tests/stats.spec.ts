@@ -122,9 +122,35 @@ test.describe('stats screen (M7.2)', () => {
       noSideScroll,
     );
 
-    await panel(page, 'Top authors').getByRole('link').first().click();
+    await panel(page, 'Top authors').getByRole('button').first().click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Author page' }).click();
     await expect(page).toHaveURL(/\/authors\//);
     await expect(page.getByRole('heading', { level: 1, name: /Shelley/ })).toBeVisible();
+  });
+
+  test('a genre and an author open the books behind their number', async ({ page, user }) => {
+    void user;
+    const id = await finishedBook(page);
+    await page.goto('/stats');
+    const dialog = page.getByRole('dialog');
+
+    const genre = panel(page, 'Genres').getByRole('button', { name: /Science fiction/ });
+    await genre.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('heading', { name: 'Science fiction' })).toBeVisible();
+    await expect(dialog.getByRole('listitem')).toHaveCount(1);
+    await expect(dialog.getByRole('link', { name: /Frankenstein/ })).toHaveAttribute(
+      'href',
+      `/library/${id}`,
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(genre).toBeFocused();
+
+    await panel(page, 'Top authors').getByRole('button').first().click();
+    await expect(dialog.getByRole('heading', { name: /Shelley/ })).toBeVisible();
+    await dialog.getByRole('link', { name: /Frankenstein/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
   });
 
   test('each period asks for its dates and survives a reload', async ({ page, user }) => {

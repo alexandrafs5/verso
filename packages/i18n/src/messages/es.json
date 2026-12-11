@@ -1004,8 +1004,7 @@
       "books": "Libros",
       "day": "Día",
       "month": "Mes",
-      "year": "Año",
-      "genre": "Género"
+      "year": "Año"
     },
     "authors": {
       "heading": "Autores más leídos",
@@ -1024,6 +1023,14 @@
     "notes": {
       "abandoned": "Los libros abandonados no cuentan.",
       "unknownDates": "{count, plural, one {# libro sin fecha cuenta} other {# libros sin fecha cuentan}} solo en Siempre."
+    },
+    "books": {
+      "description": "Libros terminados en este periodo",
+      "authorPage": "Página del autor",
+      "finished": "Terminado el {date}",
+      "unknownDate": "Fecha desconocida",
+      "coverAlt": "Portada de {title}",
+      "unit": "{count, plural, one {libro} other {libros}}"
     }
   }
 }

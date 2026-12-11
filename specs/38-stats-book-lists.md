@@ -85,7 +85,7 @@ statsBooksResponseSchema = {
 
 - **Yes:** a dialog over Stats, so the period and scroll stay. (User approved the proposal.)
 - **Yes:** the list follows the chosen period. (User approved the proposal.)
-- **Yes:** one row per book with a read count, so the numbers add up.
+- **Yes:** one row per book with a read count, so the numbers add up.\n- **Yes:** the genre bars are now plain HTML instead of Recharts, so each row is a button. This replaces the SPEC 37 decision for genres only.
 
 ## What is **not** in this spec
 
