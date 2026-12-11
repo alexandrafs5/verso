@@ -67,10 +67,8 @@ test.describe('Home (M5.5)', () => {
     await expect(page.getByText('1 day in a row', { exact: true })).toBeVisible();
 
     const month = section(page, monthName('en-US'));
-    await expect(month.getByText('140', { exact: true })).toBeVisible();
-    await expect(
-      month.getByText(String(Math.round(140 / utcToday().getUTCDate())), { exact: true }),
-    ).toBeVisible();
+    // Pages read, and the same average per day: one day with a session.
+    await expect(month.getByText('140', { exact: true })).toHaveCount(2);
 
     await carousel.getByRole('link', { name: /Cover of Frankenstein/ }).click();
     await expect(page).toHaveURL(new RegExp(`/library/${id}`));
@@ -121,7 +119,7 @@ test.describe('Home (M5.5)', () => {
     await expect(streak.getByText('day in a row')).toBeVisible();
     await expect(streak.getByText(/: read$/)).toHaveCount(1);
     await expect(streak.getByText(/: not read$/)).toHaveCount(6);
-    await expect(section(page, monthName('en-US')).getByText('168', { exact: true })).toBeVisible();
+    await expect(section(page, monthName('en-US')).getByText('168', { exact: true })).toHaveCount(2);
   });
 
   test('finishing from a card removes it, keeps the dialog and moves the goal', async ({
