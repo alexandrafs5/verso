@@ -58,9 +58,10 @@ export class ProfilesService {
 
   async header(viewerId: ViewerId, username: string): Promise<ProfileHeader> {
     const { owner, relationship, canViewContent } = await this.resolve(viewerId, username);
-    const [counts, booksReadThisYear] = await Promise.all([
+    const [counts, booksReadThisYear, favorites] = await Promise.all([
       this.repo.followCounts(owner.id),
       this.repo.countFinished(owner.id, localToday(owner.timeZone).slice(0, 4)),
+      canViewContent ? this.repo.findFavorites(owner.id) : Promise.resolve([]),
     ]);
     return {
       username: owner.username ?? username,
@@ -73,6 +74,7 @@ export class ProfilesService {
       booksReadThisYear,
       relationship,
       canViewContent,
+      favorites: favorites.map(toBook),
     };
   }
 

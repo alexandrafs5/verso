@@ -224,6 +224,75 @@ describe('profiles (HTTP, real Postgres)', () => {
     });
   });
 
+  describe('favorites', () => {
+    const pin = (owner: Reader, workIds: string[]) =>
+      prisma.profileFavorite.createMany({
+        data: workIds.map((workId, index) => ({ userId: owner.id, workId, position: index + 1 })),
+      });
+
+    it('returns the pinned books in position order, to a visitor too', async () => {
+      const owner = await reader();
+      const first = await book(owner);
+      const second = await book(owner);
+      const third = await book(owner);
+      await pin(owner, [third.workId, first.workId, second.workId]);
+
+      for (const viewer of [undefined, owner]) {
+        const { favorites } = await header(owner, viewer);
+        expect(favorites.map((favorite) => favorite.workRef)).toEqual([
+          third.workId,
+          first.workId,
+          second.workId,
+        ]);
+        expect(favorites[0]).toMatchObject({ authors: [], coverUrl: null });
+      }
+    });
+
+    it('is empty for a user without favorites', async () => {
+      expect((await header(await reader())).favorites).toEqual([]);
+    });
+
+    it('leaves out a favorite whose book is hidden or archived, and brings it back with the book', async () => {
+      const owner = await reader();
+      const shown = await book(owner);
+      const hidden = await book(owner);
+      const archived = await book(owner);
+      await pin(owner, [shown.workId, hidden.workId, archived.workId]);
+      await prisma.userBook.update({ where: { id: hidden.id }, data: { hiddenFromProfile: true } });
+      await prisma.userBook.update({
+        where: { id: archived.id },
+        data: { archivedAt: new Date() },
+      });
+
+      expect((await header(owner)).favorites.map((favorite) => favorite.workRef)).toEqual([
+        shown.workId,
+      ]);
+
+      await prisma.userBook.update({
+        where: { id: hidden.id },
+        data: { hiddenFromProfile: false },
+      });
+      expect((await header(owner)).favorites.map((favorite) => favorite.workRef)).toEqual([
+        shown.workId,
+        hidden.workId,
+      ]);
+    });
+
+    it('gives no favorites on a private profile to someone without access', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const friend = await reader();
+      const stranger = await reader();
+      await follow(friend, owner);
+      const saved = await book(owner);
+      await pin(owner, [saved.workId]);
+
+      expect((await header(owner, stranger)).favorites).toEqual([]);
+      expect((await header(owner)).favorites).toEqual([]);
+      expect((await header(owner, friend)).favorites).toHaveLength(1);
+      expect((await header(owner, owner)).favorites).toHaveLength(1);
+    });
+  });
+
   describe('reviews tab', () => {
     const list = async (owner: Reader, viewer?: Reader, query = '') => {
       const res = await get(`${owner.username}/reviews${query}`, viewer).expect(200);
