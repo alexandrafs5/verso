@@ -25,6 +25,20 @@ export function calendarRange(period: StatsPeriod, today: string): CalendarRange
   return { from: `${period.year}-01-01`, to: end < today ? end : today };
 }
 
+/**
+ * Whether the months say the range holds a session. 'maybe' is a session in a first month the range
+ * only holds the end of: the days have to say.
+ */
+export function readingIn(
+  months: { month: string; daysRead: number }[],
+  { from }: CalendarRange,
+): 'none' | 'maybe' | 'sure' {
+  const first = from.slice(0, 7);
+  const read = months.filter(({ month, daysRead }) => daysRead > 0 && month >= first);
+  if (read.length === 0) return 'none';
+  return from.endsWith('-01') || read.some(({ month }) => month > first) ? 'sure' : 'maybe';
+}
+
 /** 0 is Sunday. Spanish weeks start on Monday. */
 export function weekStartOf(locale: string): 0 | 1 {
   return locale.startsWith('es') ? 1 : 0;

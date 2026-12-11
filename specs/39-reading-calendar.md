@@ -75,7 +75,7 @@ A session with 0 known pages is level 1. A legend reads "Less", five squares, "M
 ### States
 
 - **Hidden:** the shown days hold no session. The panel is left out, as other panels without data are (SPEC 37).
-- **Loading:** a skeleton of the panel height.
+- **Loading:** a skeleton of the panel height. No skeleton when only the first, partial month may hold a session.
 - **Error:** `ErrorState` with Retry.
 
 ### Layout
@@ -89,6 +89,7 @@ A session with 0 known pages is level 1. A legend reads "Less", five squares, "M
 - Each day cell has its text as its accessible name.
 - The grid is one tab stop. Up and Down move one day. Left and Right move one week. Home and End go to the first and last day.
 - The first focus lands on the latest day.
+- Slots outside the range are empty grid cells, so column positions stay right.
 - The line under the grid is hidden from screen readers, because the focused cell already says it.
 
 ## Implementation plan

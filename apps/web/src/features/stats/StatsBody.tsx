@@ -11,7 +11,7 @@ import { ColumnChart, PaceChart } from './charts';
 import { GenresPanel } from './GenresPanel';
 import { GoalPanel } from './GoalPanel';
 import { Headline } from './Headline';
-import { calendarRange } from './heatmap';
+import { calendarRange, readingIn } from './heatmap';
 import { DailyPagesPanel, MonthlyPagesPanel } from './PagesPanel';
 import { ReadingCalendar } from './ReadingCalendar';
 import { RecordsPanel } from './RecordsPanel';
@@ -36,8 +36,10 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
   const open = (subject: BooksSubject, opener: HTMLElement) => setOpened({ subject, opener });
   const empty = totals.daysRead === 0 && totals.booksFinished === 0;
 
-  // Without a session in the period there is nothing to ask the calendar for.
-  const calendar = totals.daysRead > 0 ? calendarRange(period, today) : null;
+  // Without a session in the days shown there is nothing to ask the calendar for.
+  const shown = calendarRange(period, today);
+  const reading = shown ? readingIn(months, shown) : 'none';
+  const calendar = reading === 'none' ? null : shown;
 
   const pace = monthRows(months, locale, (month) => month.avgPagesPerDay ?? 0);
   const years = booksPerYear.map(({ year, books }) => ({
@@ -88,6 +90,7 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
         <ReadingCalendar
           key={calendar.from}
           range={calendar}
+          skeleton={reading === 'sure'}
           note={period.kind === 'year' ? String(period.year) : t('calendar.last12')}
         />
       ) : null}

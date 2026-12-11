@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calendarRange, calendarWeeks, monthStarts, shadeLevel, weekStartOf } from './heatmap';
+import {
+  calendarRange,
+  calendarWeeks,
+  monthStarts,
+  shadeLevel,
+  weekStartOf,
+  readingIn,
+} from './heatmap';
 
 const today = '2026-12-10';
 const dates = (weeks: ReturnType<typeof calendarWeeks>) =>
@@ -80,5 +87,24 @@ describe('shadeLevel', () => {
     [70, 4],
   ])('gives %s pages level %s', (pages, level) => {
     expect(shadeLevel(pages)).toBe(level);
+  });
+});
+
+describe('readingIn', () => {
+  const range = { from: '2025-12-11', to: '2026-12-10' };
+  const month = (month: string, daysRead = 1) => ({ month, daysRead });
+
+  it.each([
+    ['no months', [], 'none'],
+    ['reading only before the range', [month('2025-11')], 'none'],
+    ['months without a day read', [month('2026-03', 0)], 'none'],
+    ['reading only in the cut first month', [month('2025-12')], 'maybe'],
+    ['reading after the first month', [month('2025-12'), month('2026-01')], 'sure'],
+  ])('%s', (_, months, expected) => {
+    expect(readingIn(months, range)).toBe(expected);
+  });
+
+  it('is sure about a first month the range holds whole', () => {
+    expect(readingIn([month('2026-01')], { from: '2026-01-01', to: '2026-12-31' })).toBe('sure');
   });
 });

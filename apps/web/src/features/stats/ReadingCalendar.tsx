@@ -44,10 +44,12 @@ type ReadingCalendarProps = {
   range: CalendarRange;
   /** What the days shown are, beside the title. */
   note: string;
+  /** False when the panel may turn out to be left out, so nothing holds its place. */
+  skeleton: boolean;
 };
 
 /** The days of the range as a heatmap of pages read (SPEC 39). No reading, no panel. */
-export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
+export function ReadingCalendar({ range, note, skeleton }: ReadingCalendarProps) {
   const t = useTranslations('stats');
   const tCommon = useTranslations('common');
   const locale = useLocale();
@@ -59,7 +61,7 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
     if (element) element.scrollLeft = element.scrollWidth;
   }, []);
 
-  if (calendar.isPending) return <Skeleton className="h-60 w-full" />;
+  if (calendar.isPending) return skeleton ? <CalendarSkeleton /> : null;
   if (calendar.isError) {
     return (
       <ErrorState
@@ -142,7 +144,8 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
                       )}
                     />
                   ) : (
-                    <span key={column} aria-hidden="true" className={CELL} />
+                    // An empty cell, so a screen reader counts the columns right.
+                    <span key={column} role="gridcell" className={CELL} />
                   );
                 })}
               </div>
@@ -164,6 +167,20 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** The panel's rows, so nothing moves when the days arrive. */
+function CalendarSkeleton() {
+  return (
+    <div data-testid="calendar-skeleton" aria-hidden="true" className={PANEL}>
+      <Skeleton className="h-5.5 w-40" />
+      <Skeleton className="mt-4 h-36 w-full" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <Skeleton className="h-4.5 w-56" />
+        <Skeleton className="h-4.5 w-48" />
+      </div>
+    </div>
   );
 }
 

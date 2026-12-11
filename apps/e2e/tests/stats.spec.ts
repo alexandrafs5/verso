@@ -278,7 +278,7 @@ test.describe('reading calendar (M7.3)', () => {
 
     await page.goto('/stats?period=all');
     await expect(calendar(page)).toContainText('Last 12 months');
-    await expect(calendar(page).getByRole('gridcell')).toHaveCount(365);
+    await expect(calendar(page).locator('button[role="gridcell"]')).toHaveCount(365);
   });
 
   test('is one tab stop that the arrows move through', async ({ page, user }) => {
@@ -316,6 +316,53 @@ test.describe('reading calendar (M7.3)', () => {
       await expect(page.locator('dl[aria-label="Totals"]')).toBeVisible();
       await expect(calendar(page)).toHaveCount(0);
     }
+  });
+
+  test('the skeleton takes the room of the panel, and a full year fits in it', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await readBook(page, 30);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/v1/me/stats/calendar*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/stats?period=all');
+    const skeleton = page.getByTestId('calendar-skeleton');
+    const before = (await skeleton.boundingBox())!.height;
+    release();
+    const grid = calendar(page).getByRole('grid');
+    await expect(grid).toBeVisible();
+    const after = (await calendar(page).boundingBox())!.height;
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
+    // The scroll area around the grid has nothing to scroll on a desktop.
+    expect(
+      await grid.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth),
+    ).toBe(0);
+  });
+
+  test('all time with only old sessions shows neither skeleton nor calendar', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    await logSession(page.request, id, { page: 30, localDate: daysAgo(500) });
+    let asked = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/me/stats/calendar')) asked += 1;
+    });
+    await page.goto('/stats?period=all');
+    await expect(page.locator('dl[aria-label="Totals"]')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(calendar(page)).toHaveCount(0);
+    await expect(page.getByTestId('calendar-skeleton')).toHaveCount(0);
+    expect(asked).toBe(0);
   });
 
   test('a failed calendar request shows the error and Retry recovers', async ({ page, user }) => {
