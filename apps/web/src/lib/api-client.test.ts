@@ -265,6 +265,17 @@ describe('api with a JSON body', () => {
     expect(init.headers).not.toHaveProperty('Content-Type');
   });
 
+  it('deleteJson sends DELETE and parses the body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'ok' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.deleteJson('/api/x', schema)).resolves.toEqual({ status: 'ok' });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.method).toBe('DELETE');
+    expect(init.body).toBeUndefined();
+  });
+
   it('does not retry the app own 503 STORAGE_UNAVAILABLE', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(
