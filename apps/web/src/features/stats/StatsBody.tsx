@@ -1,10 +1,18 @@
 'use client';
 
 import type { StatsResponse } from '@verso/shared';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { AuthorsPanel } from './AuthorsPanel';
+import { monthRows } from './chart-rows';
+import { ChartPanel } from './ChartPanel';
+import { ColumnChart, PaceChart } from './charts';
+import { GenresPanel } from './GenresPanel';
 import { GoalPanel } from './GoalPanel';
 import { Headline } from './Headline';
-import type { DateRange, StatsPeriod } from './stats-period';
+import { DailyPagesPanel, MonthlyPagesPanel } from './PagesPanel';
+import { RecordsPanel } from './RecordsPanel';
+import { PANEL_GRID } from './stats-layout';
+import { type DateRange, isDaily, type StatsPeriod } from './stats-period';
 
 type StatsBodyProps = {
   stats: StatsResponse;
@@ -13,16 +21,76 @@ type StatsBodyProps = {
   today: string;
 };
 
-/** Everything under the period selector. */
-export function StatsBody({ stats, today }: StatsBodyProps) {
+/** Everything under the period selector. A panel without data is left out. */
+export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
   const t = useTranslations('stats');
-  const empty = stats.totals.daysRead === 0 && stats.totals.booksFinished === 0;
+  const locale = useLocale();
+  const { totals, goal, months, booksPerYear, genres, authors, records } = stats;
+  const empty = totals.daysRead === 0 && totals.booksFinished === 0;
+
+  const pace = monthRows(months, locale, (month) => month.avgPagesPerDay ?? 0);
+  const years = booksPerYear.map(({ year, books }) => ({
+    key: String(year),
+    label: String(year),
+    name: String(year),
+    value: books,
+  }));
+  const hasRecords = Object.values(records).some((record) => record !== null);
 
   return (
     <>
-      <Headline totals={stats.totals} />
-      {stats.goal ? <GoalPanel goal={stats.goal} currentYear={Number(today.slice(0, 4))} /> : null}
+      <Headline totals={totals} />
+      {goal ? <GoalPanel goal={goal} currentYear={Number(today.slice(0, 4))} /> : null}
       {empty ? <p className="text-muted">{t('emptyPeriod')}</p> : null}
+
+      <Pair>
+        {totals.pagesRead === 0 ? null : isDaily(period) && range.from && range.to ? (
+          <DailyPagesPanel from={range.from} to={range.to} />
+        ) : (
+          <MonthlyPagesPanel months={months} />
+        )}
+        {genres.length > 0 ? <GenresPanel genres={genres} /> : null}
+      </Pair>
+
+      <Pair>
+        {totals.pagesRead > 0 && months.length >= 2 ? (
+          <ChartPanel
+            title={t('charts.pace')}
+            columns={[t('charts.month'), t('charts.pagesPerDay')]}
+            rows={pace}
+          >
+            <PaceChart rows={pace} />
+          </ChartPanel>
+        ) : null}
+        {years.length > 0 ? (
+          <ChartPanel
+            title={t('charts.booksPerYear')}
+            columns={[t('charts.year'), t('charts.books')]}
+            rows={years}
+          >
+            <ColumnChart rows={years} />
+          </ChartPanel>
+        ) : null}
+      </Pair>
+
+      <Pair>
+        {authors.length > 0 ? <AuthorsPanel authors={authors} /> : null}
+        {hasRecords ? <RecordsPanel records={records} /> : null}
+      </Pair>
+
+      <p className="text-[13px] text-muted">
+        {t('notes.abandoned')}
+        {period.kind !== 'all' && totals.unknownDateBooks > 0
+          ? ` ${t('notes.unknownDates', { count: totals.unknownDateBooks })}`
+          : null}
+      </p>
     </>
   );
+}
+
+/** Two panels side by side on a wide screen; a lone panel takes the row, none takes no room. */
+function Pair({ children }: { children: [React.ReactNode, React.ReactNode] }) {
+  const panels = children.filter(Boolean);
+  if (panels.length === 0) return null;
+  return <div className={panels.length === 2 ? PANEL_GRID : 'grid gap-5'}>{panels}</div>;
 }
