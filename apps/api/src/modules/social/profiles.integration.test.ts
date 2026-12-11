@@ -275,6 +275,7 @@ describe('profiles (HTTP, real Postgres)', () => {
       expectProblem(await get(`${owner.username}/reviews`, stranger), 403, 'FORBIDDEN');
       expectProblem(await get(`${owner.username}/reviews`, requester), 403, 'FORBIDDEN');
       expect((await list(owner, friend)).items).toHaveLength(1);
+      expect((await list(owner, owner)).items).toHaveLength(1);
     });
 
     it('pages newest first, without repeats between reviews of the same instant', async () => {
@@ -358,6 +359,7 @@ describe('profiles (HTTP, real Postgres)', () => {
       await annotate(owner, await book(owner, { archivedAt: new Date() }));
 
       expect((await list(owner)).items).toEqual([]);
+      expect((await list(owner, owner)).items).toEqual([]);
     });
 
     it('shows only public notes, oldest first, and none of a private highlight', async () => {
@@ -390,6 +392,7 @@ describe('profiles (HTTP, real Postgres)', () => {
       expectProblem(await get(`${owner.username}/highlights`, requester), 403, 'FORBIDDEN');
       expectProblem(await get(`${owner.username}/highlights`, stranger), 403, 'FORBIDDEN');
       expect((await list(owner, friend)).items).toHaveLength(1);
+      expect((await list(owner, owner)).items).toHaveLength(1);
     });
 
     it('pages newest first without repeats or gaps', async () => {

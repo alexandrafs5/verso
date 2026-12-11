@@ -426,7 +426,7 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 
 **A second read exception (SPEC 36).** `StatsRepository` (`modules/stats`) reads `ReadingSession`, `Reading`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Genre` and `WorkGenre` to aggregate stats. It never writes, and every query is scoped to the session user.
 
-**A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the highlight filter repeats the visibility chain in the query because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
+**A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the tab queries leave out hidden and archived books and the highlight filter repeats the visibility chain, because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
 
 ### Infrastructure interfaces
 
