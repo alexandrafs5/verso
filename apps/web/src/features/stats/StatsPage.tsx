@@ -41,7 +41,10 @@ export function StatsPage() {
   );
 
   if (everything.isPending) return <StatsSkeleton />;
-  if (everything.isError) return error(everything.refetch);
+  if (everything.isError) {
+    // Both requests usually fail together, so Retry repeats both.
+    return error(() => Promise.all([everything.refetch(), range && stats.refetch()]));
+  }
 
   const { totals } = everything.data;
   if (totals.booksFinished === 0 && totals.daysRead === 0) {
