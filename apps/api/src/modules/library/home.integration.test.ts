@@ -232,7 +232,7 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
       expect(body.streak.current).toBe(1);
       expect(body.streak.last7.at(-1)?.read).toBe(true);
       expect(body.month.pagesRead).toBe(150);
-      expect(body.month.avgPagesPerDay).toBe(Math.round(150 / Number(localToday('UTC').slice(8))));
+      expect(body.month.avgPagesPerDay).toBe(150);
       // A session today turns the line into the streak.
       expect(body.line).toEqual({ kind: 'STREAK', days: 1 });
     });
@@ -459,7 +459,7 @@ describe('GET /v1/home (HTTP, real Postgres, fake provider)', () => {
       const body = await service().get(user, new Date('2026-12-09T12:00:00Z'));
 
       expect(body.month.pagesRead).toBe(30);
-      expect(body.month.avgPagesPerDay).toBe(3);
+      expect(body.month.avgPagesPerDay).toBe(15);
     });
 
     it('uses the year of the user clock for the goal and the finished count', async () => {

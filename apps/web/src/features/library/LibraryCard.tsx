@@ -7,16 +7,18 @@ import { focusRing } from '@/components/shell/nav';
 import { LockIcon } from '@/components/ui/icons';
 import { BookCover, ProgressBar } from '@/components/verso';
 import { bookHref } from '@/features/book-detail/book-detail-layout';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 import { CardMenu } from './CardMenu';
 import { LibraryRating } from './LibraryRating';
 
 /** The alt text of a cover, which also names the link around it. */
 export function useCoverAlt() {
+  const authorLine = useAuthorLine();
   const t = useTranslations('libraryPage');
   return (book: Pick<LibraryItem, 'title' | 'authors'>) =>
     book.authors.length > 0
-      ? t('coverAltBy', { title: book.title, authors: book.authors.join(', ') })
+      ? t('coverAltBy', { title: book.title, authors: authorLine(book.authors) })
       : t('coverAlt', { title: book.title });
 }
 
@@ -36,6 +38,7 @@ type LibraryCardProps = {
  * focus shows the overlay and the "more" button. Without one, the button is always there.
  */
 export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
+  const authorLine = useAuthorLine();
   const t = useTranslations();
   const coverAlt = useCoverAlt();
 
@@ -71,7 +74,7 @@ export function LibraryCard({ book, tags, onChangeStart }: LibraryCardProps) {
               {book.title}
             </span>
             <span aria-hidden="true" className="line-clamp-2 mt-1 text-xs opacity-80">
-              {book.authors.join(', ')}
+              {authorLine(book.authors)}
             </span>
             <span className="[&_.text-muted]:text-(--cover-ink)/70">
               <LibraryRating value={book.rating} className="flex-wrap" />

@@ -344,6 +344,12 @@ export class ReadingService {
     );
   }
 
+  /** Days of a date range with at least one session. */
+  async daysReadBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
+    const dates = await this.repo.sessionDates(userId);
+    return dates.filter((date) => date >= from && date <= to).length;
+  }
+
   /** Readings finished in a date range, rereads included, archived books included (SPEC 29). */
   finishedBetween(userId: string, from: LocalDate, to: LocalDate): Promise<number> {
     return this.repo.countFinishedBetween(userId, from, to);

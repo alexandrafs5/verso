@@ -3,6 +3,7 @@
 import { pickCoverTone, pickDefaultEdition } from '@verso/shared';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { useRef, useState } from 'react';
 import { BookCover } from '@/components/verso';
 import { EmptyState, ErrorState } from '@/components/verso';
@@ -47,6 +48,7 @@ function WorkSkeleton() {
 
 function WorkView({ workRef }: { workRef: string }) {
   const t = useTranslations('work');
+  const authorLine = useAuthorLine();
   const locale = useLocale();
   const router = useRouter();
   const work = useWork(workRef);
@@ -107,7 +109,7 @@ function WorkView({ workRef }: { workRef: string }) {
       { onError: () => setSelectedRef(null) },
     );
   };
-  const authors = data.authors.map((author) => author.name).join(', ');
+  const authors = authorLine(data.authors.map((author) => author.name));
 
   return (
     <div className={PAGE}>

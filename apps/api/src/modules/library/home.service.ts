@@ -106,6 +106,7 @@ export class HomeService {
       streak,
       target,
       pagesRead,
+      daysRead,
       booksFinished,
       finished,
       highlights,
@@ -119,6 +120,7 @@ export class HomeService {
       this.readings.pagesReadBetween(user.id, monthStart, monthEnd, (userBookIds) =>
         this.repo.findPageCounts(user.id, userBookIds),
       ),
+      this.readings.daysReadBetween(user.id, monthStart, monthEnd),
       this.readings.finishedBetween(user.id, monthStart, monthEnd),
       this.readings.finishedBetween(user.id, `${year}-01-01`, `${year}-12-31`),
       this.highlights(user.id),
@@ -158,7 +160,7 @@ export class HomeService {
       month: {
         pagesRead,
         booksFinished,
-        avgPagesPerDay: avgPagesPerDay(pagesRead, Number(today.slice(8))),
+        avgPagesPerDay: avgPagesPerDay(pagesRead, daysRead),
       },
       highlights,
       wantToRead: { items: wantRows.map(toWantItem), total: counts.get('WANT_TO_READ') ?? 0 },

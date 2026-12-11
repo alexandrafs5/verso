@@ -10,6 +10,7 @@ import { useLibraryFormat } from '@/features/library/library-format';
 import { useCoverAlt } from '@/features/library/LibraryCard';
 import { RemoveBookDialog } from '@/features/library/RemoveBookDialog';
 import { useRestoreBook } from '@/features/library/use-remove-book';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 
 type ArchivedRowProps = {
@@ -20,6 +21,7 @@ type ArchivedRowProps = {
 
 /** One archived book, with restore and delete. It links nowhere (SPEC 24). */
 export function ArchivedRow({ book, onLeaveStart }: ArchivedRowProps) {
+  const authorLine = useAuthorLine();
   const t = useTranslations('dataPage');
   const tRemove = useTranslations('removeBook');
   const format = useLibraryFormat();
@@ -45,7 +47,7 @@ export function ArchivedRow({ book, onLeaveStart }: ArchivedRowProps) {
         />
         <div className="min-w-0">
           <p className="font-serif text-xl leading-snug break-words">{book.title}</p>
-          <p className="text-[13px] break-words text-muted">{book.authors.join(', ')}</p>
+          <p className="text-[13px] break-words text-muted">{authorLine(book.authors)}</p>
           <p className="text-[13px] text-muted">
             {t('archivedOn', { date: format.day(book.archivedAt) })}
           </p>
