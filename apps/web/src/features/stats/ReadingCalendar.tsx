@@ -1,11 +1,14 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useId } from 'react';
+import { type KeyboardEvent, useCallback, useId, useState } from 'react';
+import { focusRing } from '@/components/shell/nav';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/verso';
 import { cn } from '@/lib/utils';
 import {
+  addDays,
+  type CalendarDay,
   type CalendarRange,
   type CalendarWeek,
   calendarWeeks,
@@ -29,6 +32,13 @@ const CELL = 'block size-3.5 shrink-0 rounded-[2px]';
 /** One week column: the cell and the gap after it. */
 const COLUMN_PX = 17;
 const LABELLED_ROWS = [1, 3, 5];
+/** Up and Down move a day, Left and Right a week. */
+const STEPS: Record<string, number> = {
+  ArrowUp: -1,
+  ArrowDown: 1,
+  ArrowLeft: -7,
+  ArrowRight: 7,
+};
 
 type ReadingCalendarProps = {
   range: CalendarRange;
@@ -43,6 +53,7 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
   const locale = useLocale();
   const id = useId();
   const calendar = useCalendarDays(range);
+  const [selected, setSelected] = useState<string | null>(null);
   // The grid opens at the latest day when it is wider than the panel.
   const toLatest = useCallback((element: HTMLDivElement | null) => {
     if (element) element.scrollLeft = element.scrollWidth;
@@ -63,6 +74,29 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
   const weeks = calendarWeeks(range, calendar.days, weekStartOf(locale));
   if (!weeks.some((week) => week.some((day) => day && day.pages !== null))) return null;
 
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const describe = ({ date: day, pages }: CalendarDay) => {
+    const values = { date: date.format(utc(day)) };
+    if (pages === null) return t('calendar.none', values);
+    return pages === 0 ? t('calendar.unknown', values) : t('calendar.pages', { ...values, pages });
+  };
+  const selectedDay = weeks.flat().find((day) => day && day.date === selected);
+  // The grid is one tab stop: the selected day, else the latest.
+  const tabStop = selectedDay?.date ?? range.to;
+
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    const from = (event.target as HTMLElement).dataset.date;
+    if (!from) return;
+    const step = STEPS[event.key];
+    let next: string;
+    if (step !== undefined) next = addDays(from, step);
+    else if (event.key === 'Home') next = range.from;
+    else if (event.key === 'End') next = range.to;
+    else return;
+    event.preventDefault();
+    event.currentTarget.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus();
+  }
+
   return (
     <section aria-labelledby={id} className={PANEL}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -75,16 +109,36 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
         <WeekdayLabels weekStart={weekStartOf(locale)} locale={locale} />
         <div ref={toLatest} className="min-w-0 flex-1 overflow-x-auto p-1">
           <MonthLabels weeks={weeks} locale={locale} />
-          <div role="grid" aria-labelledby={id} className="flex w-max flex-col gap-[3px]">
+          <div
+            role="grid"
+            aria-labelledby={id}
+            onKeyDown={move}
+            className="flex w-max flex-col gap-[3px]"
+          >
             {[0, 1, 2, 3, 4, 5, 6].map((row) => (
               <div key={row} role="row" className="flex gap-[3px]">
                 {weeks.map((week, column) => {
                   const day = week[row];
                   return day ? (
-                    <span
+                    <button
                       key={day.date}
+                      type="button"
                       role="gridcell"
-                      className={cn(CELL, SHADES[shadeLevel(day.pages)])}
+                      data-date={day.date}
+                      tabIndex={day.date === tabStop ? 0 : -1}
+                      aria-label={describe(day)}
+                      aria-selected={day.date === selected}
+                      title={describe(day)}
+                      onFocus={() => setSelected(day.date)}
+                      // Safari does not focus a button on a tap.
+                      onClick={() => setSelected(day.date)}
+                      className={cn(
+                        CELL,
+                        SHADES[shadeLevel(day.pages)],
+                        focusRing,
+                        day.date === selected &&
+                          'outline-2 outline-offset-2 outline-ring outline-solid',
+                      )}
                     />
                   ) : (
                     <span key={column} aria-hidden="true" className={CELL} />
@@ -95,12 +149,18 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted">
-        <span>{t('calendar.less')}</span>
-        {LEVELS.map((level) => (
-          <span key={level} aria-hidden="true" className={cn(CELL, SHADES[level])} />
-        ))}
-        <span>{t('calendar.more')}</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+        {/* The focused cell already says this to a screen reader. */}
+        <p aria-hidden="true" data-testid="calendar-day" className="tabular-nums">
+          {selectedDay ? describe(selectedDay) : t('calendar.hint')}
+        </p>
+        <div className="flex items-center gap-1.5">
+          <span>{t('calendar.less')}</span>
+          {LEVELS.map((level) => (
+            <span key={level} aria-hidden="true" className={cn(CELL, SHADES[level])} />
+          ))}
+          <span>{t('calendar.more')}</span>
+        </div>
       </div>
     </section>
   );
