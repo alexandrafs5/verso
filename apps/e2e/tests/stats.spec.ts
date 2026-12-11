@@ -242,3 +242,106 @@ test.describe('stats screen (M7.2)', () => {
     await context.close();
   });
 });
+
+test.describe('reading calendar (M7.3)', () => {
+  const day = (date: string) =>
+    new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  const daysAgo = (days: number) =>
+    new Date(Date.parse(`${today()}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const calendar = (page: Page) =>
+    page.getByRole('region', { name: 'Reading calendar', exact: true });
+  const readBook = async (page: Page, toPage: number) => {
+    const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+      editionRef: EDITIONS.frankenstein280,
+    });
+    await logSession(page.request, id, { page: toPage });
+    return id;
+  };
+
+  test('colours a read day and names its pages, by year and all time', async ({ page, user }) => {
+    void user;
+    await readBook(page, 140);
+    await page.goto('/stats');
+    const read = calendar(page).getByRole('gridcell', { name: `${day(today())} · 140 pages` });
+    await expect(read).toHaveClass(/(^| )bg-brass( |$)/);
+    await expect(read).toHaveAttribute('title', `${day(today())} · 140 pages`);
+    await expect(calendar(page)).toContainText(String(year()));
+    await expect(calendar(page).getByTestId('calendar-day')).toHaveText(
+      'Select a day to see its pages',
+    );
+    await read.click();
+    await expect(calendar(page).getByTestId('calendar-day')).toHaveText(
+      `${day(today())} · 140 pages`,
+    );
+
+    await page.goto('/stats?period=all');
+    await expect(calendar(page)).toContainText('Last 12 months');
+    await expect(calendar(page).getByRole('gridcell')).toHaveCount(365);
+  });
+
+  test('is one tab stop that the arrows move through', async ({ page, user }) => {
+    void user;
+    await readBook(page, 30);
+    await page.goto('/stats?period=all');
+    const grid = calendar(page).getByRole('grid', { name: 'Reading calendar' });
+    const line = calendar(page).getByTestId('calendar-day');
+    const stop = grid.locator('[tabindex="0"]');
+    await expect(stop).toHaveCount(1);
+    await expect(stop).toHaveAccessibleName(`${day(today())} · 30 pages`);
+
+    await stop.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(line).toHaveText(`${day(daysAgo(1))} · No reading`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(line).toHaveText(`${day(daysAgo(8))} · No reading`);
+    await page.keyboard.press('Home');
+    await expect(line).toHaveText(`${day(daysAgo(364))} · No reading`);
+    await page.keyboard.press('End');
+    await expect(line).toHaveText(`${day(today())} · 30 pages`);
+    // A shortcut belongs to the browser: the selection stays.
+    await page.keyboard.press('Control+Home');
+    await expect(line).toHaveText(`${day(today())} · 30 pages`);
+    await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(grid.locator(':focus')).toHaveCount(0);
+  });
+
+  test('is left out for a month, a range and a period without sessions', async ({ page, user }) => {
+    void user;
+    await readBook(page, 30);
+    for (const query of ['?period=month', '?period=custom', '?year=2020']) {
+      await page.goto(`/stats${query}`);
+      await expect(page.locator('dl[aria-label="Totals"]')).toBeVisible();
+      await expect(calendar(page)).toHaveCount(0);
+    }
+  });
+
+  test('a failed calendar request shows the error and Retry recovers', async ({ page, user }) => {
+    void user;
+    await readBook(page, 30);
+    await page.route('**/api/v1/me/stats/calendar*', (route) => route.fulfill({ status: 500 }));
+    await page.goto('/stats');
+    await expect(page.getByRole('heading', { name: 'We could not load your stats' })).toBeVisible();
+    await page.unroute('**/api/v1/me/stats/calendar*');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(calendar(page).getByRole('grid')).toBeVisible();
+  });
+
+  test('shows another reader only their own days', async ({ page, user, browser }) => {
+    void user;
+    await readBook(page, 140);
+
+    const context = await browser.newContext();
+    const other = await context.newPage();
+    await createOnboardedUser(other.request, newUser('other'));
+    await readBook(other, 10);
+    await other.goto('/stats');
+    await expect(
+      calendar(other).getByRole('gridcell', { name: `${day(today())} · 10 pages` }),
+    ).toBeVisible();
+    await expect(calendar(other).getByRole('gridcell', { name: /140 pages/ })).toHaveCount(0);
+    await context.close();
+  });
+});

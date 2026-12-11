@@ -1031,6 +1031,16 @@
       "unknownDate": "Date unknown",
       "coverAlt": "Cover of {title}",
       "unit": "{count, plural, one {book} other {books}}"
+    },
+    "calendar": {
+      "title": "Reading calendar",
+      "last12": "Last 12 months",
+      "less": "Less",
+      "more": "More",
+      "hint": "Select a day to see its pages",
+      "pages": "{date} · {pages, plural, one {# page} other {# pages}}",
+      "none": "{date} · No reading",
+      "unknown": "{date} · Read, no pages recorded"
     }
   }
 }

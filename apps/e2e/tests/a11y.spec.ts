@@ -85,7 +85,7 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('stats: empty, a year, a month, all time and an empty range', async ({ page, user }) => {
+    test('stats: empty, a year, a month and an empty range', async ({ page, user }) => {
       void user;
       await page.goto('/stats');
       await expect(page.getByRole('heading', { name: /after your first session/ })).toBeVisible();
@@ -96,7 +96,7 @@ for (const scheme of ['light', 'dark'] as const) {
       });
       await logSession(page.request, id, { page: 140 });
       await lifecycle(page.request, id, 'finish');
-      for (const query of ['', '?period=month', '?period=all']) {
+      for (const query of ['', '?period=month']) {
         await page.goto(`/stats${query}`);
         await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
         await scan(page);
@@ -107,6 +107,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page);
       await page.goto('/stats?period=custom&from=2020-01-01&to=2020-02-01');
       await expect(page.getByText('No reading in this period')).toBeVisible();
+      await scan(page);
+    });
+
+    // On its own: a year of calendar cells makes a scan slow.
+    test('stats: all time, with a calendar day selected', async ({ page, user }) => {
+      void user;
+      const id = await addBook(page.request, WORKS.frankenstein, 'READING', {
+        editionRef: EDITIONS.frankenstein280,
+      });
+      await logSession(page.request, id, { page: 140 });
+      await lifecycle(page.request, id, 'finish');
+      await page.goto('/stats?period=all');
+      await page.getByRole('gridcell', { name: /140 pages/ }).click();
       await scan(page);
     });
 

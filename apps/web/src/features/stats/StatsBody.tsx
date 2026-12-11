@@ -11,7 +11,9 @@ import { ColumnChart, PaceChart } from './charts';
 import { GenresPanel } from './GenresPanel';
 import { GoalPanel } from './GoalPanel';
 import { Headline } from './Headline';
+import { calendarRange } from './heatmap';
 import { DailyPagesPanel, MonthlyPagesPanel } from './PagesPanel';
+import { ReadingCalendar } from './ReadingCalendar';
 import { RecordsPanel } from './RecordsPanel';
 import { PANEL_GRID } from './stats-layout';
 import { type DateRange, isDaily, type StatsPeriod } from './stats-period';
@@ -33,6 +35,9 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
   const [opened, setOpened] = useState<{ subject: BooksSubject; opener: HTMLElement } | null>(null);
   const open = (subject: BooksSubject, opener: HTMLElement) => setOpened({ subject, opener });
   const empty = totals.daysRead === 0 && totals.booksFinished === 0;
+
+  // Without a session in the period there is nothing to ask the calendar for.
+  const calendar = totals.daysRead > 0 ? calendarRange(period, today) : null;
 
   const pace = monthRows(months, locale, (month) => month.avgPagesPerDay ?? 0);
   const years = booksPerYear.map(({ year, books }) => ({
@@ -78,6 +83,14 @@ export function StatsBody({ stats, period, range, today }: StatsBodyProps) {
           </ChartPanel>
         ) : null}
       </Pair>
+
+      {calendar ? (
+        <ReadingCalendar
+          key={calendar.from}
+          range={calendar}
+          note={period.kind === 'year' ? String(period.year) : t('calendar.last12')}
+        />
+      ) : null}
 
       <Pair>
         {authors.length > 0 ? <AuthorsPanel authors={authors} onOpen={open} /> : null}
