@@ -38,7 +38,7 @@ Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` must pa
 **Backend (apps/api):**
 
 - Module layout: `controller → service → (domain, repository)`. Controllers: HTTP and validation only. Repositories: Prisma only. Business rules: pure classes in `domain/` with no Nest or Prisma imports.
-- Cross-module access only through the other module's exported service. Side effects across modules through events. Two recorded exceptions, both read only (ARCHITECTURE.md §7): `LibraryListRepository` reads catalog, reading and tag tables for `GET /v1/library`, `GET /v1/library/archived`, `GET /v1/library/{id}` and `GET /v1/home`; `StatsRepository` reads reading, library and catalog tables for `GET /v1/me/stats*`.
+- Cross-module access only through the other module's exported service. Side effects across modules through events. Three recorded exceptions, all read only (ARCHITECTURE.md §7): `LibraryListRepository` reads catalog, reading and tag tables for `GET /v1/library`, `GET /v1/library/archived`, `GET /v1/library/{id}` and `GET /v1/home`; `StatsRepository` reads reading, library and catalog tables for `GET /v1/me/stats*`.
 - Every endpoint validates input with Zod schemas from `packages/shared`. Errors as problem+json with a stable `code`.
 - Every read of another user's content goes through `ProfileAccessPolicy` / `VisibilityResolver`. Every mutation checks ownership.
 - External services only through their interfaces (`CatalogProvider`, `JobQueue`, `EmailProvider`, `FileStorage`, `PushSender`). Tests use fakes.

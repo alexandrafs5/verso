@@ -426,6 +426,8 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 
 **A second read exception (SPEC 36).** `StatsRepository` (`modules/stats`) reads `ReadingSession`, `Reading`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Genre` and `WorkGenre` to aggregate stats. It never writes, and every query is scoped to the session user.
 
+**A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the highlight filter repeats the visibility chain in the query because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
+
 ### Infrastructure interfaces
 
 ```ts
@@ -473,7 +475,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** user search (M8.5), work-page reviews (M8.6), favorites and profiles (M8), notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** user search (M8.5), work-page reviews (M8.6), favorites, follow actions and follower lists (M8.3, M8.4), notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -481,7 +483,7 @@ Conventions:
 
 - Errors use RFC 7807 `application/problem+json`: `{ type, title, status, detail, code }`, where `code` is a stable string (e.g. `USERNAME_TAKEN`) that the web maps to an i18n message. `BOOK_ARCHIVED` adds `userBookId` (SPEC 24).
 - Lists use cursor pagination: `?cursor=&limit=` → `{ items, nextCursor }`.
-- Every authenticated route uses `SessionGuard`; admin routes add `AdminGuard`.
+- Every authenticated route uses `SessionGuard`; admin routes add `AdminGuard`. The profile reads use `OptionalSessionGuard`, which lets a visitor through (SPEC 41).
 - Dates are ISO strings; ratings are 0–100 integers; percentages are basis points.
 
 ### Endpoints (F1)
@@ -555,8 +557,8 @@ Conventions:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/v1/users/{username}` | Profile header (and access flags) |
-| GET | `/v1/users/{username}/library?status=` · `/reviews` · `/highlights` | Profile tabs (access-checked) |
+| GET | `/v1/users/{username}` | Profile header, open to visitors: 200 `{ username, name, image, bio, profileVisibility, followerCount, followingCount, booksReadThisYear, relationship, canViewContent }`; `relationship` is `SELF`, `FOLLOWING`, `REQUESTED` or `NONE`; `bio` is null when the content is closed. `booksReadThisYear` counts finished readings dated in the owner's current year, hidden and archived books included. 404 `NOT_FOUND` for an unknown username or an account still onboarding. No rate limit bucket (SPEC 41) |
+| GET | `/v1/users/{username}/library?status=` · `/reviews` · `/highlights` | Profile tabs, `?cursor=&limit=` (1–60, default 24), newest first. Library: `{ items, nextCursor, counts }`; reviews and highlights: `{ items, nextCursor }`. Every viewer, the owner included, sees the same: no hidden or archived books, only `PUBLIC` reviews, highlights and notes. 403 `FORBIDDEN` on a private profile for anyone but the owner and approved followers, 404 as the header, 400 `VALIDATION_ERROR` or `INVALID_CURSOR` (SPEC 41) |
 | GET | `/v1/users/{username}/followers` · `/following` | Lists |
 | POST / DELETE | `/v1/users/{username}/follow` | Follow or request; unfollow or cancel request |
 | GET | `/v1/me/follow-requests` | Pending requests |
