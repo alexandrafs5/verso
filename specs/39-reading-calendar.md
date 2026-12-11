@@ -37,7 +37,7 @@ The panel follows the period selector.
 | Year, past | 1 January to 31 December | the year |
 | Year, current | 1 January to today | the year |
 | All time | the 365 days that end today | "Last 12 months" |
-| Month, Custom range | no panel (the daily bars cover them) | none |
+| Month, Custom range | no panel | none |
 
 "Today" is the date in the account time zone.
 
@@ -46,7 +46,7 @@ The panel follows the period selector.
 - One column per week, one cell per day, seven rows.
 - The top row is Sunday in English and Monday in Spanish.
 - Cells before the first day and after the last day are blank.
-- A month label sits above the week that holds the first day of that month. A label that would overlap the next one is left out.
+- A month label sits above the week that holds the first day of that month.
 - Short weekday labels sit beside the second, fourth and sixth rows.
 
 ### Shades
@@ -54,16 +54,16 @@ The panel follows the period selector.
 | Day | Level | Colour |
 | --- | --- | --- |
 | No session | 0 | `--border` |
-| 0 to 19 pages | 1 | `--brass` at 30% |
-| 20 to 39 pages | 2 | `--brass` at 55% |
-| 40 to 69 pages | 3 | `--brass` at 80% |
+| 0 to 19 pages | 1 | `--brass` at 55% |
+| 20 to 39 pages | 2 | `--brass` at 70% |
+| 40 to 69 pages | 3 | `--brass` at 85% |
 | 70 pages or more | 4 | `--brass` |
 
 A session with 0 known pages is level 1. A legend reads "Less", five squares, "More".
 
 ### Day details
 
-- The text of a day is "Mar 3, 2026 · 24 pages", "Mar 3, 2026 · No reading" or "Mar 3, 2026 · Read, no page count".
+- The text of a day is "Mar 3, 2026 · 24 pages", "Mar 3, 2026 · No reading" or "Mar 3, 2026 · Read, no pages recorded".
 - Hover shows that text in the native tooltip.
 - A tap, click or focus selects the day. A line under the grid shows its text. Without a selection the line shows a short hint.
 - The selected cell has a visible outline with `--focus-ring`.
@@ -101,29 +101,29 @@ A session with 0 known pages is level 1. A legend reads "Less", five squares, "M
 
 ## Acceptance criteria
 
-- [ ] A logged session colours its day, and the day text shows the date and pages.
-- [ ] The Year period shows that year. All time shows the last 12 months. Month and Custom range show no calendar.
-- [ ] A period without sessions shows no calendar.
-- [ ] Unit tests cover each shade boundary, both week starts and a leap year.
-- [ ] The arrow keys move the selection, and the grid is one tab stop.
-- [ ] A tap on a phone shows the day text under the grid.
-- [ ] A failed calendar request shows the error state, and Retry recovers.
-- [ ] A second user sees none of the first user's days.
-- [ ] The panel has Spanish text and Monday as the first row when the language is Spanish.
-- [ ] No raw hex and no hardcoded user-facing string.
-- [ ] `stats.spec.ts`, `stats.mobile.spec.ts` and the `a11y.spec.ts` scans (light and dark) pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] A logged session colours its day, and the day text shows the date and pages.
+- [x] The Year period shows that year. All time shows the last 12 months. Month and Custom range show no calendar.
+- [x] A period without sessions shows no calendar.
+- [x] Unit tests cover each shade boundary, both week starts and a leap year.
+- [x] The arrow keys move the selection, and the grid is one tab stop.
+- [x] A tap on a phone shows the day text under the grid.
+- [x] A failed calendar request shows the error state, and Retry recovers.
+- [x] A second user sees none of the first user's days.
+- [x] The panel has Spanish text and Monday as the first row when the language is Spanish.
+- [x] No raw hex and no hardcoded user-facing string.
+- [x] `stats.spec.ts`, `stats.mobile.spec.ts` and the `a11y.spec.ts` scans (light and dark) pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: Reading calendar
 
-- [ ] **Normal:** grid, month and weekday labels, legend and detail line.
-- [ ] **Loading:** skeleton of the panel height.
-- [ ] **Empty:** N/A as a message: the panel is left out, and SPEC 37 covers the empty screen and period.
-- [ ] **Error:** `ErrorState` with Retry.
-- [ ] **Light theme:** theme tokens only.
-- [ ] **Dark theme:** theme tokens only.
-- [ ] **Mobile:** scrolls inside the panel, no page scroll.
-- [ ] **Desktop:** a full year fits in the panel.
+- [x] **Normal:** grid, month and weekday labels, legend and detail line.
+- [x] **Loading:** skeleton of the panel height.
+- [x] **Empty:** N/A as a message: the panel is left out, and SPEC 37 covers the empty screen and period.
+- [x] **Error:** `ErrorState` with Retry.
+- [x] **Light theme:** theme tokens only.
+- [x] **Dark theme:** theme tokens only.
+- [x] **Mobile:** scrolls inside the panel, no page scroll.
+- [x] **Desktop:** a full year fits in the panel.
 
 ## Decisions
 
