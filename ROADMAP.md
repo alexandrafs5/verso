@@ -91,7 +91,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M7. Stats
 
 - [x] **M7.1** Stats queries (§6.2) with integration tests on seeded data; per-user cache and invalidation.
-- [ ] **M7.2** S10: period selector (year, month, custom range, all time), headline numbers, goal, charts (Recharts with tokens), top authors, genres, records.
+- [x] **M7.2** S10: period selector (year, month, custom range, all time), headline numbers, goal, charts (Recharts with tokens), top authors, genres, records.
 - [ ] **M7.3** Reading calendar heatmap.
 
 ### M8. Profiles and social

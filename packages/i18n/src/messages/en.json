@@ -955,5 +955,73 @@
       "cancel": "Cancel",
       "error": "We could not delete it. Try again."
     }
+  },
+  "stats": {
+    "title": "Stats",
+    "loading": "Loading your stats",
+    "errorTitle": "We could not load your stats",
+    "errorBody": "Check your connection and try again.",
+    "emptyHeading": "Your stats appear after your first session",
+    "emptyBody": "Log your progress in a book you are reading.",
+    "emptyAction": "Go to library",
+    "emptyPeriod": "No reading in this period",
+    "period": {
+      "label": "Period",
+      "year": "Year",
+      "month": "Month",
+      "custom": "Custom range",
+      "all": "All time"
+    },
+    "yearField": "Year",
+    "monthField": "Month",
+    "from": "From",
+    "to": "To",
+    "rangeMissing": "Choose both dates",
+    "rangeOrder": "The end date is before the start date",
+    "headline": {
+      "label": "Totals",
+      "booksFinished": "Books finished",
+      "pagesRead": "Pages read",
+      "avgPagesPerDay": "Pages per day",
+      "longestStreak": "Longest streak",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "goal": {
+      "heading": "Yearly goal",
+      "progress": "{finished} of {target, plural, one {# book} other {# books}}",
+      "barLabel": "Books read in {year}",
+      "set": "Set a goal"
+    },
+    "charts": {
+      "pagesPerDay": "Pages per day",
+      "pagesPerMonth": "Pages per month",
+      "booksPerYear": "Books per year",
+      "pace": "Reading pace",
+      "genres": "Genres",
+      "pages": "Pages",
+      "books": "Books",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "genre": "Genre"
+    },
+    "authors": {
+      "heading": "Top authors",
+      "books": "{count, plural, one {# book} other {# books}}",
+      "cover": "Cover of a book by {author}"
+    },
+    "records": {
+      "heading": "Records",
+      "longestBook": "Longest book",
+      "fastestRead": "Fastest read",
+      "highestRated": "Highest rated",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "pagesPerDay": "{count, plural, one {# page} other {# pages}} per day",
+      "none": "No data yet"
+    },
+    "notes": {
+      "abandoned": "Abandoned books don’t count.",
+      "unknownDates": "{count, plural, one {# book with an unknown date counts} other {# books with unknown dates count}} in All time only."
+    }
   }
 }

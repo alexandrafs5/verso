@@ -327,6 +327,8 @@ The most important screen.
 - &#91;F2\] "Your Wrapped" cards for current and past years.
 - Empty: "Your stats appear after your first session".
 
+**Built in SPEC 37 (M7.2):** the route is `/stats` and the URL keeps the period (current year by default). Month picks any month; Custom range has two date inputs. The pages chart is per day for a month and for ranges up to 62 days, else per month. The pace line is pages per day for each month, shown from two months. Genres are the finished reads of the period. A new reader sees only the empty state; a period without reading says "No reading in this period", and a panel without data is left out. The reading calendar joins in M7.3.
+
 ### S11. Profile (own and others')
 
 - **Header:** avatar, display name (serif), @username, short bio, followers · following counts (clickable), "{n} books read this year". Own profile: "Edit profile". Others: "Follow" / "Requested" (click to cancel) / "Following" (menu: Unfollow).
