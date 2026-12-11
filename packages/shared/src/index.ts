@@ -17,3 +17,4 @@ export * from './annotations';
 export * from './reviews';
 export * from './stats';
 export * from './profiles';
+export * from './follows';

@@ -149,6 +149,7 @@ model User {
   followers                   Follow[]             @relation("Following")
   sentFollowRequests          FollowRequest[]      @relation("FollowRequester")
   receivedFollowRequests      FollowRequest[]      @relation("FollowTarget")
+  favorites                   ProfileFavorite[]
 }
 
 model Session {
@@ -244,6 +245,7 @@ model Work {
   authors          WorkAuthor[]
   genres           WorkGenre[]
   userBooks        UserBook[]
+  favoritedBy       ProfileFavorite[]
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
   reviews          Review[]
@@ -506,4 +508,17 @@ model FollowRequest {
 
   @@unique([requesterId, targetId])
   @@index([targetId])
+}
+
+// One of the four books pinned above a profile (SPEC 42). The position is 1-4 (CHECK in SQL).
+model ProfileFavorite {
+  userId   String
+  position Int
+  workId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work     Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+
+  @@id([userId, position])
+  @@unique([userId, workId])
+  @@index([workId])
 }
