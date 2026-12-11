@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BookStatus } from '@verso/shared';
+import type { BookStatus, Visibility } from '@verso/shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { ProfilePosition } from './domain/profile-cursor.js';
@@ -51,11 +51,29 @@ const reviewSelect = {
 } satisfies Prisma.ReviewSelect;
 
 export type ProfileReviewRow = Prisma.ReviewGetPayload<{ select: typeof reviewSelect }>;
+const highlightSelect = {
+  id: true,
+  page: true,
+  percentBp: true,
+  text: true,
+  visibility: true,
+  createdAt: true,
+  userBook: { select: { ...bookSelect, annotationVisibility: true } },
+  notes: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, body: true, visibility: true, createdAt: true },
+  },
+} satisfies Prisma.AnnotationSelect;
+
+export type ProfileHighlightRow = Prisma.AnnotationGetPayload<{ select: typeof highlightSelect }>;
 export type ProfileBookRow = Prisma.UserBookGetPayload<{ select: typeof bookSelect }>;
 export type ProfileLibraryRow = Prisma.UserBookGetPayload<{ select: typeof librarySelect }>;
 
 /** The books that may show on a profile: neither hidden nor archived. */
-const shownBooks = { hiddenFromProfile: false, archivedAt: null } satisfies Prisma.UserBookWhereInput;
+const shownBooks = {
+  hiddenFromProfile: false,
+  archivedAt: null,
+} satisfies Prisma.UserBookWhereInput;
 
 /**
  * Read only (SPEC 41). The third recorded exception to module boundaries: it reads the user,
@@ -134,6 +152,49 @@ export class ProfilesRepository {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
       select: reviewSelect,
+    });
+  }
+
+  /**
+   * Highlights of shown books that resolve to PUBLIC, newest first. The filter repeats the chain of
+   * `VisibilityResolver` (item, book, user default), because paging happens in the database. Every
+   * note comes back: the service filters them.
+   */
+  findHighlights(
+    userId: string,
+    userDefault: Visibility,
+    { after, limit }: ProfilePage,
+  ): Promise<ProfileHighlightRow[]> {
+    const publicBooks =
+      userDefault === 'PUBLIC' ? (['PUBLIC', 'INHERIT'] as const) : (['PUBLIC'] as const);
+    return this.prisma.annotation.findMany({
+      where: {
+        userId,
+        type: 'HIGHLIGHT',
+        userBook: shownBooks,
+        AND: [
+          {
+            OR: [
+              { visibility: 'PUBLIC' },
+              {
+                visibility: 'INHERIT',
+                userBook: { annotationVisibility: { in: [...publicBooks] } },
+              },
+            ],
+          },
+          after
+            ? {
+                OR: [
+                  { createdAt: { lt: after.at } },
+                  { createdAt: after.at, id: { lt: after.id } },
+                ],
+              }
+            : {},
+        ],
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      select: highlightSelect,
     });
   }
 

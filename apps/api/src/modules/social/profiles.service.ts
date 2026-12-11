@@ -5,6 +5,7 @@ import {
   type LibraryCounts,
   type ProfileBook,
   type ProfileHeader,
+  type ProfileHighlightsResponse,
   type ProfileLibraryQuery,
   type ProfileLibraryResponse,
   type ProfileListQuery,
@@ -14,6 +15,7 @@ import {
 import { ApiException } from '../../common/api-exception.js';
 import { localToday } from '../reading/domain/local-date.js';
 import { ProfileAccessPolicy, type ViewerId } from './domain/profile-access-policy.js';
+import { VisibilityResolver } from './domain/visibility-resolver.js';
 import {
   decodeProfileCursor,
   encodeProfileCursor,
@@ -51,6 +53,7 @@ export class ProfilesService {
   constructor(
     @Inject(ProfilesRepository) private readonly repo: ProfilesRepository,
     @Inject(ProfileAccessPolicy) private readonly access: ProfileAccessPolicy,
+    @Inject(VisibilityResolver) private readonly visibility: VisibilityResolver,
   ) {}
 
   async header(viewerId: ViewerId, username: string): Promise<ProfileHeader> {
@@ -122,6 +125,48 @@ export class ProfilesService {
         containsSpoilers: row.containsSpoilers ?? true,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
+      })),
+      nextCursor,
+    };
+  }
+
+  async highlights(
+    viewerId: ViewerId,
+    username: string,
+    { cursor, limit }: ProfileListQuery,
+  ): Promise<ProfileHighlightsResponse> {
+    const owner = await this.openProfile(viewerId, username);
+    const userDefault = owner.defaultAnnotationVisibility;
+    const after = positionOf(cursor);
+    const rows = await this.repo.findHighlights(owner.id, userDefault, {
+      after,
+      limit: limit + 1,
+    });
+    const { page, nextCursor } = paged(rows, limit, (row) => ({ at: row.createdAt, id: row.id }));
+    return {
+      items: page.map((row) => ({
+        id: row.id,
+        book: toBook(row.userBook),
+        page: row.page,
+        percentBp: row.percentBp,
+        // A highlight always has text (database CHECK).
+        text: row.text ?? '',
+        createdAt: row.createdAt.toISOString(),
+        notes: row.notes
+          .filter((note) => {
+            const resolved = this.visibility.resolve({
+              item: note.visibility,
+              parentAnnotation: row.visibility,
+              book: row.userBook.annotationVisibility,
+              userDefault,
+            });
+            return resolved.visibility === 'PUBLIC';
+          })
+          .map((note) => ({
+            id: note.id,
+            body: note.body,
+            createdAt: note.createdAt.toISOString(),
+          })),
       })),
       nextCursor,
     };

@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import {
   problemSchema,
   profileHeaderSchema,
+  profileHighlightsResponseSchema,
   profileLibraryResponseSchema,
   profileReviewsResponseSchema,
 } from '@verso/shared';
@@ -285,6 +286,120 @@ describe('profiles (HTTP, real Postgres)', () => {
       const rest = await list(owner, undefined, `?limit=2&cursor=${first.nextCursor}`);
 
       expect([...first.items, ...rest.items].map((item) => item.id).sort()).toEqual(ids.sort());
+      expect(rest.nextCursor).toBeNull();
+    });
+  });
+
+  describe('highlights tab', () => {
+    type Level = 'INHERIT' | 'PUBLIC' | 'PRIVATE';
+
+    const list = async (owner: Reader, viewer?: Reader, query = '') => {
+      const res = await get(`${owner.username}/highlights${query}`, viewer).expect(200);
+      return profileHighlightsResponseSchema.parse(res.body);
+    };
+
+    const annotate = (
+      owner: Reader,
+      saved: { id: string },
+      data: Partial<Prisma.AnnotationUncheckedCreateInput> = {},
+    ) =>
+      prisma.annotation.create({
+        data: {
+          id: uuidv7(),
+          userId: owner.id,
+          userBookId: saved.id,
+          type: 'HIGHLIGHT',
+          page: 12,
+          text: unique(),
+          visibility: 'PUBLIC',
+          ...data,
+        },
+      });
+
+    const note = (owner: Reader, annotationId: string, visibility: Level, createdAt?: Date) =>
+      prisma.note.create({
+        data: {
+          id: uuidv7(),
+          userId: owner.id,
+          annotationId,
+          body: visibility,
+          visibility,
+          ...(createdAt ? { createdAt } : {}),
+        },
+      });
+
+    it.each([
+      // item, book, user default, shown
+      ['PUBLIC', 'PRIVATE', 'PRIVATE', true],
+      ['PRIVATE', 'PUBLIC', 'PUBLIC', false],
+      ['INHERIT', 'PUBLIC', 'PRIVATE', true],
+      ['INHERIT', 'PRIVATE', 'PUBLIC', false],
+      ['INHERIT', 'INHERIT', 'PUBLIC', true],
+      ['INHERIT', 'INHERIT', 'PRIVATE', false],
+    ] as const)(
+      'resolves item %s, book %s, user %s to shown=%s',
+      async (item, bookLevel, userDefault, shown) => {
+        const owner = await reader({ defaultAnnotationVisibility: userDefault });
+        const saved = await book(owner, { annotationVisibility: bookLevel });
+        await annotate(owner, saved, { visibility: item });
+
+        expect((await list(owner)).items).toHaveLength(shown ? 1 : 0);
+        expect((await list(owner, owner)).items).toHaveLength(shown ? 1 : 0);
+      },
+    );
+
+    it('leaves out bookmarks and the highlights of hidden and archived books', async () => {
+      const owner = await reader();
+      await annotate(owner, await book(owner), { type: 'BOOKMARK', text: null });
+      await annotate(owner, await book(owner, { hiddenFromProfile: true }));
+      await annotate(owner, await book(owner, { archivedAt: new Date() }));
+
+      expect((await list(owner)).items).toEqual([]);
+    });
+
+    it('shows only public notes, oldest first, and none of a private highlight', async () => {
+      const owner = await reader();
+      const saved = await book(owner);
+      const shown = await annotate(owner, saved);
+      const hidden = await annotate(owner, saved, { visibility: 'PRIVATE' });
+      await note(owner, shown.id, 'INHERIT', new Date('2026-01-02T00:00:00Z'));
+      await note(owner, shown.id, 'PUBLIC', new Date('2026-01-01T00:00:00Z'));
+      await note(owner, shown.id, 'PRIVATE');
+      const orphan = await note(owner, hidden.id, 'PUBLIC');
+
+      const { items } = await list(owner);
+
+      expect(items.map((item) => item.id)).toEqual([shown.id]);
+      expect(items[0]?.notes.map((n) => n.body)).toEqual(['PUBLIC', 'INHERIT']);
+      expect(JSON.stringify(items)).not.toContain(orphan.id);
+    });
+
+    it('is closed on a private profile except to approved followers', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const friend = await reader();
+      const requester = await reader();
+      await follow(friend, owner);
+      await ask(requester, owner);
+      await annotate(owner, await book(owner));
+
+      expectProblem(await get(`${owner.username}/highlights`), 403, 'FORBIDDEN');
+      expectProblem(await get(`${owner.username}/highlights`, requester), 403, 'FORBIDDEN');
+      expect((await list(owner, friend)).items).toHaveLength(1);
+    });
+
+    it('pages newest first without repeats or gaps', async () => {
+      const owner = await reader();
+      const saved = await book(owner);
+      const ids = [];
+      for (const day of [1, 2, 3]) {
+        const createdAt = new Date(`2026-01-0${day}T00:00:00Z`);
+        ids.push((await annotate(owner, saved, { createdAt })).id);
+      }
+
+      const first = await list(owner, undefined, '?limit=2');
+      const rest = await list(owner, undefined, `?limit=2&cursor=${first.nextCursor}`);
+
+      expect([...first.items, ...rest.items].map((item) => item.id)).toEqual(ids.reverse());
       expect(rest.nextCursor).toBeNull();
     });
   });
