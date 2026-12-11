@@ -1031,6 +1031,16 @@
       "unknownDate": "Fecha desconocida",
       "coverAlt": "Portada de {title}",
       "unit": "{count, plural, one {libro} other {libros}}"
+    },
+    "calendar": {
+      "title": "Calendario de lectura",
+      "last12": "Últimos 12 meses",
+      "less": "Menos",
+      "more": "Más",
+      "hint": "Elige un día para ver sus páginas",
+      "pages": "{date} · {pages, plural, one {# página} other {# páginas}}",
+      "none": "{date} · Sin lectura",
+      "unknown": "{date} · Leíste, sin número de páginas"
     }
   }
 }
