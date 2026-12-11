@@ -22,13 +22,13 @@ import { useCalendarDays } from './use-stats';
 
 const SHADES: Record<ShadeLevel, string> = {
   0: 'bg-border',
-  1: 'bg-brass/30',
-  2: 'bg-brass/55',
-  3: 'bg-brass/80',
+  1: 'bg-brass/55',
+  2: 'bg-brass/70',
+  3: 'bg-brass/85',
   4: 'bg-brass',
 };
 const LEVELS: ShadeLevel[] = [0, 1, 2, 3, 4];
-const CELL = 'block size-3.5 shrink-0 rounded-[2px]';
+const CELL = 'block size-3.5 shrink-0 rounded-(--radius-heatmap-cell)';
 /** One week column: the cell and the gap after it. */
 const COLUMN_PX = 17;
 const LABELLED_ROWS = [1, 3, 5];
@@ -86,7 +86,8 @@ export function ReadingCalendar({ range, note }: ReadingCalendarProps) {
 
   function move(event: KeyboardEvent<HTMLDivElement>) {
     const from = (event.target as HTMLElement).dataset.date;
-    if (!from) return;
+    // Alt+Left is the browser's Back; leave shortcuts alone.
+    if (!from || event.altKey || event.ctrlKey || event.metaKey) return;
     const step = STEPS[event.key];
     let next: string;
     if (step !== undefined) next = addDays(from, step);

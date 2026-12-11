@@ -300,6 +300,9 @@ test.describe('reading calendar (M7.3)', () => {
     await expect(line).toHaveText(`${day(daysAgo(364))} · No reading`);
     await page.keyboard.press('End');
     await expect(line).toHaveText(`${day(today())} · 30 pages`);
+    // A shortcut belongs to the browser: the selection stays.
+    await page.keyboard.press('Control+Home');
+    await expect(line).toHaveText(`${day(today())} · 30 pages`);
     await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
     await page.keyboard.press('Tab');
     await expect(grid.locator(':focus')).toHaveCount(0);

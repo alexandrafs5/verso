@@ -38,6 +38,7 @@
   --radius-chip: 4px;
   --radius-cover-spine: 2px;
   --radius-cover-open: 4px;
+  --radius-heatmap-cell: 2px;
   --radius-round: 9999px; /* toggles and avatars only */
 
   /* Motion */

@@ -1040,7 +1040,7 @@
       "hint": "Elige un día para ver sus páginas",
       "pages": "{date} · {pages, plural, one {# página} other {# páginas}}",
       "none": "{date} · Sin lectura",
-      "unknown": "{date} · Leíste, sin número de páginas"
+      "unknown": "{date} · Leíste, sin páginas registradas"
     }
   }
 }

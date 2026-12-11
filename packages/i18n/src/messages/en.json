@@ -1040,7 +1040,7 @@
       "hint": "Select a day to see its pages",
       "pages": "{date} · {pages, plural, one {# page} other {# pages}}",
       "none": "{date} · No reading",
-      "unknown": "{date} · Read, no page count"
+      "unknown": "{date} · Read, no pages recorded"
     }
   }
 }
