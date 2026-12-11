@@ -11,10 +11,12 @@ import { bookHref } from '@/features/book-detail/book-detail-layout';
 import { useCoverAlt } from '@/features/library/LibraryCard';
 import { useLibraryFormat } from '@/features/library/library-format';
 import { useOpenLogProgress } from '@/features/progress/LogProgressHost';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 
 /** One book of the Currently reading carousel: cover on the left, progress on the right. */
 export function ReadingCard({ book }: { book: HomeReadingItem }) {
+  const authorLine = useAuthorLine();
   const t = useTranslations();
   const format = useLibraryFormat();
   const intl = useFormatter();
@@ -65,7 +67,7 @@ export function ReadingCard({ book }: { book: HomeReadingItem }) {
         >
           {book.title}
         </Link>
-        <p className="mt-1 text-sm break-words text-muted">{book.authors.join(', ')}</p>
+        <p className="mt-1 text-sm break-words text-muted">{authorLine(book.authors)}</p>
         {book.isReread ? (
           <p className="mt-2 text-xs text-muted">
             {t('home.reading.reread', { count: book.readCount })}

@@ -5,7 +5,8 @@
     "close": "Cerrar",
     "back": "Atrás",
     "language": "Idioma",
-    "theme": "Cambiar tema"
+    "theme": "Cambiar tema",
+    "authorsAndMore": "{names} y {count} más"
   },
   "locale": {
     "en": "English",
@@ -202,7 +203,8 @@
     "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
     "rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
-    "goToMyBook": "Ir a mi libro"
+    "goToMyBook": "Ir a mi libro",
+    "moreAuthors": "y {count} más"
   },
   "editions": {
     "title": "Elige una edición",

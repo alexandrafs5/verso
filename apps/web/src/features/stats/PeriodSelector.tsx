@@ -90,7 +90,7 @@ export function PeriodFields({ period, today, years, onChange }: PeriodProps) {
           value={String(month)}
           options={Array.from({ length: months }, (_, i) => ({
             value: String(i + 1),
-            label: name.format(new Date(Date.UTC(year, i, 1))),
+            label: capitalize(name.format(new Date(Date.UTC(year, i, 1))), locale),
           }))}
           onChange={(value) => set(year, Number(value))}
         />
@@ -139,6 +139,10 @@ export function PeriodFields({ period, today, years, onChange }: PeriodProps) {
     </Row>
   );
 }
+
+/** Spanish writes month names in lowercase; alone in a field they take a capital. */
+const capitalize = (text: string, locale: string) =>
+  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 function Row({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-3">{children}</div>;

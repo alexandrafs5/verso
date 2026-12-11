@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { authorHref, seriesHref } from '@/features/catalog/hrefs';
+import { AUTHORS_SHOWN } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 import { GenreChips } from './GenreChips';
 
@@ -35,7 +36,7 @@ export function BookTitleBlock({ title, subtitle, authors, work }: BookTitleBloc
         <div className="mt-2 flex flex-wrap items-baseline justify-center gap-x-3.5 gap-y-1.5 md:justify-start">
           {authors.length > 0 ? (
             <p className="text-[17px] break-words">
-              {authors.map((author, index) => (
+              {authors.slice(0, AUTHORS_SHOWN).map((author, index) => (
                 <span key={author.ref}>
                   {index > 0 ? ', ' : null}
                   <Link
@@ -49,6 +50,12 @@ export function BookTitleBlock({ title, subtitle, authors, work }: BookTitleBloc
                   </Link>
                 </span>
               ))}
+              {authors.length > AUTHORS_SHOWN ? (
+                <span className="text-muted">
+                  {' '}
+                  {t('moreAuthors', { count: authors.length - AUTHORS_SHOWN })}
+                </span>
+              ) : null}
             </p>
           ) : null}
           {series ? (

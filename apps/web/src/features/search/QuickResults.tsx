@@ -4,6 +4,7 @@ import { type WorkSummary, pickCoverTone } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BookCover } from '@/components/verso';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 
 export type QuickOption =
@@ -39,6 +40,7 @@ export function QuickResults({
   onRetry,
   busy,
 }: Props) {
+  const authorLine = useAuthorLine();
   const t = useTranslations('search');
   const tp = useTranslations('search.page');
 
@@ -78,7 +80,7 @@ export function QuickResults({
 
       <div id={listId} role="listbox" aria-label={t('results')}>
         {works.map((work, index) => {
-          const authors = work.authors.map((a) => a.name).join(', ');
+          const authors = authorLine(work.authors.map((a) => a.name));
           return (
             <div
               key={work.ref}

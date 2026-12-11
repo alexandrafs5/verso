@@ -10,6 +10,7 @@ import { LockIcon } from '@/components/ui/icons';
 import { BookCover, TagDot } from '@/components/verso';
 import { bookHref } from '@/features/book-detail/book-detail-layout';
 import { useOpenLogProgress } from '@/features/progress/LogProgressHost';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 import { useLibraryFormat } from './library-format';
 import { ROW_COLUMNS } from './library-layout';
@@ -28,6 +29,7 @@ const STATUS_DOT: Record<LibraryItem['status'], string> = {
 
 /** One book of the list view, laid out like the design prototype. The date follows the sort. */
 export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySort }) {
+  const authorLine = useAuthorLine();
   const t = useTranslations();
   const format = useLibraryFormat();
   const coverAlt = useCoverAlt();
@@ -57,7 +59,7 @@ export function LibraryRow({ book, sort }: { book: LibraryItem; sort: LibrarySor
               {book.title}
             </span>
             <span className="mt-0.5 block text-[13px] break-words text-muted">
-              {book.authors.join(', ')}
+              {authorLine(book.authors)}
             </span>
             {book.hiddenFromProfile ? (
               <span className="mt-1 inline-flex text-muted">

@@ -19,6 +19,7 @@ import { Synopsis } from '@/features/works/Synopsis';
 import { pickDescription } from '@/features/works/edition-utils';
 import { useWork } from '@/features/works/use-work';
 import { useWorkEditions } from '@/features/works/use-work-editions';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 import { BOOK_LAYOUT } from './book-detail-layout';
 import { BookMenu } from './BookMenu';
@@ -27,6 +28,7 @@ import { useSetRating } from './use-book-detail';
 
 /** The header of S8: cover, title, status, progress, rating, tags and the menu. */
 export function BookHeader({ book }: { book: LibraryDetail }) {
+  const authorLine = useAuthorLine();
   const t = useTranslations();
   const td = useTranslations('bookDetail');
   const locale = useLocale();
@@ -42,7 +44,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
   const logButton = useRef<HTMLButtonElement>(null);
   const changeButton = useRef<HTMLButtonElement>(null);
 
-  const authors = book.authors.map((author) => author.name).join(', ');
+  const authors = authorLine(book.authors.map((author) => author.name));
   const options: Record<BookStatus, string> = {
     WANT_TO_READ: t('status.WANT_TO_READ'),
     READING: t('status.READING'),

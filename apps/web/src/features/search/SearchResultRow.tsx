@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { BookCover } from '@/components/verso';
 import { focusRing } from '@/components/shell/nav';
 import { LibraryControl } from '@/features/library/LibraryControl';
+import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
 
 export function workHref(ref: string): string {
@@ -14,8 +15,9 @@ export function workHref(ref: string): string {
 }
 
 export function SearchResultRow({ work }: { work: WorkSummary }) {
+  const authorLine = useAuthorLine();
   const t = useTranslations('search.page');
-  const authors = work.authors.map((a) => a.name).join(', ');
+  const authors = authorLine(work.authors.map((a) => a.name));
   const meta = [
     authors || null,
     work.firstPublishYear === null ? null : String(work.firstPublishYear),

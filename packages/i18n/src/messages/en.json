@@ -5,7 +5,8 @@
     "close": "Close",
     "back": "Back",
     "language": "Language",
-    "theme": "Toggle theme"
+    "theme": "Toggle theme",
+    "authorsAndMore": "{names} and {count} more"
   },
   "locale": {
     "en": "English",
@@ -202,7 +203,8 @@
     "errorBody": "Check your connection and try again.",
     "rateLimited": "Too many requests. Wait a moment and try again.",
     "retry": "Try again",
-    "goToMyBook": "Go to my book"
+    "goToMyBook": "Go to my book",
+    "moreAuthors": "and {count} more"
   },
   "editions": {
     "title": "Choose an edition",
