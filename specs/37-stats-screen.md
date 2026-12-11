@@ -1,6 +1,6 @@
 # SPEC 37 — Stats screen (M7.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 03, SPEC 05, SPEC 18, SPEC 30, SPEC 36
 > **Date:** 2026-12-10
 > **Objective:** Show the reader's stats for a chosen period on the `/stats` screen.
@@ -102,31 +102,31 @@ Month and day labels are short and follow the locale. Axes are thin, with few ti
 
 ## Acceptance criteria
 
-- [ ] The "Stats" link in the top bar and tab bar opens `/stats` with the current year.
-- [ ] A logged session and a finished book show in the headline numbers, goal, pages chart, authors and records.
-- [ ] Year, Month, Custom range and All time each request the right dates and survive a reload.
-- [ ] A month shows daily bars, a year shows monthly bars, All time shows books per year.
-- [ ] "From" after "To" shows an inline error.
-- [ ] A new user sees "Your stats appear after your first session".
-- [ ] A period without reading shows "No reading in this period".
-- [ ] A failed request shows the error state, and Retry recovers.
-- [ ] An anonymous visitor to `/stats` is sent to sign in.
-- [ ] A second user sees none of the first user's data on `/stats`.
-- [ ] The screen has Spanish text when the language is Spanish.
-- [ ] No raw hex and no hardcoded user-facing string in `features/stats`.
-- [ ] `stats.spec.ts`, `stats.mobile.spec.ts` and the new `a11y.spec.ts` scans (light and dark) pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
+- [x] The "Stats" link in the top bar and tab bar opens `/stats` with the current year.
+- [x] A logged session and a finished book show in the headline numbers, goal, pages chart, authors and records.
+- [x] Year, Month, Custom range and All time each request the right dates and survive a reload.
+- [x] A month shows daily bars, a year shows monthly bars, All time shows books per year.
+- [x] "From" after "To" shows an inline error.
+- [x] A new user sees "Your stats appear after your first session".
+- [x] A period without reading shows "No reading in this period".
+- [x] A failed request shows the error state, and Retry recovers.
+- [x] An anonymous visitor to `/stats` is sent to sign in.
+- [x] A second user sees none of the first user's data on `/stats`.
+- [x] The screen has Spanish text when the language is Spanish.
+- [x] No raw hex and no hardcoded user-facing string in `features/stats`.
+- [x] `stats.spec.ts`, `stats.mobile.spec.ts` and the new `a11y.spec.ts` scans (light and dark) pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` pass.
 
 ### UI states: Stats screen
 
-- [ ] **Normal:** all panels with real data.
-- [ ] **Loading:** skeleton, no layout jump.
-- [ ] **Empty:** new user, and period without data.
-- [ ] **Error:** message and Retry.
-- [ ] **Light theme:** all states use tokens and are legible.
-- [ ] **Dark theme:** all states use tokens and are legible.
-- [ ] **Mobile:** no horizontal scroll at phone width.
-- [ ] **Desktop:** two-column panels at 1200px.
+- [x] **Normal:** all panels with real data.
+- [x] **Loading:** skeleton, no layout jump.
+- [x] **Empty:** new user, and period without data.
+- [x] **Error:** message and Retry.
+- [x] **Light theme:** all states use tokens and are legible.
+- [x] **Dark theme:** all states use tokens and are legible.
+- [x] **Mobile:** no horizontal scroll at phone width.
+- [x] **Desktop:** two-column panels at 1200px.
 
 ## Decisions
 
