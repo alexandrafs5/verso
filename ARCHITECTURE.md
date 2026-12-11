@@ -1,6 +1,6 @@
 # Verso — Software Architecture
 
-> Status: approved for F1 · Last updated: 2026-12-08
+> Status: approved for F1 · Last updated: 2026-12-10
 > Companion docs: `docs/DESIGN.md` (screens, visual identity), `ROADMAP.md` (task order), `CLAUDE.md` (rules for AI-assisted coding).
 
 Verso is a personal-first reading platform. This document describes **how it is built**: stack, repository layout, data model, backend modules and classes, API, background jobs, security, testing and deployment.
@@ -117,15 +117,18 @@ If any free tier changes, each integration sits behind an interface (`EmailProvi
 verso/
 ├─ apps/
 │  ├─ web/                     Next.js app (UI, SSR, /api proxy, PWA)
-│  └─ api/                     NestJS app (REST, auth, jobs)
+│  ├─ api/                     NestJS app (REST, auth, jobs)
+│  └─ e2e/                     Playwright browser tests (see its README)
 ├─ packages/
 │  ├─ shared/                  Zod schemas, enums, DTO types, pure helpers used by both apps
 │  ├─ i18n/                    en.json / es.json message catalogs (UI, emails, push)
 │  └─ config/                  tsconfig bases, ESLint and Prettier configs
 ├─ docs/
 │  ├─ DESIGN.md                Design specification (exported)
+│  ├─ design/                  Visual reference exported from Claude Design
 │  └─ adr/                     Architecture decision records (one file per decision)
-├─ .github/workflows/          ci.yml, cron-tick.yml
+├─ specs/                      One spec per piece of work, numbered
+├─ .github/workflows/          ci.yml (cron-tick.yml arrives with M9.1)
 ├─ docker-compose.yml          Local Postgres + Mailpit
 ├─ ARCHITECTURE.md
 ├─ ROADMAP.md
@@ -134,6 +137,8 @@ verso/
 ```
 
 ### apps/api
+
+This is the target layout. Folders of later milestones (jobs, push, social, notifications, imports, exports, admin, cron) do not exist yet.
 
 ```
 apps/api/src/
@@ -165,7 +170,7 @@ modules/reading/
 │  ├─ progress.ts
 │  ├─ reading-lifecycle.ts
 │  └─ streak-calculator.ts
-└─ reading.service.spec.ts     integration tests (real Postgres)
+└─ reading.service.integration.test.ts   integration tests (real Postgres)
 ```
 
 **Layering rule:** controller → service → (domain, repository). Controllers never touch Prisma. Domain classes never import Nest or Prisma. Cross-module calls go through the other module's exported service, never its repository.
@@ -466,7 +471,9 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 ## 8. API
 
-REST, JSON, versioned under `/v1`, documented with OpenAPI generated from the shared Zod schemas (`/docs` in development).
+REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
+
+**Not built yet:** user search (M8.5), work-page reviews (M8.6), favorites and profiles (M8), notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -530,7 +537,6 @@ Conventions:
 | PATCH | `/v1/readings/{id}` | `{ startedOn?, finishedOn? }`, at least one; `null` clears a date. 200 with the reading. 400 `READING_DATE_IN_FUTURE` (after today in the user's time zone) or `READING_DATES_ORDER` (finish before start, checked against the stored date not sent); 422 `FINISHED_DATE_NOT_ALLOWED` (a finish date on a reading that is not `FINISHED`); 400 `VALIDATION_ERROR`; 404 `NOT_FOUND` for a missing reading or one of a foreign or archived book. Counts against `writes`. The `UserBook` row is locked (SPEC 28) |
 | GET / POST | `/v1/library/{id}/sessions` | `GET ?cursor=&limit=`: sessions of every reading of the book, newest `localDate` first, `limit` 1–60, default 30; 200 `{ items, nextCursor }`; 400 `VALIDATION_ERROR` or `INVALID_CURSOR`; no rate limit bucket. `POST` `{ localDate?, page? or percentBp? }` (exactly one of page and percentBp; the date defaults to today in the user's time zone and is never after it, 400 `READING_DATE_IN_FUTURE`): logs the new position on the open reading. 201 `{ session, reading, suggestFinish, streak }`. 409 `NO_OPEN_READING`, 422 `PAGE_COUNT_UNKNOWN` or `PROGRESS_OUT_OF_RANGE`. Counts against `writes`. 404 `NOT_FOUND` for a missing, foreign or archived book. The reading follows the session with the latest date. The `UserBook` row is locked (SPEC 26) |
 | PATCH / DELETE | `/v1/sessions/{id}` | `PATCH` `{ localDate?, page? or percentBp? }`, at least one: 200 as the `POST`. `DELETE`: 204. Both recompute the reading's sessions, 404 `NOT_FOUND` for a missing, foreign or archived-book session, and count against `writes`. A `FINISHED` or `ABANDONED` reading's progress is not changed by its sessions (SPEC 26) |
-| GET | `/v1/me/streak` | Current, longest, last 7 days |
 | GET / POST | `/v1/library/{id}/annotations` | `GET ?cursor=&limit=`: highlights and bookmarks by position with all their notes, `limit` 1–60, default 30; 200 `{ items, nextCursor }`; 400 `VALIDATION_ERROR` or `INVALID_CURSOR`; no rate limit bucket. `POST` `{ type, text?, page? or percentBp?, visibility? }`: 201 with the annotation. `text` (1–5,000) is for highlights only. 422 `PAGE_COUNT_UNKNOWN` or `PROGRESS_OUT_OF_RANGE`. Each item and note carries `visibility`, `effective` and `inherited`. 404 `NOT_FOUND` for a missing, foreign or archived book. 422 `ANNOTATION_NOT_ALLOWED` for a book without readings. Writes count against `writes` and lock the `UserBook` row. Changing the edition keeps `percentBp` and recomputes `page` (SPEC 32) |
 | PATCH / DELETE | `/v1/annotations/{id}` | `PATCH` `{ text?, page? or percentBp?, visibility? }`: 200 with the annotation; 422 `ANNOTATION_TEXT_NOT_ALLOWED` for text on a bookmark. `DELETE`: 204, notes included. 404 `NOT_FOUND` (SPEC 32) |
 | POST | `/v1/annotations/{id}/notes` | `{ body, visibility? }`, 1–20,000 characters: 201 with the annotation. 404 `NOT_FOUND`, 422 `ANNOTATION_NOT_ALLOWED` for a book without readings (SPEC 32) |
@@ -623,7 +629,7 @@ pg-boss settings: polling interval 10 s (keeps Neon compute low), retry limit 3,
 | Unit | Vitest | Domain classes and shared helpers; target ≥ 90% line coverage on `domain/` and `packages/shared` | Every PR |
 | Integration (API) | Vitest + Supertest + real Postgres | Services, repositories, guards and access rules through HTTP, using fakes for `CatalogProvider`, `EmailProvider`, `FileStorage`, `PushSender` | Every PR (Postgres service container) |
 | Component | Vitest + Testing Library | Key components: RatingInput, ProgressBar, AddToLibraryButton, LockToggle | Every PR |
-| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures | PRs to `main` |
+| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally before every PR (`pnpm test:e2e`); in CI from M12.4 |
 
 E2E journeys: sign up → onboarding → add book → log progress → finish → rate and review · private profile → follow request → accept → content visible · Goodreads import of a 10-row fixture CSV · change edition mid-reading converts progress · archive and restore.
 
@@ -654,7 +660,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 
 ## 14. CI/CD and deployment
 
-**`.github/workflows/ci.yml`** (pull requests and `main`): install with pnpm cache → lint → typecheck → unit tests → integration tests (Postgres service) → build. E2E runs on PRs targeting `main`. Turborepo caches tasks.
+**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → lint → typecheck → migrations → unit and integration tests (Postgres service) → build. E2E is not in CI yet (M12.4). Turborepo caches tasks.
 
 **Deploy:**
 
@@ -671,7 +677,7 @@ Migrations are forward-only; never edit a migration after it's merged.
 ## 15. Observability
 
 - Structured JSON logs with `pino` (request id, user id, route, duration); Render keeps recent logs.
-- `GET /health` reports database connectivity and job queue status.
+- `GET /health` answers `{ status: "ok" }`. Database and job queue status arrive with M9.1.
 - Errors are logged with stack traces server-side; the client only sees problem+json.
 - Sentry's free tier is a candidate for later; not in F1.
 
