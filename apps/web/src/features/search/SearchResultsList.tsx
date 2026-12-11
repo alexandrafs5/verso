@@ -15,7 +15,7 @@ export const MANUAL_ADD_HREF = '/books/new';
 export function ManualAddLink() {
   const t = useTranslations('search.page');
   return (
-    <p className="mt-5 flex flex-wrap items-center gap-x-1 text-sm text-muted">
+    <p className="mt-5 flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted">
       {t('manualAddHint')}
       <Link
         href={MANUAL_ADD_HREF}
@@ -108,7 +108,7 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
         <p role="status" className="sr-only">
           {ts('noMatch', { query: label })}
         </p>
-        <div className="py-12">
+        <div className="mx-auto max-w-[600px] py-12 text-center">
           <h2 className="font-serif text-[26px] leading-tight">
             {ts('noMatch', { query: label })}
           </h2>
@@ -137,12 +137,12 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
         {query.isFetchingNextPage ? t('loadingMore') : t('resultsLoaded', { count: rows.length })}
       </div>
       {loadMoreFailed ? (
-        <p role="alert" className="mt-4 text-sm text-danger">
+        <p role="alert" className="mt-4 text-center text-sm text-danger">
           {t('loadMoreError')}
         </p>
       ) : null}
       {canLoadMore ? (
-        <div className="mt-4">
+        <div className="mt-4 flex justify-center">
           {/* aria-disabled keeps keyboard focus while the request runs. */}
           <Button
             variant="secondary"

@@ -30,7 +30,7 @@ export function RequireOnboarded({ children }: { children: ReactNode }) {
 
   if (error && !signedOut) {
     return (
-      <div className="min-h-dvh bg-background py-12 text-foreground">
+      <div className="flex min-h-dvh flex-col justify-center bg-background py-12 text-foreground">
         <ErrorState
           heading={t('loadFailedTitle')}
           description={t('loadFailedBody')}
