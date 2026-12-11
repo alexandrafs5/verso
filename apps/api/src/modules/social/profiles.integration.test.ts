@@ -1,0 +1,220 @@
+import 'reflect-metadata';
+import { type INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { problemSchema, profileHeaderSchema } from '@verso/shared';
+import request from 'supertest';
+import { v7 as uuidv7 } from 'uuid';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../../app.module.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.provider.js';
+import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { setupApp } from '../../setup-app.js';
+
+process.env['BETTER_AUTH_SECRET'] ??= 'test-secret-test-secret-test-secret';
+process.env['BETTER_AUTH_URL'] ??= 'http://localhost:3000';
+process.env['WEB_ORIGIN'] ??= 'http://localhost:3000';
+process.env['AUTH_RATE_LIMIT_ENABLED'] = 'false';
+
+const ORIGIN = 'http://localhost:3000';
+const EMAIL_DOMAIN = '@profiles-test.local';
+const PASSWORD = 'correct horse battery';
+const TAG = `pf${Date.now().toString(36)}`;
+
+let counter = 0;
+const unique = (): string => `${TAG}_${counter++}`;
+
+describe('profiles (HTTP, real Postgres)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let server: Parameters<typeof request>[0];
+  const mailbox = new InMemoryEmailProvider();
+
+  const cookieOf = (res: request.Response): string =>
+    ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+  type Reader = { cookie: string; id: string; username: string };
+
+  /** A signed-in, onboarded user. */
+  const reader = async (data: Prisma.UserUpdateInput = {}): Promise<Reader> => {
+    const username = unique();
+    const email = `${username}${EMAIL_DOMAIN}`;
+    await request(server)
+      .post('/api/auth/sign-up/email')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD, name: 'Test Reader' });
+    await vi.waitFor(() => expect(mailbox.lastTo(email)).toBeDefined());
+    const link = new URL(
+      /https?:\/\/\S+/.exec(mailbox.lastTo(email)?.text as string)?.[0] as string,
+    );
+    await request(server).get(link.pathname + link.search);
+    const user = await prisma.user.update({
+      where: { email },
+      data: { username, onboardingCompletedAt: new Date(), ...data },
+    });
+    const signIn = await request(server)
+      .post('/api/auth/sign-in/email')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD });
+    return { cookie: cookieOf(signIn), id: user.id, username };
+  };
+
+  const get = (path: string, viewer?: { cookie: string }) => {
+    const req = request(server).get(`/api/v1/users/${path}`);
+    return viewer ? req.set('Cookie', viewer.cookie) : req;
+  };
+
+  const follow = (follower: Reader, following: Reader) =>
+    prisma.follow.create({ data: { followerId: follower.id, followingId: following.id } });
+
+  const ask = (requester: Reader, target: Reader) =>
+    prisma.followRequest.create({
+      data: { id: uuidv7(), requesterId: requester.id, targetId: target.id },
+    });
+
+  /** A book in the owner's library, written straight to the database. */
+  const book = async (
+    owner: Reader,
+    data: Partial<Omit<Prisma.UserBookUncheckedCreateInput, 'userId' | 'workId'>> = {},
+    finishedOn?: string,
+  ) => {
+    const workId = uuidv7();
+    const editionId = uuidv7();
+    await prisma.work.create({ data: { id: workId, title: `${unique()} work` } });
+    await prisma.edition.create({ data: { id: editionId, workId, title: 'Edition' } });
+    const userBook = await prisma.userBook.create({
+      data: {
+        id: uuidv7(),
+        userId: owner.id,
+        workId,
+        editionId,
+        status: finishedOn ? 'READ' : 'WANT_TO_READ',
+        ...data,
+      },
+    });
+    if (finishedOn) {
+      await prisma.reading.create({
+        data: {
+          id: uuidv7(),
+          userBookId: userBook.id,
+          number: 1,
+          state: 'FINISHED',
+          finishedOn: new Date(finishedOn),
+          percentBp: 10000,
+        },
+      });
+    }
+    return { id: userBook.id, workId };
+  };
+
+  const expectProblem = (res: request.Response, status: number, code: string) => {
+    expect(res.status).toBe(status);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(problemSchema.parse(res.body).code).toBe(code);
+  };
+
+  const header = async (owner: Reader, viewer?: Reader) => {
+    const res = await get(owner.username, viewer).expect(200);
+    return profileHeaderSchema.parse(res.body);
+  };
+
+  const clean = async () => {
+    await prisma.user.deleteMany({ where: { email: { endsWith: EMAIL_DOMAIN } } });
+    await prisma.work.deleteMany({ where: { title: { startsWith: TAG } } });
+  };
+
+  beforeAll(async () => {
+    app = await NestFactory.create(AppModule, {
+      bufferLogs: true,
+      logger: false,
+      bodyParser: false,
+    });
+    setupApp(app);
+    await app.init();
+    server = app.getHttpServer() as Parameters<typeof request>[0];
+    prisma = app.get(PrismaService);
+    app.get<EmailProvider>(EMAIL_PROVIDER).send = (message) => mailbox.send(message);
+    await clean();
+  });
+
+  afterAll(async () => {
+    await clean();
+    await app.close();
+  });
+
+  describe('header', () => {
+    it('404s for an unknown username and for an account still onboarding', async () => {
+      expectProblem(await get(`${TAG}_nobody`), 404, 'NOT_FOUND');
+      const unfinished = await reader({ onboardingCompletedAt: null });
+      expectProblem(await get(unfinished.username), 404, 'NOT_FOUND');
+    });
+
+    it('serves a public profile to a visitor, matching the username without case', async () => {
+      const owner = await reader({ bio: 'Reads at night' });
+      const res = await get(owner.username.toUpperCase()).expect(200);
+
+      expect(profileHeaderSchema.parse(res.body)).toMatchObject({
+        username: owner.username,
+        bio: 'Reads at night',
+        relationship: 'NONE',
+        canViewContent: true,
+      });
+      expect(res.body).not.toHaveProperty('email');
+      expect(res.body).not.toHaveProperty('id');
+    });
+
+    it('treats an invalid session cookie as a visitor', async () => {
+      const owner = await reader();
+      const res = await get(owner.username, { cookie: 'better-auth.session_token=nope' });
+      expect(res.status).toBe(200);
+    });
+
+    it('closes a private profile to outsiders and hides its bio', async () => {
+      const owner = await reader({ bio: 'Secret', profileVisibility: 'PRIVATE' });
+      const stranger = await reader();
+      const requester = await reader();
+      await ask(requester, owner);
+
+      for (const viewer of [undefined, stranger, requester]) {
+        expect(await header(owner, viewer)).toMatchObject({ canViewContent: false, bio: null });
+      }
+      expect((await header(owner, requester)).relationship).toBe('REQUESTED');
+    });
+
+    it('opens a private profile to its owner and to an approved follower', async () => {
+      const owner = await reader({ bio: 'Secret', profileVisibility: 'PRIVATE' });
+      const friend = await reader();
+      await follow(friend, owner);
+
+      expect(await header(owner, owner)).toMatchObject({ relationship: 'SELF', bio: 'Secret' });
+      expect(await header(owner, friend)).toMatchObject({
+        relationship: 'FOLLOWING',
+        canViewContent: true,
+        bio: 'Secret',
+      });
+    });
+
+    it('counts follows and the books finished this year, also for outsiders', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const friend = await reader();
+      const waiting = await reader();
+      await follow(friend, owner);
+      await follow(owner, friend);
+      await ask(waiting, owner);
+      const year = new Date().getUTCFullYear();
+      await book(owner, {}, `${year}-01-01`);
+      await book(owner, { hiddenFromProfile: true }, `${year}-01-01`);
+      await book(owner, { archivedAt: new Date() }, `${year}-01-01`);
+      await book(owner, {}, `${year - 1}-12-31`);
+
+      expect(await header(owner)).toMatchObject({
+        followerCount: 1,
+        followingCount: 1,
+        booksReadThisYear: 3,
+      });
+    });
+  });
+});
