@@ -26,6 +26,11 @@ export const queryKeys = {
   statsCalendar: (year: number) => ['stats', 'calendar', year] as const,
   /** The yearly goal of one year (Settings). */
   goal: (year: number) => ['goal', year] as const,
+  /** Every query of one profile starts with this (SPEC 42). */
+  profileAll: (username: string) => ['profile', username.toLowerCase()] as const,
+  profile: (username: string) => ['profile', username.toLowerCase(), 'header'] as const,
+  profileTab: (username: string, tab: string, status: string | null) =>
+    ['profile', username.toLowerCase(), tab, status] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>

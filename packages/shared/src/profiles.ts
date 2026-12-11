@@ -15,6 +15,15 @@ export const profileRelationshipSchema = z.enum(PROFILE_RELATIONSHIPS);
 const count = z.number().int().min(0);
 const rating = z.number().int().min(0).max(100).nullable();
 
+export const profileBookSchema = z.object({
+  /** Always the local work id. */
+  workRef: workRefSchema,
+  title: z.string(),
+  /** Names, in author order. */
+  authors: z.array(z.string()),
+  coverUrl: z.string().nullable(),
+});
+
 /** `GET /v1/users/{username}` (SPEC 41). */
 export const profileHeaderSchema = z.object({
   username: z.string(),
@@ -28,6 +37,8 @@ export const profileHeaderSchema = z.object({
   booksReadThisYear: count,
   relationship: profileRelationshipSchema,
   canViewContent: z.boolean(),
+  /** Pinned books in position order, up to four (SPEC 42). Empty when the content is closed. */
+  favorites: z.array(profileBookSchema).max(4),
 });
 
 /** Query of the profile tabs. */
@@ -38,15 +49,6 @@ export const profileListQuerySchema = z.object({
 
 export const profileLibraryQuerySchema = profileListQuerySchema.extend({
   status: bookStatusSchema.optional(),
-});
-
-export const profileBookSchema = z.object({
-  /** Always the local work id. */
-  workRef: workRefSchema,
-  title: z.string(),
-  /** Names, in author order. */
-  authors: z.array(z.string()),
-  coverUrl: z.string().nullable(),
 });
 
 export const profileLibraryItemSchema = profileBookSchema.extend({

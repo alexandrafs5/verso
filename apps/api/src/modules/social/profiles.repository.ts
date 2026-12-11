@@ -77,7 +77,7 @@ const shownBooks = {
 
 /**
  * Read only (SPEC 41). The third recorded exception to module boundaries: it reads the user,
- * social, library, catalog, reading, annotation and review tables for the profile routes. Every
+ * social, favorites, library, catalog, reading, annotation and review tables for the profile routes. Every
  * query is filtered by the profile owner.
  */
 @Injectable()
@@ -106,6 +106,25 @@ export class ProfilesRepository {
       this.prisma.follow.count({ where: { followerId: userId } }),
     ]);
     return { followers, following };
+  }
+
+  /**
+   * The pinned books in position order. A favorite whose book is hidden, archived or gone from
+   * the library is left out; its row stays, so the favorite returns with the book.
+   */
+  async findFavorites(userId: string): Promise<ProfileBookRow[]> {
+    const pinned = await this.prisma.profileFavorite.findMany({
+      where: { userId },
+      orderBy: { position: 'asc' },
+      select: { workId: true },
+    });
+    if (pinned.length === 0) return [];
+    const books = await this.prisma.userBook.findMany({
+      where: { userId, ...shownBooks, workId: { in: pinned.map(({ workId }) => workId) } },
+      select: bookSelect,
+    });
+    const byWork = new Map(books.map((book) => [book.work.id, book]));
+    return pinned.flatMap(({ workId }) => byWork.get(workId) ?? []);
   }
 
   /** Newest added first. */

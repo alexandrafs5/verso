@@ -7,6 +7,9 @@ import { ReadingModule } from '../reading/reading.module.js';
 import { ReviewsModule } from '../reviews/reviews.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AnnotationsController } from './annotations.controller.js';
+import { FavoritesController } from './favorites.controller.js';
+import { FavoritesRepository } from './favorites.repository.js';
+import { FavoritesService } from './favorites.service.js';
 import { GoalsController } from './goals.controller.js';
 import { GoalsService } from './goals.service.js';
 import { HomeController } from './home.controller.js';
@@ -40,6 +43,7 @@ import { TagsService } from './tags.service.js';
   controllers: [
     HomeController,
     GoalsController,
+    FavoritesController,
     LibraryController,
     SessionsController,
     AnnotationsController,
@@ -50,6 +54,8 @@ import { TagsService } from './tags.service.js';
   providers: [
     HomeService,
     GoalsService,
+    FavoritesService,
+    FavoritesRepository,
     LibraryService,
     LibrarySessionsService,
     LibraryAnnotationsService,

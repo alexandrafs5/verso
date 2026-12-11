@@ -158,6 +158,10 @@ export const api = {
   put<T>(path: string, schema: z.ZodType<T>, body: unknown, opts?: RequestOptions): Promise<T> {
     return request('PUT', path, schema, { ...opts, body });
   },
+  /** For routes that answer 200 with a body. */
+  deleteJson<T>(path: string, schema: z.ZodType<T>, opts?: RequestOptions): Promise<T> {
+    return request('DELETE', path, schema, opts);
+  },
   /** For routes that answer 204, so there is no body to check. */
   delete(path: string, opts?: RequestOptions): Promise<undefined> {
     return request('DELETE', path, z.undefined(), opts);
