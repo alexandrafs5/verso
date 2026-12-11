@@ -294,8 +294,8 @@ Conventions: primary keys are UUID v7 strings (`id`); timestamps are `timestampt
 
 | Table | Key columns |
 | --- | --- |
-| `Follow` | `followerId`, `followingId`, `createdAt`; PK (`followerId`, `followingId`) |
-| `FollowRequest` | `requesterId`, `targetId`, `createdAt`; unique pair; deleted on accept/decline/cancel |
+| `Follow` | `followerId`, `followingId`, `createdAt`; PK (`followerId`, `followingId`); CHECK no self-follow; deleting either user cascades (SPEC 40) |
+| `FollowRequest` | `id`, `requesterId`, `targetId`, `createdAt`; unique pair; CHECK no self-request; deleted on accept/decline/cancel; deleting either user cascades (SPEC 40) |
 | `Notification` | `userId` (recipient), `type` (FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED, IMPORT_FINISHED, MANUAL_BOOK_APPROVED), `actorId` (nullable), `data` (jsonb), `readAt` |
 | `PushSubscription` | `userId`, `endpoint` (unique), `p256dh`, `auth`, `userAgent` |
 
@@ -332,8 +332,8 @@ All of these are **pure TypeScript classes** with no framework imports, covered 
 | `ReadingLifecycle` | `.../reading/domain/reading-lifecycle.ts` | State machine for a UserBook's status and readings (see below). Returns the list of changes to persist; the service applies them in one transaction. |
 | `StreakCalculator` | `.../reading/domain/streak-calculator.ts` | Input: distinct session `localDate`s and "today" in the user's time zone. Output: current streak, longest streak, last 7 days. No grace days: a day without a session breaks the streak; today without a session doesn't break it yet. |
 | `VisibilityResolver` | `.../social/domain/visibility-resolver.ts` | Resolves an item's effective visibility: item → parent annotation (for notes) → UserBook `annotationVisibility` → user `defaultAnnotationVisibility`. `INHERIT` walks up; the user level is never INHERIT. Returns the value and the level that decided it (`ITEM`, `ANNOTATION`, `BOOK`, `USER`). |
-| `ProfileAccessPolicy` | `.../social/domain/profile-access-policy.ts` | `canViewProfileContent(viewer, owner, isApprovedFollower)`: owner always; public profile everyone; private profile only approved followers. `canShowOnWorkPage(review, author)`: only PUBLIC reviews by PUBLIC profiles. Hidden books (`hiddenFromProfile`) and their annotations and reviews never show to others. |
-| `FollowPolicy` | `.../social/domain/follow-policy.ts` | Following a public profile creates a `Follow`; a private profile creates a `FollowRequest`. Switching a profile to public accepts all pending requests. No self-follow. Removing a follower deletes the `Follow` without blocking. |
+| `ProfileAccessPolicy` | `.../social/domain/profile-access-policy.ts` | `canViewProfileContent(viewer, owner, isApprovedFollower)`: owner always; public profile everyone; private profile only approved followers. `canViewBook`: hidden books (`hiddenFromProfile`) never show to others. `canViewItem`: others see only `PUBLIC` annotations, notes and reviews of visible books. `canShowOnWorkPage(review, author)`: only PUBLIC reviews of non-hidden books by PUBLIC profiles. |
+| `FollowPolicy` | `.../social/domain/follow-policy.ts` | Following a public profile creates a `Follow`; a private profile creates a `FollowRequest`; a repeated follow does nothing. Switching a profile to public accepts all pending requests. No self-follow. Removing a follower deletes the `Follow` without blocking. |
 | `GoodreadsCsvParser` | `.../imports/domain/goodreads-csv-parser.ts` | Parses the Goodreads export (Title, Author, ISBN, ISBN13, My Rating, Exclusive Shelf, Bookshelves, Date Read, Date Added, Read Count, My Review, Number of Pages). Strips Goodreads' `="..."` ISBN wrapping. |
 | `ShelfMapper` | `.../imports/domain/shelf-mapper.ts` | Default mapping: read → READ, currently-reading → READING, to-read → WANT_TO_READ; shelves named like dnf, abandoned, did-not-finish → ABANDONED; all other shelves → tags. User can override per shelf. Star rating × 20 → 0–100. |
 | `GeneratedCover` | `packages/shared/src/generated-cover.ts` | Deterministic color (from a title hash) out of {wine, tobacco, forest, navy, oxblood, slate} for books without a cover. |
