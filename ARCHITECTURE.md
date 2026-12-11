@@ -549,6 +549,7 @@ Conventions:
 | --- | --- | --- |
 | GET | `/v1/me/stats?from=&to=` | Both dates (included) or neither, which is all time. 200 `{ from, to, totals, goal, months, booksPerYear, genres, authors, records }` (`statsResponseSchema`); `goal` only for one calendar year, `booksPerYear` only for all time. 400 `VALIDATION_ERROR`, 401. No rate limit bucket. Cached 10 minutes |
 | GET | `/v1/me/stats/calendar?year=` | 200 `{ year, days: [{ date, pages }] }`, the days with a session. Same errors and cache |
+| GET | `/v1/me/stats/books?genre=\|author=` | Plus the `from`/`to` of `/v1/me/stats`; exactly one of `genre` (slug) and `author` (id). 200 `{ items: [{ userBookId, title, authors, coverUrl, finishedOn, reads }] }`, one row per book, latest finish first; `userBookId` is null for an archived book. Same errors; not cached (SPEC 38) |
 
 **Profiles and social**
 

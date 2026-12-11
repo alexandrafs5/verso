@@ -1,6 +1,6 @@
 # SPEC 38 — Books behind a genre or an author in Stats
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 36, SPEC 37
 > **Date:** 2026-12-10
 > **Objective:** Show which finished books count for a genre or an author on the Stats screen.
