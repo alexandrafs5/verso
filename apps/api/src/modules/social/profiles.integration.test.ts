@@ -267,10 +267,13 @@ describe('profiles (HTTP, real Postgres)', () => {
       const friend = await reader();
       const stranger = await reader();
       await follow(friend, owner);
+      const requester = await reader();
+      await ask(requester, owner);
       await review(owner, await book(owner));
 
       expectProblem(await get(`${owner.username}/reviews`), 403, 'FORBIDDEN');
       expectProblem(await get(`${owner.username}/reviews`, stranger), 403, 'FORBIDDEN');
+      expectProblem(await get(`${owner.username}/reviews`, requester), 403, 'FORBIDDEN');
       expect((await list(owner, friend)).items).toHaveLength(1);
     });
 
@@ -378,12 +381,14 @@ describe('profiles (HTTP, real Postgres)', () => {
       const owner = await reader({ profileVisibility: 'PRIVATE' });
       const friend = await reader();
       const requester = await reader();
+      const stranger = await reader();
       await follow(friend, owner);
       await ask(requester, owner);
       await annotate(owner, await book(owner));
 
       expectProblem(await get(`${owner.username}/highlights`), 403, 'FORBIDDEN');
       expectProblem(await get(`${owner.username}/highlights`, requester), 403, 'FORBIDDEN');
+      expectProblem(await get(`${owner.username}/highlights`, stranger), 403, 'FORBIDDEN');
       expect((await list(owner, friend)).items).toHaveLength(1);
     });
 
@@ -427,7 +432,9 @@ describe('profiles (HTTP, real Postgres)', () => {
     });
 
     it('404s for an unknown username', async () => {
-      expectProblem(await get(`${TAG}_nobody/library`), 404, 'NOT_FOUND');
+      for (const tab of ['library', 'reviews', 'highlights']) {
+        expectProblem(await get(`${TAG}_nobody/${tab}`), 404, 'NOT_FOUND');
+      }
     });
 
     it('leaves hidden and archived books out, also for the owner', async () => {
