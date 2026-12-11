@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type CalendarResponse,
   calendarResponseSchema,
+  type StatsBooksQuery,
+  type StatsBooksResponse,
   type StatsQuery,
   type StatsResponse,
   statsResponseSchema,
@@ -9,7 +11,7 @@ import {
 import type { AuthUser } from '../auth/index.js';
 import { sessionPages } from '../reading/domain/session-pages.js';
 import { UsersService } from '../users/users.service.js';
-import { records, topAuthors, topGenres } from './domain/stats-rankings.js';
+import { booksBehind, records, topAuthors, topGenres } from './domain/stats-rankings.js';
 import {
   byDay,
   goalYear,
@@ -42,6 +44,21 @@ export class StatsService {
       year,
       days: await this.days(user.id, { from: `${year}-01-01`, to: `${year}-12-31` }),
     }));
+  }
+
+  /** Not cached: it is asked for only when a genre or an author is opened (SPEC 38). */
+  async books(user: AuthUser, query: StatsBooksQuery): Promise<StatsBooksResponse> {
+    const range = query.from && query.to ? { from: query.from, to: query.to } : null;
+    const [finished, genres, authors] = await Promise.all([
+      this.repo.finishedReadings(user.id, range),
+      this.repo.genres(user.id),
+      this.repo.authors(user.id),
+    ]);
+    const matches = query.genre
+      ? genres.filter((row) => row.slug === query.genre)
+      : authors.filter((row) => row.authorId === query.author);
+    const workIds = new Set(matches.map((row) => row.workId));
+    return { items: booksBehind(finished, workIds, authors) };
   }
 
   private async compute(user: AuthUser, range: Range): Promise<StatsResponse> {

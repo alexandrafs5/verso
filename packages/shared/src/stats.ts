@@ -91,3 +91,41 @@ export type CalendarQuery = z.infer<typeof calendarQuerySchema>;
 export type StatsResponse = z.infer<typeof statsResponseSchema>;
 export type StatsRecords = StatsResponse['records'];
 export type CalendarResponse = z.infer<typeof calendarResponseSchema>;
+
+/** `GET /v1/me/stats/books`: the period of the stats, and one genre or one author (SPEC 38). */
+export const statsBooksQuerySchema = z
+  .object({
+    from: localDateSchema.optional(),
+    to: localDateSchema.optional(),
+    genre: z.string().min(1).max(60).optional(),
+    author: z.string().uuid().optional(),
+  })
+  .refine((q) => (q.from === undefined) === (q.to === undefined), {
+    message: 'from and to go together',
+  })
+  .refine((q) => q.from === undefined || q.to === undefined || q.from <= q.to, {
+    message: 'from must not be after to',
+  })
+  .refine((q) => (q.genre === undefined) !== (q.author === undefined), {
+    message: 'exactly one of genre and author',
+  });
+
+export const statsBooksResponseSchema = z.object({
+  items: z.array(
+    z.object({
+      /** Null for an archived book: its page does not exist. */
+      userBookId: z.string().uuid().nullable(),
+      title: z.string(),
+      authors: z.array(z.string()),
+      coverUrl: z.string().nullable(),
+      /** The latest finish inside the period. */
+      finishedOn: z.string().nullable(),
+      /** Finished readings inside the period. */
+      reads: z.number().int().min(1),
+    }),
+  ),
+});
+
+export type StatsBooksQuery = z.infer<typeof statsBooksQuerySchema>;
+export type StatsBooksResponse = z.infer<typeof statsBooksResponseSchema>;
+export type StatsBook = StatsBooksResponse['items'][number];

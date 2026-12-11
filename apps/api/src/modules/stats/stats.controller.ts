@@ -3,6 +3,9 @@ import {
   type CalendarQuery,
   calendarQuerySchema,
   type CalendarResponse,
+  type StatsBooksQuery,
+  statsBooksQuerySchema,
+  type StatsBooksResponse,
   type StatsQuery,
   statsQuerySchema,
   type StatsResponse,
@@ -24,6 +27,14 @@ export class StatsController {
     @Query(new ZodValidationPipe(statsQuerySchema)) query: StatsQuery,
   ): Promise<StatsResponse> {
     return this.stats.get(user, query);
+  }
+
+  @Get('books')
+  books(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(statsBooksQuerySchema)) query: StatsBooksQuery,
+  ): Promise<StatsBooksResponse> {
+    return this.stats.books(user, query);
   }
 
   @Get('calendar')

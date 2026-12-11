@@ -76,6 +76,7 @@ export class StatsRepository {
       FROM "UserBook" ub
       JOIN "WorkAuthor" wa ON wa."workId" = ub."workId"
       JOIN "Author" a ON a."id" = wa."authorId"
-      WHERE ub."userId" = ${userId}`;
+      WHERE ub."userId" = ${userId}
+      ORDER BY wa."position"`;
   }
 }

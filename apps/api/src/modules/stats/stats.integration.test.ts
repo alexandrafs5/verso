@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { calendarResponseSchema, problemSchema, statsResponseSchema } from '@verso/shared';
+import {
+  calendarResponseSchema,
+  problemSchema,
+  statsBooksResponseSchema,
+  statsResponseSchema,
+} from '@verso/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -516,5 +521,50 @@ describe('GET /v1/me/stats (HTTP, real Postgres)', () => {
       { date: '2026-03-04', pages: 150 },
       { date: '2026-03-05', pages: 10 },
     ]);
+  });
+
+  describe('/books (SPEC 38)', () => {
+    const books = async (cookie: string, query: string) => {
+      const res = await get(`/books?${query}`, cookie).expect(200);
+      return statsBooksResponseSchema.parse(res.body).items;
+    };
+    const year = 'from=2026-01-01&to=2026-12-31';
+
+    it('lists one row per book of an author, with the reads of the period', async () => {
+      const user = await seed();
+      const dated = await books(user.cookie, `author=${user.ana.id}&${year}`);
+      expect(dated).toEqual([
+        {
+          userBookId: user.long.id,
+          title: `${TAG} long`,
+          authors: [user.ana.name],
+          coverUrl: 'https://covers.test/long.jpg',
+          finishedOn: '2026-03-05',
+          reads: 2,
+        },
+      ]);
+      // All time adds the old book, whose reads add up with its undated one.
+      const all = await books(user.cookie, `author=${user.ana.id}`);
+      expect(all.map((item) => [item.title, item.reads])).toEqual([
+        [`${TAG} long`, 2],
+        [`${TAG} old`, 2],
+      ]);
+    });
+
+    it('lists a genre, without the abandoned book and without a link to an archived one', async () => {
+      const user = await seed();
+      const items = await books(user.cookie, `genre=${TAG}-poetry&${year}`);
+      expect(items.map((item) => [item.title, item.userBookId, item.reads])).toEqual([
+        [`${TAG} quick`, null, 1],
+      ]);
+    });
+
+    it('needs a session and a valid query, and never shows the books of another user', async () => {
+      const user = await seed();
+      const other = await createUser();
+      await get(`/books?author=${user.ana.id}`).expect(401);
+      await get('/books', user.cookie).expect(400);
+      expect(await books(other.cookie, `author=${user.ana.id}`)).toEqual([]);
+    });
   });
 });
