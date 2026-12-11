@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { problemSchema, profileHeaderSchema } from '@verso/shared';
+import { problemSchema, profileHeaderSchema, profileLibraryResponseSchema } from '@verso/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -215,6 +215,76 @@ describe('profiles (HTTP, real Postgres)', () => {
         followingCount: 1,
         booksReadThisYear: 3,
       });
+    });
+  });
+
+  describe('library tab', () => {
+    const list = async (owner: Reader, viewer?: Reader, query = '') => {
+      const res = await get(`${owner.username}/library${query}`, viewer).expect(200);
+      return profileLibraryResponseSchema.parse(res.body);
+    };
+
+    it('is closed on a private profile except to the owner and approved followers', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const stranger = await reader();
+      const requester = await reader();
+      const friend = await reader();
+      await ask(requester, owner);
+      await follow(friend, owner);
+      await book(owner);
+
+      for (const viewer of [undefined, stranger, requester]) {
+        expectProblem(await get(`${owner.username}/library`, viewer), 403, 'FORBIDDEN');
+      }
+      expect((await list(owner, owner)).items).toHaveLength(1);
+      expect((await list(owner, friend)).items).toHaveLength(1);
+    });
+
+    it('404s for an unknown username', async () => {
+      expectProblem(await get(`${TAG}_nobody/library`), 404, 'NOT_FOUND');
+    });
+
+    it('leaves hidden and archived books out, also for the owner', async () => {
+      const owner = await reader();
+      await book(owner, { status: 'READ', rating: 80 }, '2025-05-01');
+      await book(owner, { hiddenFromProfile: true });
+      await book(owner, { archivedAt: new Date() });
+
+      for (const viewer of [undefined, owner]) {
+        const body = await list(owner, viewer);
+        expect(body.items).toHaveLength(1);
+        expect(body.items[0]).toMatchObject({ status: 'READ', rating: 80, readCount: 1 });
+        expect(body.items[0]).not.toHaveProperty('tags');
+        expect(body.counts).toMatchObject({ ALL: 1, READ: 1, WANT_TO_READ: 0 });
+      }
+    });
+
+    it('filters by status without changing the counts and pages newest first', async () => {
+      const owner = await reader();
+      const books = [];
+      for (const day of [1, 2, 3]) {
+        books.push(await book(owner, { addedAt: new Date(`2026-01-0${day}T00:00:00Z`) }));
+      }
+      await book(owner, { status: 'READING', addedAt: new Date('2025-01-01T00:00:00Z') });
+
+      const first = await list(owner, undefined, '?status=WANT_TO_READ&limit=2');
+      const rest = await list(
+        owner,
+        undefined,
+        `?status=WANT_TO_READ&limit=2&cursor=${first.nextCursor}`,
+      );
+
+      expect([...first.items, ...rest.items].map((item) => item.workRef)).toEqual(
+        books.map((b) => b.workId).reverse(),
+      );
+      expect(rest.nextCursor).toBeNull();
+      expect(first.counts).toMatchObject({ ALL: 4, WANT_TO_READ: 3, READING: 1 });
+    });
+
+    it('rejects a bad cursor and a bad query', async () => {
+      const owner = await reader();
+      expectProblem(await get(`${owner.username}/library?cursor=nope`), 400, 'INVALID_CURSOR');
+      expectProblem(await get(`${owner.username}/library?limit=61`), 400, 'VALIDATION_ERROR');
     });
   });
 });

@@ -1,5 +1,11 @@
-import { Controller, Get, Inject, Param, UseGuards } from '@nestjs/common';
-import { type ProfileHeader, usernameParamSchema } from '@verso/shared';
+import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  type ProfileHeader,
+  type ProfileLibraryQuery,
+  profileLibraryQuerySchema,
+  type ProfileLibraryResponse,
+  usernameParamSchema,
+} from '@verso/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentUser, OptionalSessionGuard, type AuthUser } from '../auth/index.js';
 import { ProfilesService } from './profiles.service.js';
@@ -16,5 +22,14 @@ export class ProfilesController {
     @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
   ): Promise<ProfileHeader> {
     return this.profiles.header(user?.id ?? null, username);
+  }
+
+  @Get('library')
+  library(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
+    @Query(new ZodValidationPipe(profileLibraryQuerySchema)) query: ProfileLibraryQuery,
+  ): Promise<ProfileLibraryResponse> {
+    return this.profiles.library(user?.id ?? null, username, query);
   }
 }
