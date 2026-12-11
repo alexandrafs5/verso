@@ -1,6 +1,6 @@
 # SPEC 41 — Profile read endpoints (M8.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 31, SPEC 34, SPEC 40
 > **Date:** 2026-12-11
 > **Objective:** Serve a reader's profile header, library, reviews and highlights to whoever is allowed to see them.
@@ -134,19 +134,19 @@ No bucket, as other plain reads.
 
 ## Acceptance criteria
 
-- [ ] Each of the four routes returns 404 for an unknown username.
-- [ ] A signed-out visitor reads the header and the three tabs of a public profile.
-- [ ] A private profile returns 403 on the three tabs to a visitor, a non-follower and a pending requester.
-- [ ] An approved follower and the owner read the three tabs of a private profile.
-- [ ] A hidden book and an archived book appear in no tab, also for the owner.
-- [ ] A private review and a private highlight appear to nobody, also to the owner.
-- [ ] A public note under a private highlight does not appear.
-- [ ] A private note under a public highlight does not appear.
-- [ ] A highlight that inherits follows the book value, then the user default.
-- [ ] Each tab pages with `cursor` without repeats or gaps.
-- [ ] `ProfilesRepository` performs no write.
-- [ ] `apps/e2e/tests/profiles.spec.ts` passes: public read signed out, private 403, follower access, hidden book, private item.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
+- [x] Each of the four routes returns 404 for an unknown username.
+- [x] A signed-out visitor reads the header and the three tabs of a public profile.
+- [x] A private profile returns 403 on the three tabs to a visitor, a non-follower and a pending requester.
+- [x] An approved follower and the owner read the three tabs of a private profile.
+- [x] A hidden book and an archived book appear in no tab, also for the owner.
+- [x] A private review and a private highlight appear to nobody, also to the owner.
+- [x] A public note under a private highlight does not appear.
+- [x] A private note under a public highlight does not appear.
+- [x] A highlight that inherits follows the book value, then the user default.
+- [x] Each tab pages with `cursor` without repeats or gaps.
+- [x] `ProfilesRepository` performs no write.
+- [x] `apps/e2e/tests/profiles.spec.ts` passes: public read signed out, private 403, follower access, hidden book, private item.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
 UI states: N/A, the task has no screen.
 
