@@ -85,6 +85,56 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('profile: own, another reader, private, and the favorites dialog', async ({
+      page,
+      user,
+      browser,
+    }) => {
+      const context = await browser.newContext();
+      const { newUser, createOnboardedUser } = await import('../support/users');
+      const { mutate } = await import('../support/http');
+      const { setFavorites, workIdOf } = await import('../support/profile-api');
+      const other = newUser('a11y_other');
+      await createOnboardedUser(context.request, other);
+      const shown = await addBook(context.request, WORKS.frankenstein, 'READ');
+      await putReview(context.request, shown, {
+        body: 'A public review.',
+        visibility: 'PUBLIC',
+        containsSpoilers: false,
+      });
+      await addAnnotation(context.request, shown, {
+        type: 'HIGHLIGHT',
+        page: 4,
+        text: 'A public line.',
+        visibility: 'PUBLIC',
+      });
+      await setFavorites(context.request, [await workIdOf(context.request, shown)]);
+      const own = await addBook(page.request, WORKS.pride, 'READ');
+      await setFavorites(page.request, [await workIdOf(page.request, own)]);
+
+      for (const query of ['', '?tab=reviews', '?tab=highlights']) {
+        await page.goto(`/u/${other.username}${query}`);
+        await expect(page.getByRole('heading', { level: 1, name: other.name })).toBeVisible();
+        await expect(page.getByRole('tabpanel').locator('img, article, ul').first()).toBeVisible();
+        await scan(page);
+      }
+
+      await page.goto(`/u/${user.username}`);
+      await expect(page.getByRole('heading', { level: 1, name: user.name })).toBeVisible();
+      await scan(page);
+      await page.getByRole('button', { name: 'Change favorites' }).click();
+      await expect(page.getByRole('dialog', { name: 'Choose favorites' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+
+      await mutate(context.request, 'PATCH', '/api/v1/me/settings', {
+        profileVisibility: 'PRIVATE',
+      });
+      await page.goto(`/u/${other.username}`);
+      await expect(page.getByRole('heading', { name: 'This account is private' })).toBeVisible();
+      await scan(page);
+      await context.close();
+    });
+
     test('stats: empty, a year, a month and an empty range', async ({ page, user }) => {
       void user;
       await page.goto('/stats');
