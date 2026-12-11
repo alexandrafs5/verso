@@ -1,6 +1,6 @@
 # SPEC 40 — Follow tables and social access policies (M8.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 07, SPEC 31
 > **Date:** 2026-12-11
 > **Objective:** Store follows and follow requests, and define who may see and follow whom as pure domain classes.
@@ -101,15 +101,15 @@ Unfollow, cancel and remove follower are plain deletes with no policy decision. 
 
 ## Acceptance criteria
 
-- [ ] `pnpm db:migrate` applies the migration with no drift afterwards.
-- [ ] The database rejects a duplicate `Follow` and a duplicate `FollowRequest` pair.
-- [ ] The database rejects a self-follow and a self-request.
-- [ ] Deleting a user deletes their follows and requests on both sides.
-- [ ] `ProfileAccessPolicy` unit tests cover owner, anonymous, follower and non-follower, for public and private profiles, hidden books and private items.
-- [ ] `FollowPolicy` unit tests cover every row of its table and all four visibility changes.
-- [ ] `SocialModule` exports both classes.
-- [ ] Neither class imports Nest or Prisma.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
+- [x] `pnpm db:migrate` applies the migration with no drift afterwards.
+- [x] The database rejects a duplicate `Follow` and a duplicate `FollowRequest` pair.
+- [x] The database rejects a self-follow and a self-request.
+- [x] Deleting a user deletes their follows and requests on both sides.
+- [x] `ProfileAccessPolicy` unit tests cover owner, anonymous, follower and non-follower, for public and private profiles, hidden books and private items.
+- [x] `FollowPolicy` unit tests cover every row of its table and all four visibility changes.
+- [x] `SocialModule` exports both classes.
+- [x] Neither class imports Nest or Prisma.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
 ## Decisions
 
