@@ -1,6 +1,7 @@
 'use client';
 
 import { type LibraryItem, type ProfileBook, pickCoverTone } from '@verso/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -118,6 +119,9 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
         <div className="py-6 text-center">
           <p className="font-serif text-xl">{t('emptyHeading')}</p>
           <p className="mt-1 text-muted">{t('emptyBody')}</p>
+          <Button asChild className="mt-4">
+            <Link href="/search">{t('searchBooks')}</Link>
+          </Button>
         </div>
       );
     }

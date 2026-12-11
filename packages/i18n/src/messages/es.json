@@ -1078,7 +1078,6 @@
       "selectedEmpty": "Ningún libro elegido",
       "remove": "Quitar {title}",
       "listLabel": "Tu biblioteca",
-      "pick": "Elegir {title}",
       "full": "Elegiste {max} libros. Quita uno para elegir otro.",
       "loading": "Cargando tu biblioteca",
       "errorHeading": "No pudimos cargar tu biblioteca",
@@ -1092,7 +1091,8 @@
       "saveError": "No pudimos guardar tus favoritos. Inténtalo de nuevo.",
       "notInLibrary": "Uno de estos libros ya no está en tu biblioteca. Recarga e inténtalo de nuevo.",
       "loadMore": "Cargar más",
-      "loadingMore": "Cargando más"
+      "loadingMore": "Cargando más",
+      "searchBooks": "Buscar libros"
     },
     "tabsLabel": "Secciones del perfil",
     "tabs": {

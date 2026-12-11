@@ -26,20 +26,22 @@ export class FollowService {
     if (decision.action === 'REJECT') throw selfFollow();
     if (decision.action === 'NONE') return { relationship: decision.state };
 
+    const asked = decision.action === 'REQUEST';
     try {
-      if (decision.action === 'FOLLOW') {
-        await this.repo.createFollow(user.id, target.id);
-        await emitFollowCreated(this.events, { followerId: user.id, followingId: target.id });
-        return { relationship: 'FOLLOWING' };
-      }
-      await this.repo.createRequest(uuidv7(), user.id, target.id);
-      await emitFollowRequested(this.events, { requesterId: user.id, targetId: target.id });
-      return { relationship: 'REQUESTED' };
+      if (asked) await this.repo.createRequest(uuidv7(), user.id, target.id);
+      else await this.repo.createFollow(user.id, target.id);
     } catch (error) {
       // A parallel call wrote the same pair first: this one is the repeat.
       if (!isUniqueViolation(error)) throw error;
       return { relationship: relationshipOf(await this.repo.relation(user.id, target.id)) };
     }
+    // After the write has committed: a listener error never turns it into a failure.
+    if (asked) {
+      await emitFollowRequested(this.events, { requesterId: user.id, targetId: target.id });
+      return { relationship: 'REQUESTED' };
+    }
+    await emitFollowCreated(this.events, { followerId: user.id, followingId: target.id });
+    return { relationship: 'FOLLOWING' };
   }
 
   /** Unfollows, or cancels a pending request. Nothing to remove is the same answer. */

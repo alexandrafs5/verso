@@ -1078,7 +1078,6 @@
       "selectedEmpty": "No books selected",
       "remove": "Remove {title}",
       "listLabel": "Your library",
-      "pick": "Select {title}",
       "full": "You picked {max} books. Remove one to pick another.",
       "loading": "Loading your library",
       "errorHeading": "We could not load your library",
@@ -1092,7 +1091,8 @@
       "saveError": "We could not save your favorites. Try again.",
       "notInLibrary": "One of these books is no longer in your library. Reload and try again.",
       "loadMore": "Load more",
-      "loadingMore": "Loading more"
+      "loadingMore": "Loading more",
+      "searchBooks": "Search books"
     },
     "tabsLabel": "Profile sections",
     "tabs": {

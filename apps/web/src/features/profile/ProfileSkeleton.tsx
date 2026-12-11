@@ -18,6 +18,11 @@ export function ProfileSkeleton({ label }: { label?: string }) {
             <Skeleton className="h-4 w-2/3" />
           </div>
         </div>
+        <div className="grid max-w-[560px] grid-cols-4 gap-3 md:gap-5">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className={cn(COVER, 'w-full')} />
+          ))}
+        </div>
         <TabBodySkeleton />
       </div>
     </div>

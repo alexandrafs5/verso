@@ -32,6 +32,7 @@ export function FavoritesRow({
   isOwner: boolean;
 }) {
   const t = useTranslations('profile.favorites');
+  const tFavorites = useTranslations('profile.favorites');
   const authorLine = useAuthorLine();
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -95,7 +96,10 @@ export function FavoritesRow({
                       focusRing,
                     )}
                   >
-                    <PlusIcon aria-hidden="true" />
+                    <span className="flex flex-col items-center gap-1 px-1 text-center text-[11px] leading-tight">
+                      <PlusIcon aria-hidden="true" />
+                      {tFavorites('empty')}
+                    </span>
                   </button>
                 </li>
               );
