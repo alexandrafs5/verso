@@ -1092,7 +1092,10 @@
       "notInLibrary": "One of these books is no longer in your library. Reload and try again.",
       "loadMore": "Load more",
       "loadingMore": "Loading more",
-      "searchBooks": "Search books"
+      "searchBooks": "Search books",
+      "fromTag": "Fill from a tag",
+      "tagEmpty": "No books with this tag can be pinned.",
+      "tagError": "We could not load this tag. Try again."
     },
     "tabsLabel": "Profile sections",
     "tabs": {

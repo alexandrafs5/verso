@@ -87,6 +87,7 @@ Events, emitted after the write commits: `follow.created` `{ followerId, followi
 - **Header.** Serif name, `@username`, bio, "N followers · N following" as text, "{n} books read this year". The bio is left out when empty.
 - **Follow button** (not on the own profile). Public profile: "Follow". Private profile: "Request to follow". `REQUESTED`: "Requested", a click cancels at once. `FOLLOWING`: "Following", a menu with "Unfollow". The button shows a pending state while the call runs, the header takes the new relationship and counts from the response, and a failure shows a toast and keeps the old state.
 - **Favorites.** Four covers in a row above the tabs, each a link to its work page. For another reader the row shows only the filled covers and is left out with none. The owner always sees four slots; an empty slot is a button "Choose favorites", and a "Choose favorites" button opens the dialog also when slots are filled ("Change favorites").
+- **Fill from a tag.** The dialog has a "Fill from a tag" select with the user's tags (left out with none). Choosing one replaces the selection with the first four books of that tag (library order, hidden books skipped); nothing is saved until "Save favorites". A tag with no pinnable book shows "No books with this tag can be pinned." No new endpoint: it reads `GET /v1/library?tags=`.
 - **Favorites dialog.** Lists the owner's library (title order, "Load more"), without hidden books. Selecting adds the book at the next position, up to four; a selected strip on top shows the order and removes with a button. "Save favorites" calls the PUT and toasts "Favorites updated". Full screen on a phone. Loading: row skeletons. Empty library: "Add books to your library to pick favorites" with a link to search. Error: message and Retry. A failed save keeps the selection and shows an inline error.
 - **Library tab.** Sub-tabs All, Reading, Want to read, Read, Abandoned with the counts of SPEC 41, a cover grid with a rating when present and "×N" for rereads, "Load more". Empty: "No books yet".
 - **Reviews tab.** Cover, title, rating in the viewer's own scale, date, body collapsed when long; a spoiler review shows "This review contains spoilers · Show". Empty: "No reviews yet". "Load more".
@@ -126,6 +127,7 @@ Events, emitted after the write commits: `follow.created` `{ followerId, followi
 - [x] A reader requesting a private profile sees "Requested"; a click cancels it and the button returns to "Request to follow".
 - [x] A private profile without access shows the lock, "This account is private", the button and no tabs.
 - [x] The own profile has no follow button and no "Edit profile".
+- [x] The dialog fills the selection from a tag with its first four pinnable books and saves only on "Save favorites".
 - [x] The owner chooses, reorders by pick order, saves and clears favorites; another reader sees them.
 - [x] The followers and following counts are not links or buttons.
 - [x] The avatar menu "Profile" opens the own profile.
@@ -160,6 +162,7 @@ Events, emitted after the write commits: `follow.created` `{ followerId, followi
 - **Yes:** route `/u/{username}`. Short, no clash with app routes, ready for M8.7.
 - **Yes:** the favorites live in the `library` module, as ARCHITECTURE §7 lists, and the profile header reads them through `ProfilesRepository`, inside its recorded read exception.
 - **Yes:** favorites come from the owner's non-archived, non-hidden library. A favorite can never expose a hidden book.
+- **Yes:** a "Fill from a tag" select in the dialog (added after review, on request). It only fills the selection, so favorites stay an explicit choice. **No:** syncing favorites automatically with a tag named "favoritos": it hides a rule behind a user-chosen name and needs its own spec.
 - **No:** pinning any catalog work. Needs a search inside the dialog and breaks the "only what the owner has" rule.
 - **Yes:** the PUT replaces the whole list. Four items, one call, no ordering endpoints.
 - **Yes:** a favorite row stays when its book leaves the library, and the header filters it. Restoring the book restores the favorite.

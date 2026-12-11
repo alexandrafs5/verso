@@ -6,10 +6,12 @@ import {
   addAnnotation,
   addBook,
   addNote,
+  createTag,
   EDITIONS,
   lifecycle,
   logSession,
   putReview,
+  setBookTags,
   WORKS,
 } from '../support/library-api';
 import { followUser, profile, setFavorites, workIdOf } from '../support/profile-api';
@@ -355,6 +357,36 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  test('fills the selection from a tag, then saves', async ({ page, user }) => {
+    const tag = await createTag(page.request, 'favoritos');
+    const empty = await createTag(page.request, 'vacia');
+    void empty;
+    const books = [WORKS.frankenstein, WORKS.pride, WORKS.moby];
+    for (const work of books) await setBookTags(page.request, await addBook(page.request, work, 'READ'), [tag]);
+    await addBook(page.request, WORKS.emma, 'READ');
+    const hidden = await addBook(page.request, WORKS.dracula, 'READ');
+    await setBookTags(page.request, hidden, [tag]);
+    await mutate(page.request, 'PATCH', `/api/v1/library/${hidden}`, { hiddenFromProfile: true });
+
+    await page.goto(`/u/${user.username}`);
+    await page.getByRole('button', { name: 'Choose favorites (slot 1)' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose favorites' });
+
+    await dialog.getByRole('combobox', { name: 'Fill from a tag' }).click();
+    await page.getByRole('option', { name: 'vacia' }).click();
+    await expect(dialog.getByText('No books with this tag can be pinned.')).toBeVisible();
+
+    await dialog.getByRole('combobox', { name: 'Fill from a tag' }).click();
+    await page.getByRole('option', { name: 'favoritos' }).click();
+    await expect(dialog.getByText('Selected (3 of 4)')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /^Dracula/ })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Save favorites' }).click();
+
+    const favorites = page.getByRole('region', { name: 'Favorites' });
+    await expect(favorites.getByRole('link')).toHaveCount(3);
+    expect(((await profile(page.request, user.username))['favorites'] as unknown[]).length).toBe(3);
   });
 
   test('keeps the picks and shows a message when saving fails', async ({ page, user }) => {

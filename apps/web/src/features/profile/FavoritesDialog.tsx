@@ -24,6 +24,7 @@ import { uniqueBooks, useLibrary } from '@/features/library/use-library';
 import { ApiError } from '@/lib/api-client';
 import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
+import { TagFill } from './TagFill';
 import { useSaveFavorites } from './use-profile';
 
 const MAX = 4;
@@ -204,6 +205,14 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description', { max: MAX })}</DialogDescription>
         </DialogHeader>
+
+        <TagFill
+          max={MAX}
+          onFill={(books) => {
+            setError(null);
+            setSelected(books);
+          }}
+        />
 
         <section aria-labelledby="favorites-selected">
           <h3
