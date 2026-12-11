@@ -1095,7 +1095,9 @@
       "searchBooks": "Buscar libros",
       "fromTag": "Rellenar con una etiqueta",
       "tagEmpty": "Ningún libro de esta etiqueta se puede fijar.",
-      "tagError": "No pudimos cargar esta etiqueta. Inténtalo de nuevo."
+      "tagError": "No pudimos cargar esta etiqueta. Inténtalo de nuevo.",
+      "tagMany": "Mostrando libros con la etiqueta {name}. Elige hasta {max}.",
+      "showAll": "Mostrar todos los libros"
     },
     "tabsLabel": "Secciones del perfil",
     "tabs": {

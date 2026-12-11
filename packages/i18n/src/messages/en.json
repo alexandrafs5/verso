@@ -1095,7 +1095,9 @@
       "searchBooks": "Search books",
       "fromTag": "Fill from a tag",
       "tagEmpty": "No books with this tag can be pinned.",
-      "tagError": "We could not load this tag. Try again."
+      "tagError": "We could not load this tag. Try again.",
+      "tagMany": "Showing books tagged {name}. Pick up to {max}.",
+      "showAll": "Show all books"
     },
     "tabsLabel": "Profile sections",
     "tabs": {

@@ -28,9 +28,13 @@ test.describe('S11 profile on a phone (M8.3)', () => {
     await favorites.getByRole('button', { name: 'Change favorites' }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose favorites' });
     await expect(dialog).toBeVisible();
-    const box = await dialog.boundingBox();
+    // The dialog zooms in: wait for it to settle before measuring.
     const viewport = page.viewportSize();
-    expect(box?.width).toBeGreaterThanOrEqual((viewport?.width ?? 0) - 1);
-    expect(box?.height).toBeGreaterThanOrEqual((viewport?.height ?? 0) - 1);
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box ? [Math.round(box.width), Math.round(box.height)] : null;
+      })
+      .toEqual([viewport?.width, viewport?.height]);
   });
 });

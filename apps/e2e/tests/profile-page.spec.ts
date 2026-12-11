@@ -389,6 +389,38 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
     expect(((await profile(page.request, user.username))['favorites'] as unknown[]).length).toBe(3);
   });
 
+  test('lets the user choose among the books of a tag that has more than four', async ({
+    page,
+    user,
+  }) => {
+    const tag = await createTag(page.request, 'favoritos');
+    const works = [WORKS.frankenstein, WORKS.pride, WORKS.moby, WORKS.dracula, WORKS.emma];
+    for (const work of works) {
+      await setBookTags(page.request, await addBook(page.request, work, 'READ'), [tag]);
+    }
+    await addBook(page.request, WORKS.pedro, 'READ');
+
+    await page.goto(`/u/${user.username}`);
+    await page.getByRole('button', { name: 'Choose favorites (slot 1)' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose favorites' });
+    await dialog.getByRole('combobox', { name: 'Fill from a tag' }).click();
+    await page.getByRole('option', { name: 'favoritos' }).click();
+
+    await expect(dialog.getByText('Showing books tagged favoritos. Pick up to 4.')).toBeVisible();
+    await expect(dialog.getByText('Selected (0 of 4)')).toBeVisible();
+    await expect(dialog.getByRole('list', { name: 'Your library' }).getByRole('listitem')).toHaveCount(5);
+    await expect(dialog.getByRole('button', { name: /^Pedro/ })).toHaveCount(0);
+    await dialog.getByRole('button', { name: /^Emma/ }).click();
+    await dialog.getByRole('button', { name: /^Dracula/ }).click();
+    await expect(dialog.getByText('Selected (2 of 4)')).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Show all books' }).click();
+    await expect(dialog.getByRole('button', { name: /^Pedro/ })).toBeVisible();
+    await expect(dialog.getByText('Selected (2 of 4)')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Save favorites' }).click();
+    await expect(page.getByRole('region', { name: 'Favorites' }).getByRole('link')).toHaveCount(2);
+  });
+
   test('keeps the picks and shows a message when saving fails', async ({ page, user }) => {
     await addBook(page.request, WORKS.frankenstein, 'READ');
     await page.goto(`/u/${user.username}`);

@@ -51,7 +51,8 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
   const t = useTranslations('profile.favoritesDialog');
   const tCommon = useTranslations('common');
   const authorLine = useAuthorLine();
-  const library = useLibrary(LIBRARY_PARAMS);
+  const [tagFilter, setTagFilter] = useState<{ id: string; name: string } | null>(null);
+  const library = useLibrary(tagFilter ? { ...LIBRARY_PARAMS, tags: [tagFilter.id] } : LIBRARY_PARAMS);
   const save = useSaveFavorites(username);
   const [selected, setSelected] = useState<ProfileBook[]>(current);
   const [error, setError] = useState<string | null>(null);
@@ -208,11 +209,25 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
 
         <TagFill
           max={MAX}
-          onFill={(books) => {
+          value={tagFilter?.id ?? null}
+          onResult={(result) => {
             setError(null);
-            setSelected(books);
+            if (result.kind === 'fill') {
+              setTagFilter(null);
+              setSelected(result.books);
+            } else {
+              setTagFilter(result.tag);
+            }
           }}
         />
+        {tagFilter ? (
+          <p role="status" className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+            {t('tagMany', { name: tagFilter.name, max: MAX })}
+            <Button variant="link" size="sm" onClick={() => setTagFilter(null)}>
+              {t('showAll')}
+            </Button>
+          </p>
+        ) : null}
 
         <section aria-labelledby="favorites-selected">
           <h3
