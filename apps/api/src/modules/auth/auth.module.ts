@@ -7,6 +7,7 @@ import { AuthHandlerMiddleware } from './auth-handler.middleware.js';
 import { createAuth } from './auth.js';
 import { AUTH } from './auth.constants.js';
 import { AdminGuard } from './admin.guard.js';
+import { OptionalSessionGuard } from './optional-session.guard.js';
 import { SessionGuard } from './session.guard.js';
 
 @Module({
@@ -22,9 +23,10 @@ import { SessionGuard } from './session.guard.js';
     AuthEmailService,
     AuthHandlerMiddleware,
     SessionGuard,
+    OptionalSessionGuard,
     AdminGuard,
   ],
-  exports: [AUTH, SessionGuard, AdminGuard],
+  exports: [AUTH, SessionGuard, OptionalSessionGuard, AdminGuard],
 })
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

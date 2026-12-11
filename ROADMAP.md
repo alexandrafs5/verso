@@ -98,7 +98,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M8. Profiles and social
 
 - [x] **M8.1** Follow and FollowRequest tables; `ProfileAccessPolicy` and `FollowPolicy` with unit tests.
-- [ ] **M8.2** Profile endpoints (header, library, reviews, highlights) with access checks + integration tests for every rule.
+- [x] **M8.2** Profile endpoints (header, library, reviews, highlights) with access checks + integration tests for every rule.
 - [ ] **M8.3** S11 profile (own and others'), four favorites, private-profile view, follow/requested/following button.
 - [ ] **M8.4** Followers/following modal, remove follower, pending requests with accept/decline; switching to public accepts pending requests.
 - [ ] **M8.5** User search (S2 Users tab and quick results); Settings → Privacy (profile visibility, defaults, hidden books list).
