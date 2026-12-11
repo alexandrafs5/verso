@@ -20,6 +20,8 @@ export const queryKeys = {
   bookReview: (id: string) => ['book', id, 'review'] as const,
   /** The Home aggregate (S1). */
   home: ['home'] as const,
+  stats: (from?: string, to?: string) => ['stats', from ?? null, to ?? null] as const,
+  statsCalendar: (year: number) => ['stats', 'calendar', year] as const,
   /** The yearly goal of one year (Settings). */
   goal: (year: number) => ['goal', year] as const,
   /** Every library list starts with this. */

@@ -955,5 +955,73 @@
       "cancel": "Cancelar",
       "error": "No pudimos eliminarla. Inténtalo de nuevo."
     }
+  },
+  "stats": {
+    "title": "Estadísticas",
+    "loading": "Cargando tus estadísticas",
+    "errorTitle": "No pudimos cargar tus estadísticas",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "emptyHeading": "Tus estadísticas aparecen después de tu primera sesión",
+    "emptyBody": "Registra tu avance en un libro que estés leyendo.",
+    "emptyAction": "Ir a la biblioteca",
+    "emptyPeriod": "No hay lectura en este periodo",
+    "period": {
+      "label": "Periodo",
+      "year": "Año",
+      "month": "Mes",
+      "custom": "Rango",
+      "all": "Siempre"
+    },
+    "yearField": "Año",
+    "monthField": "Mes",
+    "from": "Desde",
+    "to": "Hasta",
+    "rangeMissing": "Elige las dos fechas",
+    "rangeOrder": "La fecha final es anterior a la inicial",
+    "headline": {
+      "label": "Totales",
+      "booksFinished": "Libros terminados",
+      "pagesRead": "Páginas leídas",
+      "avgPagesPerDay": "Páginas por día",
+      "longestStreak": "Racha más larga",
+      "days": "{count, plural, one {# día} other {# días}}"
+    },
+    "goal": {
+      "heading": "Meta anual",
+      "progress": "{finished} de {target, plural, one {# libro} other {# libros}}",
+      "barLabel": "Libros leídos en {year}",
+      "set": "Fijar una meta"
+    },
+    "charts": {
+      "pagesPerDay": "Páginas por día",
+      "pagesPerMonth": "Páginas por mes",
+      "booksPerYear": "Libros por año",
+      "pace": "Ritmo de lectura",
+      "genres": "Géneros",
+      "pages": "Páginas",
+      "books": "Libros",
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año",
+      "genre": "Género"
+    },
+    "authors": {
+      "heading": "Autores más leídos",
+      "books": "{count, plural, one {# libro} other {# libros}}",
+      "cover": "Portada de un libro de {author}"
+    },
+    "records": {
+      "heading": "Récords",
+      "longestBook": "Libro más largo",
+      "fastestRead": "Lectura más rápida",
+      "highestRated": "Mejor valorado",
+      "pages": "{count, plural, one {# página} other {# páginas}}",
+      "pagesPerDay": "{count, plural, one {# página} other {# páginas}} por día",
+      "none": "Sin datos todavía"
+    },
+    "notes": {
+      "abandoned": "Los libros abandonados no cuentan.",
+      "unknownDates": "{count, plural, one {# libro sin fecha cuenta} other {# libros sin fecha cuentan}} solo en Siempre."
+    }
   }
 }
