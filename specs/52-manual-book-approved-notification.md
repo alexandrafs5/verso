@@ -55,18 +55,18 @@ Each step leaves the system green and is committed on its own.
 
 API:
 
-- [ ] Approving a pending manual book creates exactly one `MANUAL_BOOK_APPROVED` notification for its creator, with `actor` null and `data = { workId, title }`, unread.
-- [ ] `GET /v1/notifications` and `GET /v1/notifications/unread-count` of the creator show it; no other user gets one.
-- [ ] Rejecting or merging a book creates no notification.
-- [ ] A second approve on the same book is 409 `REVIEW_NOT_PENDING` and creates no second notification.
-- [ ] A book whose creator account is gone (`createdById` null) approves with 204 and creates no notification.
-- [ ] A listener failure does not fail the approve: the book is still `PUBLIC` and `APPROVED`.
-- [ ] If the approve update loses a race (409), no notification is written.
-- [ ] An admin who approves their own book gets the notification like any creator.
+- [x] Approving a pending manual book creates exactly one `MANUAL_BOOK_APPROVED` notification for its creator, with `actor` null and `data = { workId, title }`, unread.
+- [x] `GET /v1/notifications` and `GET /v1/notifications/unread-count` of the creator show it; no other user gets one.
+- [x] Rejecting or merging a book creates no notification.
+- [x] A second approve on the same book is 409 `REVIEW_NOT_PENDING` and creates no second notification.
+- [x] A book whose creator account is gone (`createdById` null) approves with 204 and creates no notification.
+- [x] A listener failure does not fail the approve: the book is still `PUBLIC` and `APPROVED`.
+- [x] If the approve update loses a race (409), no notification is written.
+- [x] An admin who approves their own book gets the notification like any creator.
 
 Web:
 
-- [ ] The creator sees the row "Your book “{title}” was approved" in the bell panel and on `/notifications`, with the unread dot; clicking it marks it read and opens `/works/{workId}`, which now loads for any user.
+- [x] The creator sees the row "Your book “{title}” was approved" in the bell panel and on `/notifications`, with the unread dot; clicking it marks it read and opens `/works/{workId}`, which now loads for any user.
 
 ### UI states
 
@@ -76,7 +76,7 @@ N/A: no screen or component changes. The row and its states belong to SPEC 48 an
 
 - Unit: `apps/api/src/modules/notifications/domain/notification-drafts.test.ts`.
 - Integration: `apps/api/src/modules/admin/admin.integration.test.ts` (new cases above).
-- e2e: `apps/e2e/tests/admin-manual-books.spec.ts` and, if touched, `notifications.spec.ts`. Cases: creator creates a manual book, admin approves it in the UI, creator's bell shows 1 unread, the row opens the public work page; reject creates no notification; the admin sees no notification for it. No new a11y or mobile case: no layout is new. No new strings, so no Spanish case.
+- e2e: `apps/e2e/tests/admin-manual-books.spec.ts` and, if touched, `notifications.spec.ts`. Cases: creator creates a manual book, admin approves it in the UI, creator's bell shows 1 unread, the row opens the public work page; reject creates no notification; a stranger gets none. No new a11y or mobile case: no layout is new. No new strings, so no Spanish case.
 
 ## Decisions
 
