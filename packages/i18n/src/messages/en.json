@@ -57,6 +57,7 @@
     "title": "Library",
     "loading": "Loading your library",
     "addBook": "Add book",
+    "addManually": "Add manually",
     "sortLabel": "Sort by",
     "sort": {
       "added": "Date added",

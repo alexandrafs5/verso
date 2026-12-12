@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/verso';
 import { focusRing } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 import { searchHref } from './search-href';
-import { SearchResultsList } from './SearchResultsList';
+import { ManualAddLink, SearchResultsList } from './SearchResultsList';
 import { panelId, SearchTabs, type SearchTab, tabId } from './SearchTabs';
 import { UsersResultsList } from './UsersResultsList';
 import { flattenSearchPages, useSearchBooks } from './use-search-books';
@@ -160,9 +160,13 @@ export function SearchPage() {
                 </li>
               ))}
             </ul>
+            <ManualAddLink />
           </div>
         ) : (
-          <EmptyState heading={t('page.promptHeading')} description={t('page.promptBody')} />
+          <>
+            <EmptyState heading={t('page.promptHeading')} description={t('page.promptBody')} />
+            <ManualAddLink />
+          </>
         )}
       </div>
     </div>

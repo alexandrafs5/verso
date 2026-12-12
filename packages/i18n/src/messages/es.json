@@ -57,6 +57,7 @@
     "title": "Biblioteca",
     "loading": "Cargando tu biblioteca",
     "addBook": "Añadir libro",
+    "addManually": "Añadir a mano",
     "sortLabel": "Ordenar por",
     "sort": {
       "added": "Fecha en que se añadió",

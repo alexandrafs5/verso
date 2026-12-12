@@ -57,6 +57,25 @@ describe('SearchPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('offers the manual add link before any search, with and without recents', () => {
+    stubFetch(() => json({}));
+    const { unmount } = renderWithProviders(<SearchPage />);
+    expect(screen.getByRole('link', { name: 'Add it manually' })).toHaveAttribute(
+      'href',
+      '/books/new',
+    );
+    unmount();
+
+    window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(['rulfo']));
+    resetRecentSearchesMemory();
+    renderWithProviders(<SearchPage />);
+    expect(screen.getByRole('button', { name: 'rulfo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Add it manually' })).toHaveAttribute(
+      'href',
+      '/books/new',
+    );
+  });
+
   it('renders rows linking to the encoded work ref', async () => {
     nav.search = 'q=Pedro+P%C3%A1ramo';
     stubFetch(() =>
@@ -78,7 +97,10 @@ describe('SearchPage', () => {
     expect(screen.getByRole('button', { name: 'Want to read: Pedro Páramo' })).toBeVisible();
     // The control sits beside the row link, never inside it.
     expect(document.querySelector('a button')).toBeNull();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Books2', 'Users (0)']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Books2',
+      'Users (0)',
+    ]);
   });
 
   it('adds from a row, then shows the status and links the saved work without a request', async () => {
