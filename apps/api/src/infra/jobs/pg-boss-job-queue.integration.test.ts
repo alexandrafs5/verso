@@ -68,6 +68,21 @@ describe('PgBossJobQueue (real Postgres)', () => {
     await queue.deleteQueue(single);
   });
 
+  it('throttles a keyed job to one per slot even after the first one completed', async () => {
+    const throttled = `${name}-throttled`;
+    const runs: object[] = [];
+    queue.work(throttled, async (data) => {
+      runs.push(data);
+    });
+    const opts = { singletonKey: 'daily', singletonSeconds: 86_400 };
+    await queue.enqueue(throttled, { n: 1 }, opts);
+    expect(await waitFor(() => runs[0])).toEqual({ n: 1 });
+    await queue.enqueue(throttled, { n: 2 }, opts);
+    await new Promise((resolve) => setTimeout(resolve, 12_000));
+    expect(runs).toHaveLength(1);
+    await queue.deleteQueue(throttled);
+  }, 40_000);
+
   it('keeps every job that has no singletonKey', async () => {
     const keyless = `${name}-keyless`;
     const later = new Date(Date.now() + 3_600_000);

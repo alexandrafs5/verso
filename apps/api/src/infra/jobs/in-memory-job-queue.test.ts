@@ -39,6 +39,24 @@ describe('InMemoryJobQueue', () => {
     expect(queue.pending).toHaveLength(1);
   });
 
+  it('drops a throttled job with the same key even after the first one ran', async () => {
+    const queue = new InMemoryJobQueue();
+    queue.work('demo', async () => {});
+    const opts = { singletonKey: 'daily', singletonSeconds: 86_400 };
+    await queue.enqueue('demo', {}, opts);
+    await queue.runPending('demo');
+    await queue.enqueue('demo', {}, opts);
+    expect(queue.pending).toHaveLength(0);
+  });
+
+  it('throttles per name and key', async () => {
+    const queue = new InMemoryJobQueue();
+    await queue.enqueue('demo', {}, { singletonKey: 'a', singletonSeconds: 60 });
+    await queue.enqueue('demo', {}, { singletonKey: 'b', singletonSeconds: 60 });
+    await queue.enqueue('other', {}, { singletonKey: 'a', singletonSeconds: 60 });
+    expect(queue.pending).toHaveLength(3);
+  });
+
   it('throws when a name has no worker', async () => {
     await expect(new InMemoryJobQueue().runPending('demo')).rejects.toThrow(/No worker/);
   });
