@@ -389,4 +389,65 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       );
     });
   });
+
+  describe('switch to public', () => {
+    const patch = (viewer: Reader, profileVisibility: 'PUBLIC' | 'PRIVATE') =>
+      request(server)
+        .patch('/api/v1/me/settings')
+        .set('Origin', ORIGIN)
+        .set('Cookie', viewer.cookie)
+        .send({ profileVisibility });
+
+    it('accepts every pending request and emits one event each', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const a = await reader();
+      const b = await reader();
+      await ask(a, owner);
+      await ask(b, owner);
+
+      await patch(owner, 'PUBLIC').expect(200);
+
+      expect(await prisma.followRequest.count({ where: { targetId: owner.id } })).toBe(0);
+      expect(await relationshipOf(a, owner)).toBe('FOLLOWING');
+      expect(await relationshipOf(b, owner)).toBe('FOLLOWING');
+      const mine = accepted.filter((e) => e.followingId === owner.id);
+      expect(mine.map((e) => e.followerId).sort()).toEqual([a.id, b.id].sort());
+    });
+
+    it('keeps an existing follow and does not duplicate it', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      await followedBy(fan, owner, '2026-07-01T10:00:00Z');
+      await ask(fan, owner);
+      await patch(owner, 'PUBLIC').expect(200);
+      expect(await prisma.follow.count({ where: { followingId: owner.id } })).toBe(1);
+    });
+
+    it('accepts nothing when the value does not change', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      await ask(fan, owner);
+      await patch(owner, 'PRIVATE').expect(200);
+      expect(await prisma.followRequest.count({ where: { targetId: owner.id } })).toBe(1);
+    });
+
+    it('removes no follow and no request when going from public to private', async () => {
+      const owner = await reader();
+      const fan = await reader();
+      await followedBy(fan, owner, '2026-07-02T10:00:00Z');
+      await patch(owner, 'PRIVATE').expect(200);
+      expect(await prisma.follow.count({ where: { followingId: owner.id } })).toBe(1);
+    });
+
+    it('a second switch finds nothing left to accept', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      await ask(fan, owner);
+      await patch(owner, 'PUBLIC').expect(200);
+      const before = accepted.filter((e) => e.followingId === owner.id).length;
+      await patch(owner, 'PRIVATE').expect(200);
+      await patch(owner, 'PUBLIC').expect(200);
+      expect(accepted.filter((e) => e.followingId === owner.id)).toHaveLength(before);
+    });
+  });
 });

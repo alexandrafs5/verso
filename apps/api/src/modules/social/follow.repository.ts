@@ -70,6 +70,32 @@ export class FollowRepository {
     });
   }
 
+  /**
+   * Accepts every pending request to `targetId` in one transaction. Returns the requester ids it
+   * turned into follows. Safe to run twice: the second run finds nothing.
+   */
+  acceptAllRequests(targetId: string): Promise<string[]> {
+    return this.prisma.$transaction(async (tx) => {
+      const pending = await tx.followRequest.findMany({
+        where: { targetId },
+        select: { id: true, requesterId: true },
+      });
+      if (pending.length === 0) return [];
+      const { count } = await tx.followRequest.deleteMany({
+        where: { id: { in: pending.map(({ id }) => id) } },
+      });
+      if (count !== pending.length) throw new Error('Follow requests changed during accept all');
+      await tx.follow.createMany({
+        data: pending.map(({ requesterId }) => ({
+          followerId: requesterId,
+          followingId: targetId,
+        })),
+        skipDuplicates: true,
+      });
+      return pending.map(({ requesterId }) => requesterId);
+    });
+  }
+
   /** True when a request was deleted. */
   async declineRequest(id: string, targetId: string): Promise<boolean> {
     const { count } = await this.prisma.followRequest.deleteMany({ where: { id, targetId } });

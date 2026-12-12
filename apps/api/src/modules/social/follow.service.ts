@@ -85,6 +85,14 @@ export class FollowService {
     }
   }
 
+  /** The profile turned public: every pending request becomes a follow (SPEC 43). Idempotent. */
+  async acceptAllPending(userId: string): Promise<void> {
+    const followerIds = await this.repo.acceptAllRequests(userId);
+    for (const followerId of followerIds) {
+      await emitFollowAccepted(this.events, { followerId, followingId: userId });
+    }
+  }
+
   /** Removes a follower without blocking. Nothing to remove is the same answer. */
   async removeFollower(user: AuthUser, followerId: string): Promise<void> {
     if (followerId === user.id) throw selfFollow();
