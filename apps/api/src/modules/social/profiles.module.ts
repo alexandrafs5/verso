@@ -9,12 +9,18 @@ import { FollowService } from './follow.service.js';
 import { ProfilesController } from './profiles.controller.js';
 import { ProfilesRepository } from './profiles.repository.js';
 import { ProfilesService } from './profiles.service.js';
+import { UserSearchController } from './user-search.controller.js';
 import { SocialModule } from './social.module.js';
 
 /** The profile and follow routes, apart from the policies that other modules import. */
 @Module({
   imports: [AuthModule, RateLimitModule, SocialModule],
-  controllers: [ProfilesController, FollowController, FollowRequestsController],
+  controllers: [
+    ProfilesController,
+    FollowController,
+    FollowRequestsController,
+    UserSearchController,
+  ],
   providers: [ProfilesService, ProfilesRepository, FollowService, FollowRepository, FollowListener],
 })
 export class ProfilesModule {}

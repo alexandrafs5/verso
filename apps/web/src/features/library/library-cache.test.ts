@@ -58,6 +58,19 @@ describe('applyAddedBook', () => {
     for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   });
 
+  it('leaves cached user searches alone (SPEC 44)', () => {
+    const client = seeded();
+    const users = {
+      pages: [{ items: [{ id: 'u1' }], nextCursor: null, total: 1 }],
+      pageParams: [undefined],
+    };
+    client.setQueryData(queryKeys.searchUsers('ali'), users);
+
+    applyAddedBook(client, ['ol:OL1W'], added);
+
+    expect(client.getQueryData(queryKeys.searchUsers('ali'))).toEqual(users);
+  });
+
   it('fills the status and links list rows to the saved work', () => {
     const client = seeded();
 

@@ -13,6 +13,7 @@ import { LIBRARY_PATH } from './use-add-to-library';
 function refreshRemovalData(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: queryKeys.tags });
   void client.invalidateQueries({ queryKey: queryKeys.archived });
+  void client.invalidateQueries({ queryKey: queryKeys.hidden });
 }
 
 function useRemovalFailure(action: 'archive' | 'delete' | 'restore') {

@@ -21,6 +21,9 @@ import {
   archivedQuerySchema,
   type ArchivedResponse,
   type BookTagsResponse,
+  type HiddenQuery,
+  hiddenQuerySchema,
+  type HiddenResponse,
   type LibraryDetail,
   type LibraryQuery,
   libraryQuerySchema,
@@ -65,6 +68,15 @@ export class LibraryController {
     @Query(new ZodValidationPipe(archivedQuerySchema)) query: ArchivedQuery,
   ): Promise<ArchivedResponse> {
     return this.libraryList.listArchived(user, query);
+  }
+
+  /** Declared before `GET :id`, as `archived` is (SPEC 44). */
+  @Get('hidden')
+  hidden(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(hiddenQuerySchema)) query: HiddenQuery,
+  ): Promise<HiddenResponse> {
+    return this.libraryList.listHidden(user, query);
   }
 
   @Get(':id')

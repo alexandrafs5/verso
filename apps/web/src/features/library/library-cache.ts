@@ -49,7 +49,8 @@ function changedEdit(changed: LibraryStatus): Edit {
  * carry none.
  */
 function isCatalogView({ queryKey: [scope, kind, , extra] }: Query): boolean {
-  if (scope === 'search') return true;
+  // The user search (SPEC 44) shares the scope and carries no library status.
+  if (scope === 'search') return kind === 'books';
   if (scope !== 'catalog') return false;
   return kind === 'author' || kind === 'series' || (kind === 'work' && extra === undefined);
 }

@@ -174,3 +174,12 @@ export async function readingCalendar(request: APIRequestContext, year: number):
   if (!res.ok()) throw new Error(`GET calendar failed: ${res.status()}`);
   return (await res.json()) as Json;
 }
+
+/** Hides or shows a book on the signed-in user's own profile. */
+export async function hideBook(
+  request: APIRequestContext,
+  userBookId: string,
+  hidden = true,
+): Promise<void> {
+  await mutate(request, 'PATCH', `/api/v1/library/${userBookId}`, { hiddenFromProfile: hidden });
+}

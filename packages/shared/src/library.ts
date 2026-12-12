@@ -233,6 +233,27 @@ export const archivedResponseSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 
+/** Query of `GET /v1/library/hidden` (SPEC 44): the same paging as the archived list. */
+export const hiddenQuerySchema = archivedQuerySchema;
+
+export const hiddenItemSchema = z.object({
+  userBookId: z.string().uuid(),
+  /** Always the local work id. */
+  workRef: workRefSchema,
+  title: z.string(),
+  /** Names, in author order. */
+  authors: z.array(z.string()),
+  coverUrl: z.string().nullable(),
+});
+
+export const hiddenResponseSchema = z.object({
+  items: z.array(hiddenItemSchema),
+  nextCursor: z.string().nullable(),
+});
+
+export type HiddenQuery = z.infer<typeof hiddenQuerySchema>;
+export type HiddenItem = z.infer<typeof hiddenItemSchema>;
+export type HiddenResponse = z.infer<typeof hiddenResponseSchema>;
 export type ArchivedQuery = z.infer<typeof archivedQuerySchema>;
 export type ArchivedItem = z.infer<typeof archivedItemSchema>;
 export type ArchivedResponse = z.infer<typeof archivedResponseSchema>;

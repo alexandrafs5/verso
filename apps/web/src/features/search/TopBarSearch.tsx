@@ -13,11 +13,14 @@ import { searchHref } from './search-href';
 import { useRecentSearches } from './use-recent-searches';
 import { useSearchShortcut } from './use-search-shortcut';
 import { useSearchBooks } from './use-search-books';
+import { useSearchUsers } from './use-search-users';
 import { workHref } from './SearchResultRow';
+import { profileHref } from '@/features/profile/profile-params';
 
 export const QUICK_DEBOUNCE_MS = 250;
 export const QUICK_MIN_LENGTH = 2;
 export const QUICK_MAX_RESULTS = 5;
+export const QUICK_MAX_USERS = 5;
 
 export function TopBarSearch({ className }: { className?: string }) {
   const t = useTranslations('search');
@@ -46,6 +49,13 @@ export function TopBarSearch({ className }: { className?: string }) {
     keepPrevious: true,
   });
 
+  const usersQuery = useSearchUsers({ q: debounced, keepPrevious: true });
+  // A failed or empty users request draws no group; the books keep their own states (SPEC 44).
+  const users = useMemo(
+    () => (searching ? (usersQuery.data?.pages[0]?.items ?? []).slice(0, QUICK_MAX_USERS) : []),
+    [searching, usersQuery.data],
+  );
+
   const works = useMemo(
     () => (query.data?.pages[0]?.items ?? []).slice(0, QUICK_MAX_RESULTS),
     [query.data],
@@ -59,7 +69,11 @@ export function TopBarSearch({ className }: { className?: string }) {
   }
 
   const options: QuickOption[] = searching
-    ? [...works.map((work): QuickOption => ({ kind: 'work', work })), { kind: 'all' }]
+    ? [
+        ...works.map((work): QuickOption => ({ kind: 'work', work })),
+        ...users.map((user): QuickOption => ({ kind: 'user', user })),
+        { kind: 'all' },
+      ]
     : recents.items.map((item): QuickOption => ({ kind: 'recent', text: item }));
   const showPanel = open && (searching || recents.items.length > 0);
   const active = activeIndex >= 0 && activeIndex < options.length ? activeIndex : -1;
@@ -88,6 +102,9 @@ export function TopBarSearch({ className }: { className?: string }) {
     if (option.kind === 'work') {
       close();
       router.push(workHref(option.work.ref));
+    } else if (option.kind === 'user') {
+      close();
+      router.push(profileHref(option.user.username));
     } else if (option.kind === 'recent') {
       setText(option.text);
       go(option.text);
@@ -172,7 +189,8 @@ export function TopBarSearch({ className }: { className?: string }) {
               query={trimmed}
               status={status}
               works={works}
-              footerIndex={works.length}
+              users={users}
+              footerIndex={works.length + users.length}
               activeIndex={active}
               optionId={optionId}
               onActivate={activate}

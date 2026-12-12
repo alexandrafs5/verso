@@ -131,7 +131,7 @@ A horizontal top bar, editorial in feel, on every signed-in screen:
 
 ### Search behavior \[F1\]
 
-Typing in the top-bar field opens a dropdown with quick results: **Books** (max 5 works) in F1, and a **Users** group (max 5) that arrives with user search in M8.5 [F2]. Enter opens the full search results page. Recent searches show when the field is focused and empty. A genre alone is a valid search: `/search?genre=<subject>` (the target of the S3 genre chips) lists books of that subject, most editions first, with an empty field and a removable chip (SPEC 18).
+Typing in the top-bar field opens a dropdown with quick results: **Books** (max 5 works) in F1, and a **Users** group (max 5) under it, from user search (M8.5, SPEC 44). It shows once the query has 2 characters; a failed or empty users request draws no group and leaves the books alone. A user row shows avatar, name, @username and a lock badge for a private profile, and opens the profile. Enter opens the full search results page. Recent searches show when the field is focused and empty. A genre alone is a valid search: `/search?genre=<subject>` (the target of the S3 genre chips) lists books of that subject, most editions first, with an empty field and a removable chip (SPEC 18).
 
 ### Responsive
 
@@ -235,10 +235,10 @@ End: lands on Home in its empty state.
 
 ### S2. Search results
 
-- Query field at top, tabs **Books** and **Users** with counts. F1 ships the Books list only, with a "Books" heading and no tabs or counts (the API returns no total). Tabs, counts and Users arrive with user search in M8.5 [F2].
+- Query field at top, tabs **Books** and **Users**. Books has no count (the API returns no total, SPEC 44); Users shows its total, "Users (3)". The tab lives in the URL (`?tab=users`) and a genre search shows no tabs.
 - **Books:** Near-duplicate works are merged into one row, and 1-edition entries stay folded until the single "Load more" button after the list is pressed, which also loads the next page when there is one (M3.3b); the design has no second button. List rows — cover thumbnail, title (serif), author(s), first publication year, number of editions ("12 editions"). A long author list shows three names and "and N more", here and wherever authors are listed. If the book is in the user's library, its row shows the status in the Add-to-library control, and the row links to the saved work. Click → Work page.
 - Quick action on each row: the Add-to-library control (below), also on the folded rows once shown. At the right end of the row from tablet width, under the book text on phones (from the row edge on narrow phones: below 380px here, below 420px on S6, so it fits). The top-bar quick results have no control and no badge.
-- **Users** (M8.5 [F2]): avatar, display name, @username, "Private" lock badge if applicable. Click → Profile (follow button lives only there).
+- **Users** (M8.5, SPEC 44): avatar, display name, @username, "Private" lock badge if applicable. Click → Profile (follow button lives only there). Matching is by prefix on username and name (and any later word of the name), at least 2 characters, never the caller. "Load more" pages the list. Empty: "No users match ‘{query}’". A 1-character query says "Type at least 2 characters to search users" and sends nothing. Error: message and Retry.
 - "Can't find your book? Add it manually" link at the bottom of book results → S14.
 - Empty: "No books match ‘{query}’" + manual add link. Error and loading states as global.
 
@@ -353,12 +353,12 @@ The most important screen.
 
 ### S13. Settings
 
-A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It lists only the sections already built; `/settings` opens the first of them (Tags until the others arrive):
+A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It lists only the sections already built; `/settings` opens the first of them (Privacy until the others arrive):
 
 1. **Profile:** photo, display name, username, bio.
 2. **Account:** email (change with verification), password, link/unlink Google.
 3. **Preferences:** rating style, progress style, language (English / Español), theme (System / Light / Dark), time zone.
-4. **Privacy:** profile Public / Private; default annotation visibility; list of books hidden from profile (unhide each).
+4. **Privacy:** profile Public / Private; default annotation visibility; list of books hidden from profile (unhide each). **Built in SPEC 44 (M8.5):** `/settings/privacy`, the first section; `/settings` opens it. Two radio groups, "Profile visibility" and "Default visibility of annotations" (Public or Private, each with a one-line description), save at once with the toast "Privacy updated"; a failure keeps the old value and shows an error toast. A hint says that switching to Public accepts all pending follow requests. Below, "Hidden from your profile" lists the hidden books (cover, title, authors) with "Show on profile", which toasts "Book shown on your profile" and removes the row; the rows link nowhere. Empty: "No hidden books", "Hide a book from its menu on the book page.". Loading: row skeletons. Error: message and Retry, for the settings and the list apart.
 5. **Tags:** create, rename, change color (from the tag palette), delete (with count of affected books, archived ones included). Names have 1–30 characters, unique ignoring case, at most 50 tags. The name is edited in place (saved on Enter or blur, Escape restores); the color swatches open under the row and save on click; delete asks for confirmation in the row. A new tag takes the least used color. With 50 tags the create field says so and accepts nothing more. Empty: "No tags yet", "Create a tag to group your books.", with the create field as the action. Loading: row skeletons. Error: message and Retry.
 6. **Yearly goal:** set or change, for the current year. Heading "Yearly goal", "Books you want to finish in {year}. Abandoned books don’t count.", a large number input (1 to 999) with the unit "books", a hint line and "Save goal". Hint: "Enter a number of books" while empty; "You’ve already read N books this year." when the number is at or below the books finished; otherwise "N more to go · about one every D days until December 31". An invalid number shows "Enter a whole number from 1 to 999." in place of the hint. Saving shows the toast "Goal updated"; a failed save keeps the draft and shows an inline error. Loading: skeleton of the number. Error: message and Retry. A goal cannot be cleared (SPEC 30).
 7. **Data:** Import from Goodreads (→ S15); Export my library — choose CSV or JSON; archived books. Archived books, newest first: cover, title, authors, "Archived {date}", "Restore" and "Delete permanently" (the dialog of S8, opened on its confirmation step), with "Load more". Rows link nowhere. Empty: "No archived books", "Books you archive show here.", "Go to library". Loading: row skeletons. Error: message and Retry. Only this part exists until M11 (SPEC 24).

@@ -7,13 +7,13 @@ const year = new Date().getUTCFullYear();
 const NUMBER = 'Books this year';
 
 test.describe('Settings → Yearly goal (M5.6)', () => {
-  test('is in the Settings navigation and /settings still opens Tags', async ({ page, user }) => {
+  test('is in the Settings navigation and /settings opens Privacy', async ({ page, user }) => {
     void user;
     await page.goto('/settings');
-    await expect(page).toHaveURL(/\/settings\/tags$/);
+    await expect(page).toHaveURL(/\/settings\/privacy$/);
     const nav = page.getByRole('navigation', { name: 'Settings sections' });
     const links = await nav.getByRole('link').allInnerTexts();
-    expect(links).toEqual(['Tags', 'Yearly goal', 'Data']);
+    expect(links).toEqual(['Privacy', 'Tags', 'Yearly goal', 'Data']);
     await nav.getByRole('link', { name: 'Yearly goal' }).click();
     await expect(page).toHaveURL(/\/settings\/goal$/);
     await expect(page.getByRole('heading', { name: 'Yearly goal', level: 2 })).toBeVisible();

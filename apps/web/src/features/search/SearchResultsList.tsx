@@ -50,19 +50,6 @@ function SkeletonRows() {
   );
 }
 
-/** The one tab of the results, as in the design (the Users tab arrives with the social phase). */
-function BooksTab({ count }: { count?: string }) {
-  const t = useTranslations('search.page');
-  return (
-    <div className="mb-1 flex gap-7 border-b border-border">
-      <span className="-mb-px flex gap-1.5 border-b border-brass pb-3 text-sm font-medium">
-        {t('heading')}
-        {count === undefined ? null : <span className="font-normal text-muted">{count}</span>}
-      </span>
-    </div>
-  );
-}
-
 function errorBody(error: unknown, t: (key: 'rateLimited' | 'errorBody') => string): string {
   return error instanceof ApiError && error.status === 429 ? t('rateLimited') : t('errorBody');
 }
@@ -80,12 +67,7 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
   }, [q, genre]);
 
   if (query.isPending) {
-    return (
-      <div>
-        <BooksTab />
-        <SkeletonRows />
-      </div>
-    );
+    return <SkeletonRows />;
   }
 
   if (query.isError && !query.data) {
@@ -104,7 +86,6 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
   if (items.length === 0 && moreMatches.length === 0) {
     return (
       <div>
-        <BooksTab count="0" />
         <p role="status" className="sr-only">
           {ts('noMatch', { query: label })}
         </p>
@@ -126,7 +107,6 @@ export function SearchResultsList({ q, genre }: { q?: string; genre?: string }) 
 
   return (
     <div>
-      <BooksTab count={`${items.length}${query.hasNextPage ? '+' : ''}`} />
       <ul className="divide-y divide-border border-b border-border">
         {rows.map((work, index) => (
           // Not the ref: adding a book changes it, and the row must keep its focus.

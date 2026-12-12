@@ -3,6 +3,7 @@ export const queryKeys = {
   me: ['me'] as const,
   usernameAvailability: (username: string) => ['username-availability', username] as const,
   searchBooks: (q: string, genre?: string) => ['search', 'books', q, genre ?? null] as const,
+  searchUsers: (q: string) => ['search', 'users', q] as const,
   work: (ref: string) => ['catalog', 'work', ref] as const,
   workEditions: (ref: string) => ['catalog', 'work', ref, 'editions'] as const,
   author: (ref: string) => ['catalog', 'author', ref] as const,
@@ -11,6 +12,8 @@ export const queryKeys = {
   tags: ['tags'] as const,
   /** The archived books (Settings → Data). */
   archived: ['archived'] as const,
+  /** The books hidden from the profile (Settings → Privacy). */
+  hidden: ['hidden'] as const,
   /** Every book detail query (S8) starts with this. */
   bookAll: ['book'] as const,
   book: (id: string) => ['book', id, 'detail'] as const,
@@ -27,6 +30,8 @@ export const queryKeys = {
   /** The yearly goal of one year (Settings). */
   goal: (year: number) => ['goal', year] as const,
   /** Every query of one profile starts with this (SPEC 42). */
+  /** Every profile query of every user. */
+  profileRoot: ['profile'] as const,
   profileAll: (username: string) => ['profile', username.toLowerCase()] as const,
   profile: (username: string) => ['profile', username.toLowerCase(), 'header'] as const,
   profileTab: (username: string, tab: string, status: string | null) =>

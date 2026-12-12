@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { json, problem, renderWithProviders } from '../onboarding/test-utils';
@@ -20,10 +20,19 @@ function work(n: number) {
   };
 }
 
-function stubFetch(handler: (url: string) => Response) {
+const noUsers = () => json({ items: [], nextCursor: null, total: 0 });
+
+/** Routes the user search to its own mock, so the book calls can be counted alone (SPEC 44). */
+function stubFetch(
+  handler: (url: string) => Response,
+  users: (url: string) => Response | Promise<Response> = noUsers,
+) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(handler(String(input))));
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  const usersMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(users(String(input))));
+  vi.stubGlobal('fetch', (input: RequestInfo | URL) =>
+    String(input).startsWith('/api/v1/search/users') ? usersMock(input) : fetchMock(input),
+  );
+  return Object.assign(fetchMock, { users: usersMock });
 }
 
 const sevenWorks = () =>
@@ -226,6 +235,7 @@ describe('TopBarSearch', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).startsWith('/api/v1/search/users')) return Promise.resolve(noUsers());
         if (init?.signal) signals.push(init.signal);
         // The first request never settles on its own: only an abort ends it.
         if (String(input).includes('q=dune&') || String(input).endsWith('q=dune')) {
@@ -241,5 +251,63 @@ describe('TopBarSearch', () => {
     await userEvent.type(field, 'x');
     await waitFor(() => expect(signals).toHaveLength(2));
     expect(signals[0]?.aborted).toBe(true);
+  });
+
+  describe('users group (SPEC 44)', () => {
+    const user = (n: number, extra: Record<string, unknown> = {}) => ({
+      id: `u${n}`,
+      username: `ali${n}`,
+      name: `Ali ${n}`,
+      image: null,
+      profileVisibility: 'PUBLIC',
+      ...extra,
+    });
+    const usersOf = (items: unknown[]) => () =>
+      json({ items, nextCursor: null, total: items.length });
+
+    it('lists up to 5 users under the books, with the lock badge, and opens a profile', async () => {
+      stubFetch(
+        sevenWorks,
+        usersOf(
+          [1, 2, 3, 4, 5, 6].map((n) => user(n, n === 2 ? { profileVisibility: 'PRIVATE' } : {})),
+        ),
+      );
+      renderWithProviders(<TopBarSearch />);
+      await userEvent.type(screen.getByRole('combobox'), 'ali');
+      const group = await screen.findByRole('group', { name: 'Users' });
+      expect(within(group).getAllByRole('option')).toHaveLength(5);
+      expect(within(group).getByText('Private')).toBeInTheDocument();
+      await userEvent.click(within(group).getByRole('option', { name: /Ali 1/ }));
+      expect(nav.push).toHaveBeenCalledWith('/u/ali1');
+    });
+
+    it('reaches a user with the arrow keys and opens it with Enter', async () => {
+      stubFetch(
+        () => json({ items: [work(1)], moreMatches: [], nextCursor: null }),
+        usersOf([user(1)]),
+      );
+      renderWithProviders(<TopBarSearch />);
+      const field = screen.getByRole('combobox');
+      await userEvent.type(field, 'ali');
+      await screen.findByRole('option', { name: /Ali 1/ });
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      expect(nav.push).toHaveBeenCalledWith('/u/ali1');
+    });
+
+    it('draws no group when the users request fails and keeps the books', async () => {
+      stubFetch(sevenWorks, () => problem(500, 'INTERNAL'));
+      renderWithProviders(<TopBarSearch />);
+      await userEvent.type(screen.getByRole('combobox'), 'dune');
+      expect(await screen.findByRole('option', { name: /Book 1/ })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Users' })).not.toBeInTheDocument();
+    });
+
+    it('still shows users when no book matches', async () => {
+      stubFetch(() => json({ items: [], moreMatches: [], nextCursor: null }), usersOf([user(1)]));
+      renderWithProviders(<TopBarSearch />);
+      await userEvent.type(screen.getByRole('combobox'), 'ali');
+      expect(await screen.findByRole('option', { name: /Ali 1/ })).toBeInTheDocument();
+      expect(await screen.findByText(/No books match/)).toBeInTheDocument();
+    });
   });
 });

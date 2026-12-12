@@ -155,7 +155,21 @@
       "errorHeading": "We couldn’t load the results",
       "errorBody": "Check your connection and try again.",
       "rateLimited": "Too many searches. Wait a moment and try again.",
-      "loadMoreError": "We couldn’t load more results."
+      "loadMoreError": "We couldn’t load more results.",
+      "tabsLabel": "Result types",
+      "tabUsers": "Users",
+      "tabUsersCount": "Users ({count})"
+    },
+    "quickBooks": "Books",
+    "quickUsers": "Users",
+    "users": {
+      "private": "Private",
+      "noMatch": "No users match ‘{query}’",
+      "noMatchHint": "Check the spelling, or try a username.",
+      "tooShort": "Type at least 2 characters to search users",
+      "errorHeading": "We couldn’t load the users",
+      "resultsLoaded": "{count, plural, one {# user loaded} other {# users loaded}}",
+      "listLabel": "Users"
     }
   },
   "genres": {
@@ -1154,5 +1168,37 @@
       "removeConfirmNo": "Cancel",
       "actionError": "We could not complete that. Try again."
     }
+  },
+  "privacyPage": {
+    "title": "Privacy",
+    "intro": "Choose who can see your profile and what your new notes show.",
+    "profileLabel": "Profile visibility",
+    "profilePublic": "Public",
+    "profilePublicDescription": "Anyone signed in can see your library, reviews and highlights.",
+    "profilePrivate": "Private",
+    "profilePrivateDescription": "Only people you approve can see them.",
+    "profileHint": "Switching to Public accepts all pending follow requests.",
+    "annotationsLabel": "Default visibility of annotations",
+    "annotationsPublic": "Public",
+    "annotationsPublicDescription": "New highlights, bookmarks and notes can be seen on your profile.",
+    "annotationsPrivate": "Private",
+    "annotationsPrivateDescription": "Applies to new annotations of books set to inherit.",
+    "saved": "Privacy updated",
+    "saveError": "We could not save your privacy settings. Try again.",
+    "loading": "Loading your privacy settings",
+    "errorHeading": "We couldn’t load your privacy settings",
+    "errorBody": "Check your connection and try again.",
+    "hiddenHeading": "Hidden from your profile",
+    "hiddenIntro": "Only you can see these books. Show a book to put it back on your profile.",
+    "hiddenListLabel": "Hidden books",
+    "hiddenLoading": "Loading your hidden books",
+    "showOnProfile": "Show on profile",
+    "showNamed": "Show {title} on your profile",
+    "shown": "Book shown on your profile",
+    "showError": "We could not show this book. Try again.",
+    "emptyHeading": "No hidden books",
+    "emptyBody": "Hide a book from its menu on the book page.",
+    "hiddenErrorHeading": "We couldn’t load your hidden books",
+    "hiddenErrorBody": "Check your connection and try again."
   }
 }
