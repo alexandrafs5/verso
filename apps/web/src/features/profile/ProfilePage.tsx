@@ -51,7 +51,7 @@ export function ProfilePage({
   const header = profile.data;
   return (
     <div className="w-full">
-      <ProfileHeader header={header} />
+      <ProfileHeader header={header} confirmed={profile.dataUpdatedAt > 0} />
       {header.canViewContent ? (
         <>
           <FavoritesRow

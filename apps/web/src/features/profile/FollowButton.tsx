@@ -20,7 +20,7 @@ import { useFollowChange } from './use-profile';
  * Follow, request, requested (a click cancels) and following (a menu with Unfollow). Not shown on
  * the own profile.
  */
-export function FollowButton({ header }: { header: ProfileHeader }) {
+export function FollowButton({ header, confirmed }: { header: ProfileHeader; confirmed: boolean }) {
   const t = useTranslations('profile');
   const change = useFollowChange(header.username);
   const { data: session, isPending: sessionPending } = useSession();
@@ -31,8 +31,10 @@ export function FollowButton({ header }: { header: ProfileHeader }) {
     change.mutate(action, { onError: () => toast.error(t('followError')) });
   };
 
-  // The server HTML is the visitor view: wait for the session so the owner never sees "Follow".
+  // The server HTML is the visitor view: wait for the session, and for the real header when
+  // there is one, so the owner never sees "Follow" (SPEC 46).
   if (sessionPending || header.relationship === 'SELF') return null;
+  if (session?.user && !confirmed) return null;
 
   // A visitor signs in first and comes back here (SPEC 46).
   if (!session?.user) {
