@@ -75,7 +75,9 @@ function followPage(rows: FollowListRow[], limit: number): FollowListResponse {
       image: user.image,
     })),
     nextCursor:
-      rows.length > limit && last ? encodeFollowListCursor({ at: last.at, id: last.user.id }) : null,
+      rows.length > limit && last
+        ? encodeFollowListCursor({ at: last.at, id: last.user.id })
+        : null,
   };
 }
 
@@ -235,7 +237,8 @@ export class ProfilesService {
   }
 
   private async openList(viewerId: ViewerId, username: string) {
-    if (viewerId === null) throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED);
+    if (viewerId === null)
+      throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED);
     return this.openProfile(viewerId, username);
   }
 

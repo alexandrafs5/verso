@@ -1,7 +1,13 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { followListResponseSchema, problemSchema, profileHeaderSchema } from '@verso/shared';
+import {
+  followListResponseSchema,
+  followRequestsResponseSchema,
+  problemSchema,
+  profileHeaderSchema,
+} from '@verso/shared';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
@@ -10,6 +16,12 @@ import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.prov
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { setupApp } from '../../setup-app.js';
+import {
+  FOLLOW_ACCEPTED,
+  FOLLOW_REMOVED,
+  type FollowAccepted,
+  type FollowRemoved,
+} from '../../common/events/follow-events.js';
 
 process.env['BETTER_AUTH_SECRET'] ??= 'test-secret-test-secret-test-secret';
 process.env['BETTER_AUTH_URL'] ??= 'http://localhost:3000';
@@ -29,6 +41,8 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
   let prisma: PrismaService;
   let server: Parameters<typeof request>[0];
   const mailbox = new InMemoryEmailProvider();
+  const accepted: FollowAccepted[] = [];
+  const removed: FollowRemoved[] = [];
 
   const cookieOf = (res: request.Response): string =>
     ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
@@ -81,6 +95,9 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
     server = app.getHttpServer() as Parameters<typeof request>[0];
     prisma = app.get(PrismaService);
     app.get<EmailProvider>(EMAIL_PROVIDER).send = (message) => mailbox.send(message);
+    const events = app.get(EventEmitter2);
+    events.on(FOLLOW_ACCEPTED, (payload: FollowAccepted) => accepted.push(payload));
+    events.on(FOLLOW_REMOVED, (payload: FollowRemoved) => removed.push(payload));
     await clean();
   });
 
@@ -105,7 +122,11 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       const unfinished = await reader({ onboardingCompletedAt: null });
       const me = await reader();
       for (const kind of ['followers', 'following']) {
-        expectProblem(await get(`v1/users/${owner.username}/${kind}`, null), 401, 'UNAUTHENTICATED');
+        expectProblem(
+          await get(`v1/users/${owner.username}/${kind}`, null),
+          401,
+          'UNAUTHENTICATED',
+        );
         expectProblem(await get(`v1/users/${TAG}_nobody/${kind}`, me), 404, 'NOT_FOUND');
         expectProblem(await get(`v1/users/${unfinished.username}/${kind}`, me), 404, 'NOT_FOUND');
       }
@@ -190,6 +211,182 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       expectProblem(await get(`${path}?cursor=garbage`, owner), 400, 'INVALID_CURSOR');
       expectProblem(await get(`${path}?limit=0`, owner), 400, 'VALIDATION_ERROR');
       expectProblem(await get(`${path}?limit=61`, owner), 400, 'VALIDATION_ERROR');
+    });
+  });
+
+  const send = (
+    method: 'get' | 'post' | 'delete',
+    path: string,
+    viewer: { cookie: string } | null,
+  ) => {
+    const req = request(server)[method](`/api/${path}`).set('Origin', ORIGIN);
+    return viewer ? req.set('Cookie', viewer.cookie) : req;
+  };
+
+  const ask = async (requester: Reader, target: Reader) =>
+    (
+      await prisma.followRequest.create({
+        data: { id: unique(), requesterId: requester.id, targetId: target.id },
+      })
+    ).id;
+
+  const relationshipOf = async (viewer: Reader, owner: Reader) =>
+    profileHeaderSchema.parse((await get(`v1/users/${owner.username}`, viewer).expect(200)).body)
+      .relationship;
+
+  describe('follow requests', () => {
+    it('401s without a session', async () => {
+      expectProblem(await send('get', 'v1/me/follow-requests', null), 401, 'UNAUTHENTICATED');
+      expectProblem(
+        await send('post', 'v1/me/follow-requests/x/accept', null),
+        401,
+        'UNAUTHENTICATED',
+      );
+      expectProblem(
+        await send('post', 'v1/me/follow-requests/x/decline', null),
+        401,
+        'UNAUTHENTICATED',
+      );
+      expectProblem(await send('delete', 'v1/me/followers/x', null), 401, 'UNAUTHENTICATED');
+    });
+
+    it('lists only the pending requests, newest first', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const other = await reader({ profileVisibility: 'PRIVATE' });
+      const a = await reader();
+      const b = await reader();
+      const ids = [await ask(a, owner)];
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      ids.push(await ask(b, owner));
+      await ask(a, other);
+
+      const res = await send('get', 'v1/me/follow-requests', owner).expect(200);
+      const list = followRequestsResponseSchema.parse(res.body);
+      expect(list.items.map((i) => i.requestId)).toEqual([ids[1], ids[0]]);
+      expect(list.items.map((i) => i.id)).toEqual([b.id, a.id]);
+    });
+
+    it('accepts: creates the follow, deletes the request, emits once', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      const id = await ask(fan, owner);
+      expect(await relationshipOf(fan, owner)).toBe('REQUESTED');
+
+      await send('post', `v1/me/follow-requests/${id}/accept`, owner).expect(204);
+
+      expect(await relationshipOf(fan, owner)).toBe('FOLLOWING');
+      expect(await prisma.followRequest.count({ where: { id } })).toBe(0);
+      expect(accepted.filter((e) => e.followerId === fan.id)).toEqual([
+        { followerId: fan.id, followingId: owner.id },
+      ]);
+      expectProblem(
+        await send('post', `v1/me/follow-requests/${id}/accept`, owner),
+        404,
+        'NOT_FOUND',
+      );
+      expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
+    });
+
+    it('accepts without a second row when the follow already exists', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      await followedBy(fan, owner, '2026-05-01T10:00:00Z');
+      const id = await ask(fan, owner);
+      await send('post', `v1/me/follow-requests/${id}/accept`, owner).expect(204);
+      expect(
+        await prisma.follow.count({ where: { followerId: fan.id, followingId: owner.id } }),
+      ).toBe(1);
+      expect(await prisma.followRequest.count({ where: { id } })).toBe(0);
+    });
+
+    it('turns two parallel accepts into one follow and one event', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      const id = await ask(fan, owner);
+      const results = await Promise.all([
+        send('post', `v1/me/follow-requests/${id}/accept`, owner),
+        send('post', `v1/me/follow-requests/${id}/accept`, owner),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([204, 404]);
+      expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
+    });
+
+    it('declines: deletes the request, no follow, no event, a repeat is 404', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      const id = await ask(fan, owner);
+      await send('post', `v1/me/follow-requests/${id}/decline`, owner).expect(204);
+      expect(await relationshipOf(fan, owner)).toBe('NONE');
+      expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(0);
+      expectProblem(
+        await send('post', `v1/me/follow-requests/${id}/decline`, owner),
+        404,
+        'NOT_FOUND',
+      );
+    });
+
+    it('404s on a request of another owner and leaves it untouched', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const intruder = await reader();
+      const fan = await reader();
+      const id = await ask(fan, owner);
+      for (const verb of ['accept', 'decline']) {
+        expectProblem(
+          await send('post', `v1/me/follow-requests/${id}/${verb}`, intruder),
+          404,
+          'NOT_FOUND',
+        );
+      }
+      expect(await prisma.followRequest.count({ where: { id } })).toBe(1);
+      expect(await prisma.follow.count({ where: { followerId: fan.id } })).toBe(0);
+    });
+  });
+
+  describe('remove follower', () => {
+    it('removes the follower, emits, and lets them follow again', async () => {
+      const owner = await reader();
+      const fan = await reader();
+      await followedBy(fan, owner, '2026-06-01T10:00:00Z');
+
+      await send('delete', `v1/me/followers/${fan.id}`, owner).expect(204);
+      expect(await relationshipOf(fan, owner)).toBe('NONE');
+      expect(removed.filter((e) => e.followerId === fan.id)).toEqual([
+        { followerId: fan.id, followingId: owner.id },
+      ]);
+      const header = profileHeaderSchema.parse(
+        (await get(`v1/users/${owner.username}`, owner).expect(200)).body,
+      );
+      expect(header.followerCount).toBe(0);
+
+      await send('post', `v1/users/${owner.username}/follow`, fan).expect(200);
+      expect(await relationshipOf(fan, owner)).toBe('FOLLOWING');
+    });
+
+    it('is the same 204 with nothing to remove, and emits nothing', async () => {
+      const owner = await reader();
+      const stranger = await reader();
+      await send('delete', `v1/me/followers/${stranger.id}`, owner).expect(204);
+      expect(removed.filter((e) => e.followerId === stranger.id)).toHaveLength(0);
+    });
+
+    it('does not remove a follow the caller does not own', async () => {
+      const owner = await reader();
+      const fan = await reader();
+      const intruder = await reader();
+      await followedBy(fan, owner, '2026-06-02T10:00:00Z');
+      await send('delete', `v1/me/followers/${fan.id}`, intruder).expect(204);
+      expect(
+        await prisma.follow.count({ where: { followerId: fan.id, followingId: owner.id } }),
+      ).toBe(1);
+    });
+
+    it('400s when removing yourself', async () => {
+      const me = await reader();
+      expectProblem(
+        await send('delete', `v1/me/followers/${me.id}`, me),
+        400,
+        'CANNOT_FOLLOW_SELF',
+      );
     });
   });
 });

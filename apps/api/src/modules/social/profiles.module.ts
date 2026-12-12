@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RateLimitModule } from '../../common/rate-limit/rate-limit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { FollowRequestsController } from './follow-requests.controller.js';
 import { FollowController } from './follow.controller.js';
 import { FollowRepository } from './follow.repository.js';
 import { FollowService } from './follow.service.js';
@@ -12,7 +13,7 @@ import { SocialModule } from './social.module.js';
 /** The profile and follow routes, apart from the policies that other modules import. */
 @Module({
   imports: [AuthModule, RateLimitModule, SocialModule],
-  controllers: [ProfilesController, FollowController],
+  controllers: [ProfilesController, FollowController, FollowRequestsController],
   providers: [ProfilesService, ProfilesRepository, FollowService, FollowRepository],
 })
 export class ProfilesModule {}
