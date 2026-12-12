@@ -306,6 +306,8 @@ Conventions: primary keys are UUID v7 strings (`id`); timestamps are `timestampt
 | `ImportJob` | `userId`, `source` (GOODREADS), `status` (AWAITING_MAPPING, QUEUED, RUNNING, COMPLETED, FAILED), `detectedShelves` (jsonb), `shelfMapping` (jsonb), `totalRows`, `processedRows`, `importedCount`, `needsReviewCount`, `error`, `finishedAt` |
 | `ImportItem` | `importJobId`, `rowIndex`, `raw` (jsonb), `status` (PENDING, IMPORTED, NEEDS_REVIEW, RESOLVED, SKIPPED), `userBookId` (nullable), `message` |
 
+Built in SPEC 54: ids are UUID v7; `totalRows` counts parsed rows only (rows the parser rejects are `SKIPPED` items, not counted); `ImportItem.userBookId` has no foreign key until M11.3; deleting the user or the job cascades. `heartbeatAt` joins with M11.3.
+
 pg-boss creates and owns its own `pgboss` schema.
 
 ### 5.4 Tables added in later phases (not migrated in F1)
@@ -336,6 +338,8 @@ All of these are **pure TypeScript classes** with no framework imports, covered 
 | `FollowPolicy` | `.../social/domain/follow-policy.ts` | Following a public profile creates a `Follow`; a private profile creates a `FollowRequest`; a repeated follow does nothing. Switching a profile to public accepts all pending requests (SPEC 43: `UsersService.updateSettings` emits `profile.visibility-changed` only when the value changed, and `FollowListener` in `social` accepts every request in one transaction and emits `follow.accepted` for each). No self-follow. Removing a follower deletes the `Follow` without blocking. |
 | `GoodreadsCsvParser` | `.../imports/domain/goodreads-csv-parser.ts` | Parses the Goodreads export (Title, Author, ISBN, ISBN13, My Rating, Exclusive Shelf, Bookshelves, Date Read, Date Added, Read Count, My Review, Number of Pages). Strips Goodreads' `="..."` ISBN wrapping. `parse(text)` returns `{ rows, errors }`: typed rows (ratings 0–5 as in the file, dates `YYYY-MM-DD`, shelves split and deduplicated), per-row errors `MISSING_TITLE` and `INVALID_RATING`; throws `GoodreadsFormatError` when `Title`, `Author` or `Exclusive Shelf` is missing. Columns are found by header name (SPEC 53). |
 | `ShelfMapper` | `.../imports/domain/shelf-mapper.ts` | Default mapping: read → READ, currently-reading → READING, to-read → WANT_TO_READ; shelves named like dnf, abandoned, did-not-finish → ABANDONED; all other shelves → tags. User can override per shelf. `ratingToScore`: star rating × 20 → 0–100, 0 stars → `null`. `defaultMapping(rows)` builds a `ShelfMapping` keyed by `shelfKey(name)`; `resolve(row, mapping)` returns `{ status, tags }`: the exclusive shelf gives the base status, a custom shelf mapped to a status overrides it (priority ABANDONED, READING, READ, WANT_TO_READ), no status falls back to READ with a `dateRead` else WANT_TO_READ (SPEC 53). |
+| `ShelfDetector` | `.../imports/domain/shelf-detector.ts` | `detect(rows)` lists the distinct shelves (`shelfKey`) of a parsed file in first-seen order: first spelling as `name`, `count` of rows that carry it (once per row), `exclusive` when any row has it as Exclusive Shelf. `defaultMapping(shelves)` is the `ShelfMapper` default built from the detected names (SPEC 54). |
+| `validateMapping` | `.../imports/domain/import-mapping.ts` | `validateMapping(detected, mapping)` passes only when the mapping has exactly the detected shelf keys; otherwise returns the `missing` and `unknown` keys (SPEC 54). |
 | `GeneratedCover` | `packages/shared/src/generated-cover.ts` | Deterministic color (from a title hash) out of {wine, tobacco, forest, navy, oxblood, slate} for books without a cover. |
 | `UsernamePolicy` | `.../users/domain/username-policy.ts` | 3–20 chars, lowercase letters, digits, underscore; reserved words (admin, api, settings, u, …). |
 
@@ -482,7 +486,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), import and export (M11), account deletion (M12.2).
+**Not built yet:** push (F1.5), the import job and its screens (M11.3, M11.4), export (M11.5), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -594,6 +598,8 @@ Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions
 | GET | `/v1/imports/{id}/items?status=NEEDS_REVIEW` | Review list |
 | POST | `/v1/imports/{id}/items/{itemId}/resolve` | Pick the right work or keep as manual |
 | GET | `/v1/me/export?format=csv\|json` | Download library export |
+
+**Built (SPEC 54):** `POST /v1/imports/goodreads`, `PUT /v1/imports/{id}/mapping` and `GET /v1/imports/{id}`; the items list and `resolve` come with M11.3 and M11.4. All three need a session, are scoped to the owner and answer 404 `IMPORT_NOT_FOUND` for another user's id (a non-UUID id is 400). The upload is multipart, field `file`, at most 5 MB (413 `IMPORT_FILE_TOO_LARGE`) and 5000 parsed rows (400 `IMPORT_TOO_MANY_ROWS`); a CSV with missing required columns or no rows is 400 `IMPORT_FILE_INVALID`. It answers 201 with the job `{ id, source, status, totalRows, processedRows, importedCount, needsReviewCount, skippedCount, error, finishedAt, createdAt, shelves: [{ key, name, count, exclusive, target }] }`. A user has one open job: a new upload replaces an `AWAITING_MAPPING` job and is 409 `IMPORT_IN_PROGRESS` while one is `QUEUED` or `RUNNING`. `PUT mapping` takes `{ mapping: { [shelfKey]: { kind: 'STATUS', status } | { kind: 'TAG' } } }` with exactly the detected keys (400 `IMPORT_MAPPING_INVALID` otherwise), sets the job `QUEUED` and is 409 `IMPORT_NOT_AWAITING_MAPPING` for any other status. Nothing is enqueued until M11.3. POST and PUT count against `writes`.
 
 **Admin** (SPEC 51, `SessionGuard` + `AdminGuard`: 401 without a session, 403 for a normal user): `GET /v1/admin/manual-books?status=PENDING|REJECTED` (default `PENDING`; 200 `{ items }`, oldest first, at most 100, each `{ workRef, title, authors, coverUrl, creator, createdAt, userCount }`; 400 for any other status) · `GET /v1/admin/manual-books/{workId}` (detail; 404 `CATALOG_NOT_FOUND` unless a manual work in review) · `POST .../{workId}/approve` (204; `catalogStatus` PUBLIC, `reviewStatus` APPROVED) · `POST .../{workId}/reject` (204; `reviewStatus` REJECTED, stays private) · `POST .../{workId}/merge` `{ targetWorkRef, targetEditionRef? }` (200 `{ targetWorkRef, movedUsers }`). Only a `PENDING` book can be decided: otherwise 409 `REVIEW_NOT_PENDING`. A merge target must be a public work other than the source (an `ol:` ref is saved first): otherwise 409 `MERGE_TARGET_INVALID`. A user who held the source moves it to the target; a user who held both keeps the target `UserBook` and gains the source readings (renumbered, one open reading kept), annotations, review (only if the target has none), missing tags and favorite. The three POSTs count against `writes`.
 
