@@ -60,7 +60,7 @@ test.describe('S3 reviews of a work (M8.6)', () => {
     await page.goto(workUrl(WORKS.pride));
     await expect(page.getByText(`My public take on Pride ${RUN}.`)).toBeVisible();
     await page.goto(workUrl(WORKS.dracula));
-    await expect(page.getByRole('heading', { name: 'Reviews' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reviews', exact: true })).toBeVisible();
     await expect(
       page.getByText('No reviews yet').or(page.getByRole('article').first()),
     ).toBeVisible();
@@ -132,7 +132,7 @@ test.describe('S3 reviews of a work (M8.6)', () => {
     await expect(page.getByText(`Soon to be private ${RUN}.`)).toBeVisible();
     await setProfileVisibility(reader.request, 'PRIVATE');
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Reviews' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reviews', exact: true })).toBeVisible();
     await expect(page.getByText(`Soon to be private ${RUN}.`)).toHaveCount(0);
     await reader.close();
   });
