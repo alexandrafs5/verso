@@ -1,0 +1,40 @@
+import { type DetectedShelf, type ImportJobDto, detectedShelfSchema } from '@verso/shared';
+import { z } from 'zod';
+import { ShelfDetector } from './domain/shelf-detector.js';
+import type { ShelfMapping } from './domain/shelf-mapper.js';
+import type { ImportJobRow } from './imports.repository.js';
+
+const detectedShelvesSchema = z.array(detectedShelfSchema);
+const detector = new ShelfDetector();
+
+export const readDetectedShelves = (row: ImportJobRow): DetectedShelf[] =>
+  detectedShelvesSchema.parse(row.detectedShelves);
+
+/** The stored mapping when confirmed, else the default for the detected shelves. */
+export function effectiveMapping(row: ImportJobRow, shelves: DetectedShelf[]): ShelfMapping {
+  return row.shelfMapping === null
+    ? detector.defaultMapping(shelves)
+    : (row.shelfMapping as ShelfMapping);
+}
+
+export function toImportJobDto(row: ImportJobRow, skippedCount: number): ImportJobDto {
+  const detected = readDetectedShelves(row);
+  const mapping = effectiveMapping(row, detected);
+  return {
+    id: row.id,
+    source: 'GOODREADS',
+    status: row.status,
+    totalRows: row.totalRows,
+    processedRows: row.processedRows,
+    importedCount: row.importedCount,
+    needsReviewCount: row.needsReviewCount,
+    skippedCount,
+    error: row.error,
+    finishedAt: row.finishedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    shelves: detected.map((shelf) => ({
+      ...shelf,
+      target: mapping[shelf.key] ?? { kind: 'TAG' },
+    })),
+  };
+}
