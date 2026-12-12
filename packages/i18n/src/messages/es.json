@@ -452,7 +452,8 @@
       "searchLabel": "Buscar un libro",
       "searchPlaceholder": "Título, autor o ISBN",
       "searchAction": "Buscar"
-    }
+    },
+    "importGoodreads": "Importar de Goodreads"
   },
   "plurals": {
     "books": "{count, plural, =0 {Ningún libro} one {# libro} other {# libros}}",
@@ -604,7 +605,7 @@
     },
     "import": {
       "body": "Trae tu biblioteca de Goodreads a Verso: tus estantes, puntuaciones y reseñas, desde el archivo de exportación que te da Goodreads.",
-      "soon": "La importación todavía no está disponible. Omítelo por ahora. Al omitir, termina la configuración y vas a Inicio."
+      "action": "Importar mi biblioteca"
     }
   },
   "manualBook": {
@@ -815,7 +816,10 @@
     "emptyBody": "Los libros que archives aparecen aquí.",
     "goToLibrary": "Ir a la biblioteca",
     "errorHeading": "No pudimos cargar tus libros archivados",
-    "errorBody": "Revisa tu conexión e inténtalo de nuevo."
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "importHeading": "Importar de Goodreads",
+    "importBody": "Trae tus estanterías, valoraciones y reseñas desde un archivo exportado de Goodreads.",
+    "importLink": "Empezar una importación"
   },
   "bookDetail": {
     "backLabel": "Biblioteca",
@@ -1401,6 +1405,101 @@
       "actionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
       "alreadyReviewed": "Alguien ya revisó este libro.",
       "targetInvalid": "Ese libro no puede ser el destino. Elige otro."
+    }
+  },
+  "importPage": {
+    "title": "Importar de Goodreads",
+    "stepOf": "Paso {step} de 4",
+    "stepProgress": "Paso de la importación",
+    "loading": "Cargando tu importación",
+    "errorHeading": "No pudimos cargar tu importación",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "headings": {
+      "upload": "Trae tu biblioteca de Goodreads",
+      "mapping": "Asigna tus estanterías",
+      "progress": "Importando tu biblioteca",
+      "summary": "Importación terminada"
+    },
+    "subs": {
+      "upload": "Exporta tu biblioteca desde Goodreads y sube el archivo aquí. No se comparte ni se publica nada.",
+      "mapping": "Las estanterías exclusivas pasan a ser estados. Las demás pueden ser etiquetas.",
+      "progress": "Con una biblioteca grande, tarda un rato.",
+      "summary": "La mayoría de los libros se reconocen solos. Algunos pueden necesitar tu ayuda."
+    },
+    "upload": {
+      "howto1": "Entra en Goodreads desde la web y abre My Books.",
+      "howto2": "En Tools, en la columna izquierda, elige Import and export.",
+      "howto3": "Pulsa Export Library y espera a que se genere el archivo.",
+      "howto4": "Descarga el archivo .csv y añádelo abajo.",
+      "drop": "Suelta aquí tu CSV de Goodreads",
+      "choose": "o elige un archivo",
+      "uploading": "Subiendo tu archivo",
+      "notCsv": "Esto no es un archivo CSV. Vuelve a exportar desde Goodreads y sube el archivo .csv.",
+      "tooLarge": "El archivo pesa más de 5 MB.",
+      "tooMany": "El archivo tiene más de 5000 libros.",
+      "invalid": "No parece una exportación de Goodreads, o no tiene libros. Vuelve a exportar e inténtalo.",
+      "failed": "No se pudo subir el archivo. Inténtalo de nuevo.",
+      "lastFailed": "La última importación falló. Vuelve a subir el archivo."
+    },
+    "mapping": {
+      "summary": "{books, plural, one {# libro} other {# libros}} · {shelves, plural, one {# estantería} other {# estanterías}}",
+      "books": "{count, plural, one {# libro} other {# libros}}",
+      "exclusive": "Estantería exclusiva",
+      "selectLabel": "Destino de {shelf}",
+      "tag": "Etiqueta",
+      "colorLabel": "Color de la etiqueta {shelf}",
+      "note": "Las valoraciones de 5 estrellas se convierten a tu escala. Las fechas de lectura y las relecturas se conservan. Una etiqueta que ya tienes mantiene su color.",
+      "back": "Atrás",
+      "start": "Empezar importación",
+      "starting": "Empezando",
+      "failed": "No pudimos empezar la importación. Inténtalo de nuevo."
+    },
+    "progress": {
+      "count": "de {total, plural, one {# libro} other {# libros}}",
+      "bar": "Progreso de la importación",
+      "leave": "Puedes salir de esta página. Te avisaremos cuando termine.",
+      "home": "Ir a Inicio"
+    },
+    "summary": {
+      "imported": "Importados",
+      "needReview": "Por revisar",
+      "skipped": "{count, plural, one {# fila omitida} other {# filas omitidas}}",
+      "matched": "Todo está reconocido. Tu biblioteca está lista.",
+      "expired": "La lista de revisión se borra 30 días después de la importación.",
+      "reviewHeading": "No pudimos reconocer estos",
+      "reviewHelp": "Elige el libro correcto o guarda los datos de Goodreads como libro manual privado.",
+      "listLabel": "Libros por revisar",
+      "listLoading": "Cargando la lista de revisión",
+      "listErrorHeading": "No pudimos cargar la lista de revisión",
+      "toLibrary": "Ir a la biblioteca",
+      "another": "Importar otro archivo"
+    },
+    "review": {
+      "meta": "{author} · estantería {shelf}",
+      "isbn": "ISBN {isbn}",
+      "unavailable": "El catálogo de libros no respondió para este.",
+      "find": "Buscar el libro correcto",
+      "findNamed": "Buscar el libro correcto: {title}",
+      "keep": "Guardar como libro manual",
+      "keepNamed": "Guardar como libro manual: {title}",
+      "added": "Añadido a tu biblioteca",
+      "kept": "Guardado como libro manual. Solo tú puedes verlo.",
+      "already": "Este libro ya está en tu biblioteca",
+      "failed": "No pudimos añadir el libro. Inténtalo de nuevo."
+    },
+    "find": {
+      "title": "Buscar el libro correcto",
+      "help": "La estantería, la valoración y la reseña de Goodreads se aplican al libro que elijas.",
+      "searchLabel": "Buscar un libro",
+      "tooShort": "Escribe al menos 3 caracteres para buscar.",
+      "searching": "Buscando",
+      "noResults": "No se encontraron libros.",
+      "resultsCount": "{count, plural, one {# resultado} other {# resultados}}",
+      "resultsLabel": "Resultados de la búsqueda",
+      "searchError": "La búsqueda falló.",
+      "add": "Añadir este libro",
+      "adding": "Añadiendo",
+      "close": "Cerrar"
     }
   }
 }

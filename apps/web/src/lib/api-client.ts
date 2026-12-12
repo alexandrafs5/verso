@@ -24,7 +24,7 @@ export class ApiError extends Error {
 
 export interface RequestOptions {
   signal?: AbortSignal;
-  /** Sent as JSON. */
+  /** Sent as JSON, or as it is when it is a `FormData`. */
   body?: unknown;
 }
 
@@ -77,15 +77,20 @@ async function attempt<T>(
   schema: z.ZodType<T>,
   opts: RequestOptions,
 ): Promise<T> {
+  const form = typeof FormData !== 'undefined' && opts.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers: {
         Accept: 'application/json, application/problem+json',
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(opts.body !== undefined && !form ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: form
+        ? (opts.body as FormData)
+        : opts.body !== undefined
+          ? JSON.stringify(opts.body)
+          : undefined,
       signal: opts.signal,
     });
   } catch (cause) {

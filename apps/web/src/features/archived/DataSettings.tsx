@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/verso';
 import { LoadMore } from '@/features/library/LoadMore';
@@ -12,7 +14,7 @@ import { ArchivedRow } from './ArchivedRow';
 import { uniqueArchived, useArchived } from './use-archived';
 import { useFocusAfterRemoval } from './use-focus-after-removal';
 
-/** S13 Settings, Data section. Only the archived books so far (SPEC 24). */
+/** S13 Settings, Data section: the Goodreads import and the archived books. Export comes later. */
 export function DataSettings() {
   const t = useTranslations('dataPage');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -22,6 +24,13 @@ export function DataSettings() {
       <h2 id="data-heading" className="font-serif text-[30px] leading-[1.15] font-medium">
         {t('title')}
       </h2>
+      <h3 className="mt-7 font-sans text-[15px] leading-normal font-medium">
+        {t('importHeading')}
+      </h3>
+      <p className="mt-1 mb-4 text-[13px] text-muted">{t('importBody')}</p>
+      <Button asChild variant="secondary">
+        <Link href="/import">{t('importLink')}</Link>
+      </Button>
       <h3
         ref={heading}
         tabIndex={-1}

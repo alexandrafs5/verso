@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 /** The new-user state: add the book you are reading (SPEC 29). */
 export function HomeEmpty() {
   const t = useTranslations('home.empty');
+  const tHome = useTranslations('home');
   const router = useRouter();
   const [query, setQuery] = useState('');
 
@@ -45,6 +47,9 @@ export function HomeEmpty() {
           {t('searchAction')}
         </Button>
       </form>
+      <Button asChild variant="secondary" className="mt-6">
+        <Link href="/import">{tHome('importGoodreads')}</Link>
+      </Button>
     </section>
   );
 }

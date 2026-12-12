@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ErrorState } from '@/components/verso/ErrorState';
 import { useCompleteOnboarding, useMe } from '@/features/me/use-me';
 import { ApiError } from '@/lib/api-client';
@@ -25,6 +25,8 @@ export function OnboardingFlow({ step }: OnboardingFlowProps) {
   const router = useRouter();
   const { data: me, error, refetch } = useMe();
   const complete = useCompleteOnboarding();
+  /** Where finishing leads. A ref: the redirect below runs as soon as onboarding is saved. */
+  const exit = useRef('/home');
 
   const signedOut = error instanceof ApiError && error.status === 401;
   const alreadyDone = Boolean(me?.onboardingCompletedAt);
@@ -33,7 +35,7 @@ export function OnboardingFlow({ step }: OnboardingFlowProps) {
 
   useEffect(() => {
     if (signedOut) router.replace('/sign-in');
-    else if (alreadyDone) router.replace('/home');
+    else if (alreadyDone) router.replace(exit.current);
     else if (needsUsername) router.replace(stepPath(1));
   }, [signedOut, alreadyDone, needsUsername, router]);
 
@@ -55,7 +57,10 @@ export function OnboardingFlow({ step }: OnboardingFlowProps) {
   const goTo = (n: number) => router.push(stepPath(n));
   const next = () => goTo(Math.min(step + 1, TOTAL_STEPS));
   const back = () => goTo(Math.max(step - 1, 1));
-  const finish = () => complete.mutate(undefined, { onSuccess: () => router.replace('/home') });
+  const finish = (to: string) => {
+    exit.current = to;
+    complete.mutate(undefined, { onSuccess: () => router.replace(to) });
+  };
 
   switch (step) {
     case 1:
@@ -73,13 +78,15 @@ export function OnboardingFlow({ step }: OnboardingFlowProps) {
     case 7:
       return <StepGoal me={me} onBack={back} onNext={next} />;
     default:
-      // Step 8 is the last one: skipping it finishes onboarding.
+      // Step 8 is the last one: both of its actions finish onboarding.
       return (
         <StepImport
           pending={complete.isPending}
           failed={complete.isError}
           onBack={back}
-          onSkip={finish}
+          onSkip={() => finish('/home')}
+          onImport={() => finish('/import')}
+          onRetry={() => finish(exit.current)}
         />
       );
   }

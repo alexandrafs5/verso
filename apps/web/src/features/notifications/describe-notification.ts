@@ -27,7 +27,7 @@ export function describeNotification(item: NotificationItem): DescribedNotificat
     case 'FOLLOW_ACCEPTED':
       return { sentence: 'followAccepted', values: { name, title }, href: profile };
     case 'IMPORT_FINISHED':
-      return { sentence: 'importFinished', values: { name, title }, href: '/settings/data' };
+      return { sentence: 'importFinished', values: { name, title }, href: '/import' };
     case 'MANUAL_BOOK_APPROVED':
       return {
         sentence: 'manualBookApproved',
