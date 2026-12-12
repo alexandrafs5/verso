@@ -4,6 +4,7 @@ import type { ProfileHeader as Header } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { FollowButton } from './FollowButton';
 import { ProfileAvatar } from './ProfileAvatar';
+import { ProfileCounts } from './ProfileCounts';
 
 /** Avatar, name, bio, the three numbers and the follow button (DESIGN S11). */
 export function ProfileHeader({ header }: { header: Header }) {
@@ -20,15 +21,7 @@ export function ProfileHeader({ header }: { header: Header }) {
         {header.bio ? (
           <p className="mt-3 max-w-[60ch] break-words whitespace-pre-wrap">{header.bio}</p>
         ) : null}
-        <p
-          className="mt-3 flex flex-wrap justify-center gap-x-2 text-sm text-muted md:justify-start"
-        >
-          <span>{t('followers', { count: header.followerCount })}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t('followingCount', { count: header.followingCount })}</span>
-          <span aria-hidden="true">·</span>
-          <span>{t('booksThisYear', { count: header.booksReadThisYear })}</span>
-        </p>
+        <ProfileCounts header={header} />
       </div>
       <FollowButton header={header} />
     </header>

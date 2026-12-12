@@ -1125,6 +1125,36 @@
     "showSpoilers": "Mostrar",
     "reviewOf": "Reseña de {title}",
     "highlightOf": "Subrayado de {title}",
-    "notes": "Notas"
+    "notes": "Notas",
+    "list": {
+      "followersTitle": "Seguidores",
+      "followingTitle": "Seguidos",
+      "openFollowers": "Ver seguidores",
+      "openFollowing": "Ver a quién sigue {name}",
+      "loading": "Cargando lista",
+      "errorHeading": "No pudimos cargar esta lista",
+      "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+      "emptyFollowers": "Aún no hay seguidores",
+      "emptyFollowersBody": "Las personas que siguen este perfil aparecen aquí.",
+      "emptyFollowing": "Aún no sigue a nadie",
+      "emptyFollowingBody": "Las personas que sigue este perfil aparecen aquí.",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando más",
+      "loadMoreError": "No pudimos cargar más.",
+      "profileLink": "Abrir el perfil de {name}",
+      "requestsHeading": "Solicitudes",
+      "requestsLoading": "Cargando solicitudes",
+      "requestsErrorHeading": "No pudimos cargar las solicitudes",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "remove": "Quitar",
+      "acceptLabel": "Aceptar la solicitud de {name}",
+      "declineLabel": "Rechazar la solicitud de {name}",
+      "removeLabel": "Quitar a {name} de tus seguidores",
+      "removeConfirm": "¿Quitar a {name}? Podrá volver a seguirte.",
+      "removeConfirmYes": "Quitar",
+      "removeConfirmNo": "Cancelar",
+      "actionError": "No pudimos completarlo. Inténtalo de nuevo."
+    }
   }
 }

@@ -1125,6 +1125,36 @@
     "showSpoilers": "Show",
     "reviewOf": "Review of {title}",
     "highlightOf": "Highlight from {title}",
-    "notes": "Notes"
+    "notes": "Notes",
+    "list": {
+      "followersTitle": "Followers",
+      "followingTitle": "Following",
+      "openFollowers": "View followers",
+      "openFollowing": "View who {name} follows",
+      "loading": "Loading list",
+      "errorHeading": "We could not load this list",
+      "errorBody": "Check your connection and try again.",
+      "emptyFollowers": "No followers yet",
+      "emptyFollowersBody": "People who follow this profile show here.",
+      "emptyFollowing": "Not following anyone yet",
+      "emptyFollowingBody": "People this profile follows show here.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading more",
+      "loadMoreError": "We could not load more.",
+      "profileLink": "Open the profile of {name}",
+      "requestsHeading": "Requests",
+      "requestsLoading": "Loading requests",
+      "requestsErrorHeading": "We could not load the requests",
+      "accept": "Accept",
+      "decline": "Decline",
+      "remove": "Remove",
+      "acceptLabel": "Accept the request of {name}",
+      "declineLabel": "Decline the request of {name}",
+      "removeLabel": "Remove {name} from your followers",
+      "removeConfirm": "Remove {name}? They can follow you again.",
+      "removeConfirmYes": "Remove",
+      "removeConfirmNo": "Cancel",
+      "actionError": "We could not complete that. Try again."
+    }
   }
 }
