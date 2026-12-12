@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { EmptyState, ErrorState } from '@/components/verso';
+import type { ProfileHeader as Header } from '@verso/shared';
 import { ApiError } from '@/lib/api-client';
 import { FavoritesRow } from './FavoritesRow';
 import { PrivateNotice } from './PrivateNotice';
@@ -12,11 +13,18 @@ import { ProfileTabs } from './ProfileTabs';
 import { useProfile } from './use-profile';
 
 /** S11 Profile, own and others' (SPEC 42). */
-export function ProfilePage({ username }: { username: string }) {
+export function ProfilePage({
+  username,
+  initialHeader,
+}: {
+  username: string;
+  /** The visitor view the server rendered (SPEC 46). */
+  initialHeader?: Header;
+}) {
   const t = useTranslations('profile');
   const tCommon = useTranslations('common');
   const router = useRouter();
-  const profile = useProfile(username);
+  const profile = useProfile(username, initialHeader);
 
   if (profile.isPending) return <ProfileSkeleton label={t('loading')} />;
 

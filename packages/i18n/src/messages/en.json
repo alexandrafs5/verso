@@ -117,6 +117,9 @@
     "signOut": "Sign out",
     "notifications": "Notifications",
     "userMenu": "Account menu",
+    "visitorNav": "Visitor navigation",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
     "wakingUp": "Waking up the server. This can take up to a minute."
   },
   "search": {
@@ -1067,6 +1070,11 @@
     }
   },
   "profile": {
+    "metaTitle": "{name} (@{username}) · Verso",
+    "metaDescription": "{name} shares what they read on Verso.",
+    "metaPrivate": "This account is private.",
+    "metaNotFound": "Profile not found · Verso",
+    "ogPrivate": "Private profile",
     "loading": "Loading profile",
     "notFoundHeading": "We could not find this profile",
     "notFoundBody": "The link may be wrong, or the account may not exist.",

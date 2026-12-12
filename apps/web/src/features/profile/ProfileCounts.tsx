@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { focusRing } from '@/components/shell/nav';
+import { useSession } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { FollowListDialog } from './FollowListDialog';
 import { type FollowListKind, parseProfileParams, profileSearchHref } from './profile-params';
@@ -21,7 +22,9 @@ export function ProfileCounts({ header }: { header: Header }) {
   const router = useRouter();
   const params = parseProfileParams(new URLSearchParams(useSearchParams().toString()));
   const opener = useRef<HTMLElement | null>(null);
-  const interactive = header.canViewContent;
+  const { data: session } = useSession();
+  // The lists need a session; a visitor reads plain numbers (SPEC 46).
+  const interactive = header.canViewContent && Boolean(session?.user);
 
   const open = (list: FollowListKind) => (event: { currentTarget: HTMLElement }) => {
     opener.current = event.currentTarget;

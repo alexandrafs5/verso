@@ -1,6 +1,7 @@
 'use client';
 
 import type { ProfileHeader } from '@verso/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ChevronDownIcon } from '@/components/ui/icons';
+import { useSession } from '@/lib/auth-client';
+import { signInPath } from './profile-params';
 import { useFollowChange } from './use-profile';
 
 /**
@@ -20,6 +23,7 @@ import { useFollowChange } from './use-profile';
 export function FollowButton({ header }: { header: ProfileHeader }) {
   const t = useTranslations('profile');
   const change = useFollowChange(header.username);
+  const { data: session, isPending: sessionPending } = useSession();
   const pending = change.isPending;
 
   const run = (action: 'follow' | 'unfollow') => {
@@ -27,7 +31,19 @@ export function FollowButton({ header }: { header: ProfileHeader }) {
     change.mutate(action, { onError: () => toast.error(t('followError')) });
   };
 
-  if (header.relationship === 'SELF') return null;
+  // The server HTML is the visitor view: wait for the session so the owner never sees "Follow".
+  if (sessionPending || header.relationship === 'SELF') return null;
+
+  // A visitor signs in first and comes back here (SPEC 46).
+  if (!session?.user) {
+    return (
+      <Button asChild>
+        <Link href={signInPath(header.username)}>
+          {header.profileVisibility === 'PRIVATE' ? t('requestToFollow') : t('follow')}
+        </Link>
+      </Button>
+    );
+  }
 
   if (header.relationship === 'FOLLOWING') {
     return (
