@@ -26,6 +26,7 @@ export function useBookPrivacy(userBookId: string) {
       );
       // The library lock mark, the detail and the annotation locks all read these values.
       applyLoggedProgress(queryClient);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.hidden });
     },
     onError: (error) => {
       const code = error instanceof ApiError ? error.code : null;

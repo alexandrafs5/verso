@@ -12,6 +12,8 @@ export const queryKeys = {
   tags: ['tags'] as const,
   /** The archived books (Settings → Data). */
   archived: ['archived'] as const,
+  /** The books hidden from the profile (Settings → Privacy). */
+  hidden: ['hidden'] as const,
   /** Every book detail query (S8) starts with this. */
   bookAll: ['book'] as const,
   book: (id: string) => ['book', id, 'detail'] as const,

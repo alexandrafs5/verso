@@ -1168,5 +1168,37 @@
       "removeConfirmNo": "Cancelar",
       "actionError": "No pudimos completarlo. Inténtalo de nuevo."
     }
+  },
+  "privacyPage": {
+    "title": "Privacidad",
+    "intro": "Elige quién puede ver tu perfil y qué muestran tus notas nuevas.",
+    "profileLabel": "Visibilidad del perfil",
+    "profilePublic": "Público",
+    "profilePublicDescription": "Cualquier persona con sesión iniciada puede ver tu biblioteca, reseñas y subrayados.",
+    "profilePrivate": "Privado",
+    "profilePrivateDescription": "Solo las personas que apruebes pueden verlos.",
+    "profileHint": "Cambiar a Público acepta todas las solicitudes de seguimiento pendientes.",
+    "annotationsLabel": "Visibilidad por defecto de las anotaciones",
+    "annotationsPublic": "Pública",
+    "annotationsPublicDescription": "Los subrayados, marcadores y notas nuevos se pueden ver en tu perfil.",
+    "annotationsPrivate": "Privada",
+    "annotationsPrivateDescription": "Se aplica a las anotaciones nuevas de libros que heredan.",
+    "saved": "Privacidad actualizada",
+    "saveError": "No pudimos guardar tu privacidad. Inténtalo de nuevo.",
+    "loading": "Cargando tu privacidad",
+    "errorHeading": "No pudimos cargar tu privacidad",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "hiddenHeading": "Ocultos en tu perfil",
+    "hiddenIntro": "Solo tú ves estos libros. Muestra un libro para devolverlo a tu perfil.",
+    "hiddenListLabel": "Libros ocultos",
+    "hiddenLoading": "Cargando tus libros ocultos",
+    "showOnProfile": "Mostrar en el perfil",
+    "showNamed": "Mostrar {title} en tu perfil",
+    "shown": "Libro visible en tu perfil",
+    "showError": "No pudimos mostrar este libro. Inténtalo de nuevo.",
+    "emptyHeading": "No hay libros ocultos",
+    "emptyBody": "Oculta un libro desde su menú en la página del libro.",
+    "hiddenErrorHeading": "No pudimos cargar tus libros ocultos",
+    "hiddenErrorBody": "Revisa tu conexión e inténtalo de nuevo."
   }
 }

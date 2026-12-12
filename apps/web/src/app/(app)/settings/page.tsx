@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-// Tags is the only section built so far (SPEC 23).
+// Privacy is the first section built so far (SPEC 44).
 export default function SettingsRoute() {
-  redirect('/settings/tags');
+  redirect('/settings/privacy');
 }
