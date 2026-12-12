@@ -207,6 +207,37 @@ for (const scheme of ['light', 'dark'] as const) {
       await context.close();
     });
 
+    test('public profile as a visitor: public, private and unknown', async ({
+      page,
+      user,
+      browser,
+    }) => {
+      await addBook(page.request, WORKS.frankenstein, 'READ');
+      const priv = newUser('a11y_priv');
+      const privContext = await browser.newContext();
+      await createOnboardedUser(privContext.request, priv);
+      await mutate(privContext.request, 'PATCH', '/api/v1/me/settings', {
+        profileVisibility: 'PRIVATE',
+      });
+
+      const guest = await (await browser.newContext()).newPage();
+      await guest.goto(`/u/${user.username}`);
+      await expect(guest.getByRole('heading', { level: 1, name: user.name })).toBeVisible();
+      await expect(guest.getByRole('navigation', { name: 'Visitor navigation' })).toBeVisible();
+      await scan(guest);
+
+      await guest.goto(`/u/${priv.username}`);
+      await expect(guest.getByRole('heading', { name: 'This account is private' })).toBeVisible();
+      await scan(guest);
+
+      await guest.goto('/u/nobody_here_x9');
+      await expect(
+        guest.getByRole('heading', { name: 'We could not find this profile' }),
+      ).toBeVisible();
+      await scan(guest);
+      await privContext.close();
+    });
+
     test('followers modal: own with requests, another reader, empty', async ({
       page,
       user,

@@ -7,7 +7,14 @@ import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileCounts } from './ProfileCounts';
 
 /** Avatar, name, bio, the three numbers and the follow button (DESIGN S11). */
-export function ProfileHeader({ header }: { header: Header }) {
+export function ProfileHeader({
+  header,
+  confirmed,
+}: {
+  header: Header;
+  /** False while the header is still the visitor view the server rendered (SPEC 46). */
+  confirmed: boolean;
+}) {
   const t = useTranslations('profile');
 
   return (
@@ -23,7 +30,7 @@ export function ProfileHeader({ header }: { header: Header }) {
         ) : null}
         <ProfileCounts header={header} />
       </div>
-      <FollowButton header={header} />
+      <FollowButton header={header} confirmed={confirmed} />
     </header>
   );
 }

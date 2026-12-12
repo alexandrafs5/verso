@@ -18,6 +18,10 @@ export type ProfileParams = {
 
 export const profileHref = (username: string): string => `/u/${encodeURIComponent(username)}`;
 
+/** The sign-in page that returns to this profile afterwards (SPEC 46). */
+export const signInPath = (username: string): string =>
+  `/sign-in?next=${encodeURIComponent(profileHref(username))}`;
+
 /** An invalid value counts as the default. */
 export function parseProfileParams(search: URLSearchParams): ProfileParams {
   const tab = search.get('tab');

@@ -11,9 +11,16 @@ type GoogleButtonProps = {
   /** Called when Google sign-in cannot start (for example, Google is not configured). */
   onError(): void;
   onStart?(): void;
+  /** Where Google sign-in lands. Defaults to Home. */
+  callbackURL?: string;
 };
 
-export function GoogleButton({ disabled, onError, onStart }: GoogleButtonProps) {
+export function GoogleButton({
+  disabled,
+  onError,
+  onStart,
+  callbackURL = SIGNED_IN_HOME,
+}: GoogleButtonProps) {
   const t = useTranslations('auth');
   const [pending, setPending] = useState(false);
 
@@ -24,7 +31,7 @@ export function GoogleButton({ disabled, onError, onStart }: GoogleButtonProps) 
       // On success the browser leaves for Google. A returned error means it could not start.
       const { error } = await signIn.social({
         provider: 'google',
-        callbackURL: SIGNED_IN_HOME,
+        callbackURL,
         errorCallbackURL: '/sign-in?error=oauth',
       });
       if (error) {

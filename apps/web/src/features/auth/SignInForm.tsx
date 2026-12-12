@@ -15,6 +15,7 @@ import { AuthAlert, AuthField, OrDivider, fieldA11y, linkClass } from './AuthFor
 import { VERIFY_EMAIL_CALLBACK } from './auth-routes';
 import { GoogleButton } from './GoogleButton';
 import { mapAuthError, type AuthErrorKind } from './map-auth-error';
+import { safeNextPath } from './safe-next';
 import { PasswordField } from './PasswordField';
 import { setPendingEmail } from './pending-email';
 import { SIGNED_IN_HOME, useRedirectIfSignedIn } from './use-redirect-if-signed-in';
@@ -28,14 +29,18 @@ type Failure = Exclude<AuthErrorKind, 'unverified'> | 'google';
 export function SignInForm({
   oauthFailed = false,
   resetSuccess = false,
+  next = null,
 }: {
   oauthFailed?: boolean;
   resetSuccess?: boolean;
+  /** Where to go after signing in (SPEC 46). Only an in-app path is used. */
+  next?: string | null;
 }) {
   const t = useTranslations('auth');
   const router = useRouter();
+  const destination = safeNextPath(next) ?? SIGNED_IN_HOME;
   useWakeUpPing();
-  useRedirectIfSignedIn();
+  useRedirectIfSignedIn(destination);
 
   const {
     register,
@@ -73,7 +78,7 @@ export function SignInForm({
         applyError(error, email);
         return;
       }
-      router.replace(SIGNED_IN_HOME);
+      router.replace(destination);
     } catch (error) {
       applyError(error, email);
     }
@@ -136,6 +141,7 @@ export function SignInForm({
 
         <GoogleButton
           disabled={isSubmitting}
+          callbackURL={destination}
           onStart={() => setFailure(null)}
           onError={() => setFailure('google')}
         />

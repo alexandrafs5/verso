@@ -27,10 +27,15 @@ import type { FollowListKind } from './profile-params';
 
 const usersPath = (username: string): string => `/api/v1/users/${encodeURIComponent(username)}`;
 
-export function useProfile(username: string) {
+/**
+ * `initialHeader` is the visitor view the server rendered (SPEC 46). It is stale at once
+ * (`initialDataUpdatedAt: 0`), so the client asks again with the real session.
+ */
+export function useProfile(username: string, initialHeader?: ProfileHeader) {
   return useQuery({
     queryKey: queryKeys.profile(username),
     queryFn: ({ signal }) => api.get(usersPath(username), profileHeaderSchema, { signal }),
+    ...(initialHeader ? { initialData: initialHeader, initialDataUpdatedAt: 0 } : {}),
   });
 }
 

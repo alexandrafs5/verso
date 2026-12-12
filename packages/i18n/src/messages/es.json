@@ -117,6 +117,9 @@
     "signOut": "Cerrar sesión",
     "notifications": "Notificaciones",
     "userMenu": "Menú de cuenta",
+    "visitorNav": "Navegación de visitante",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear cuenta",
     "wakingUp": "Despertando el servidor. Puede tardar hasta un minuto."
   },
   "search": {
@@ -1067,6 +1070,10 @@
     }
   },
   "profile": {
+    "metaTitle": "{name} (@{username}) · Verso",
+    "metaDescription": "{name} comparte lo que lee en Verso.",
+    "metaPrivate": "Esta cuenta es privada.",
+    "metaNotFound": "Perfil no encontrado · Verso",
     "loading": "Cargando perfil",
     "notFoundHeading": "No encontramos este perfil",
     "notFoundBody": "Puede que el enlace sea incorrecto o que la cuenta no exista.",
