@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOTIFICATION_RETENTION_DAYS, notificationCutoff } from './retention.js';
+import { importItemCutoff, NOTIFICATION_RETENTION_DAYS, notificationCutoff } from './retention.js';
 
 describe('notificationCutoff', () => {
   it('keeps 90 days of notifications', () => {
@@ -21,5 +21,13 @@ describe('notificationCutoff', () => {
   it('does not shift with daylight saving time', () => {
     const now = new Date('2026-03-30T12:00:00.000Z');
     expect(now.getTime() - notificationCutoff(now).getTime()).toBe(90 * 24 * 60 * 60 * 1000);
+  });
+});
+
+describe('importItemCutoff', () => {
+  it('is exactly 30 days before now', () => {
+    expect(importItemCutoff(new Date('2026-12-12T03:00:00.000Z')).toISOString()).toBe(
+      '2026-11-12T03:00:00.000Z',
+    );
   });
 });

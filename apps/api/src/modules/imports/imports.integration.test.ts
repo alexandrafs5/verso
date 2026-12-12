@@ -3,6 +3,7 @@ import { importJobSchema, problemSchema, type ImportJobDto } from '@verso/shared
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ORIGIN, type AdminTestApp, bootAdminApp } from '../admin/admin.test-support.js';
+import { ImportsService } from './imports.service.js';
 
 const DOMAIN = '@v1-imports.local';
 const fixture = (name: string) =>
@@ -358,6 +359,33 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
       expectProblem(await items(bob.cookie, job.id), 404, 'IMPORT_NOT_FOUND');
       expect((await items(undefined, job.id)).status).toBe(401);
       expect((await items(alice.cookie, job.id, 'status=IMPORTED')).status).toBe(400);
+    });
+  });
+
+  it('cleanup deletes only the items of jobs finished before the cutoff', async () => {
+    const cutoff = new Date('2026-11-12T00:00:00.000Z');
+    const service = t.app.get(ImportsService);
+    const finishedAt = async (cookie: string, status: 'COMPLETED' | 'RUNNING', date: string) => {
+      const job = await uploaded(cookie);
+      await t.prisma.importJob.update({
+        where: { id: job.id },
+        data: { status, finishedAt: status === 'RUNNING' ? null : new Date(date) },
+      });
+      return job.id;
+    };
+    const old = await finishedAt(alice.cookie, 'COMPLETED', '2026-11-11T00:00:00.000Z');
+    const recent = await finishedAt(alice.cookie, 'COMPLETED', '2026-11-13T00:00:00.000Z');
+    const running = await finishedAt(bob.cookie, 'RUNNING', '');
+
+    await service.deleteItemsFinishedBefore(cutoff);
+
+    const count = (importJobId: string) => t.prisma.importItem.count({ where: { importJobId } });
+    expect(await count(old)).toBe(0);
+    expect(await count(recent)).toBe(10);
+    expect(await count(running)).toBe(10);
+    expect((await getJob(alice.cookie, old)).body).toMatchObject({
+      reviewExpired: true,
+      totalRows: 10,
     });
   });
 });

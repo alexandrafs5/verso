@@ -160,6 +160,16 @@ export class ImportsRepository {
     ]);
   }
 
+  /** Items of jobs that ended before `before`. The job rows and their counters stay. */
+  async deleteItemsFinishedBefore(before: Date): Promise<number> {
+    const { count } = await this.prisma.importItem.deleteMany({
+      where: {
+        importJob: { status: { in: ['COMPLETED', 'FAILED'] }, finishedAt: { lt: before } },
+      },
+    });
+    return count;
+  }
+
   /** True when this call moved the job from `AWAITING_MAPPING` to `QUEUED` (the loser of a race gets false). */
   saveMapping(userId: string, id: string, mapping: Prisma.InputJsonValue): Promise<boolean> {
     return this.prisma.importJob

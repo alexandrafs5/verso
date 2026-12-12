@@ -31,6 +31,6 @@ import { ImportsTickTask } from './imports.tick-task.js';
       useValue: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
     },
   ],
-  exports: [ImportsTickTask],
+  exports: [ImportsService, ImportsTickTask],
 })
 export class ImportsModule {}

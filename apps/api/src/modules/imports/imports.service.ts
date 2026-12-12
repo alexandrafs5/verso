@@ -112,6 +112,11 @@ export class ImportsService {
     };
   }
 
+  /** Cleanup step of `maintenance.cleanup` (SPEC 56). */
+  deleteItemsFinishedBefore(before: Date): Promise<number> {
+    return this.repo.deleteItemsFinishedBefore(before);
+  }
+
   async confirmMapping(userId: string, id: string, body: ImportMappingBody): Promise<ImportJobDto> {
     const job = await this.repo.find(userId, id);
     if (!job) throw notFound();

@@ -8,8 +8,9 @@ import {
   type FileStorage,
   StorageNotConfiguredError,
 } from '../../infra/storage/file-storage.js';
+import { ImportsService } from '../imports/imports.service.js';
 import { NotificationsService } from '../notifications/index.js';
-import { notificationCutoff } from './domain/retention.js';
+import { importItemCutoff, notificationCutoff } from './domain/retention.js';
 
 export const MAINTENANCE_CLEANUP_JOB = 'maintenance.cleanup';
 
@@ -18,7 +19,7 @@ const KEEP_ALIVE_PREFIX = 'avatars/';
 
 type StepOutcome = { ok: true; detail: string } | { ok: false };
 
-/** The three cleanup steps. Each runs even if an earlier one failed (SPEC 49). */
+/** The four cleanup steps. Each runs even if an earlier one failed (SPEC 49). */
 @Injectable()
 export class MaintenanceService {
   private readonly logger = new Logger(MaintenanceService.name);
@@ -27,6 +28,7 @@ export class MaintenanceService {
     @Inject(EXTERNAL_CACHE_STORE) private readonly cache: ExternalCacheStore,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
+    @Inject(ImportsService) private readonly imports: ImportsService,
   ) {}
 
   /** Throws after all steps ran if any failed, so the queue retries. Logs counts only. */
@@ -36,13 +38,17 @@ export class MaintenanceService {
       'notifications',
       async () => `${await this.notifications.deleteOlderThan(notificationCutoff(now))}`,
     );
+    const importItems = await this.step(
+      'import-items',
+      async () => `${await this.imports.deleteItemsFinishedBefore(importItemCutoff(now))}`,
+    );
     const storage = await this.step('storage', () => this.keepAlive());
 
     const detail = (outcome: StepOutcome): string => (outcome.ok ? outcome.detail : 'failed');
     this.logger.log(
-      `${MAINTENANCE_CLEANUP_JOB}: cache=${detail(cache)} notifications=${detail(notifications)} storage=${detail(storage)}`,
+      `${MAINTENANCE_CLEANUP_JOB}: cache=${detail(cache)} notifications=${detail(notifications)} importItems=${detail(importItems)} storage=${detail(storage)}`,
     );
-    if (![cache, notifications, storage].every((outcome) => outcome.ok)) {
+    if (![cache, notifications, importItems, storage].every((outcome) => outcome.ok)) {
       throw new Error(`${MAINTENANCE_CLEANUP_JOB}: at least one step failed`);
     }
   }
