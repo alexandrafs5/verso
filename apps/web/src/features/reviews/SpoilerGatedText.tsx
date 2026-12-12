@@ -26,7 +26,7 @@ export function SpoilerGatedText({
           aria-expanded={false}
           onClick={() => setShown(true)}
           className={cn(
-            'inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline md:min-h-8',
+            'inline-flex min-h-11 items-center text-sm font-medium text-accent-text underline-offset-4 hover:underline md:min-h-8',
             focusRing,
           )}
         >

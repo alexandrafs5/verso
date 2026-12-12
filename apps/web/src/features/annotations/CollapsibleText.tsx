@@ -41,7 +41,7 @@ export function CollapsibleText({ text }: { text: string }) {
           aria-controls={id}
           onClick={() => setExpanded((value) => !value)}
           className={cn(
-            'mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline md:min-h-8',
+            'mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent-text underline-offset-4 hover:underline md:min-h-8',
             focusRing,
           )}
         >
