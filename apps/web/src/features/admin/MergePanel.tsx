@@ -23,6 +23,7 @@ type MergePanelProps = {
 /** Finds the existing work a pending manual book duplicates (S16). */
 export function MergePanel({ selected, onSelect }: MergePanelProps) {
   const t = useTranslations('admin.merge');
+  const tAdmin = useTranslations('admin');
   const authorLine = useAuthorLine();
   const groupName = useId();
   const [text, setText] = useState('');
@@ -91,7 +92,7 @@ export function MergePanel({ selected, onSelect }: MergePanelProps) {
                   title={work.title}
                   author={authors || undefined}
                   coverUrl={work.coverUrl}
-                  coverAlt=""
+                  coverAlt={tAdmin('coverAlt', { title: work.title })}
                   tone={pickCoverTone(work.title)}
                   className="w-10 shrink-0"
                 />

@@ -105,6 +105,32 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page);
     });
 
+    test('admin queue and the review page of a manual book', async ({ page, browser }) => {
+      const { createAdminUser } = await import('../support/admin');
+      const { createManualBook } = await import('../support/library-api');
+      const { otherReader, uniqueLabel } = await import('../support/readers');
+      const label = uniqueLabel();
+      const title = `A11y queue ${label}`;
+      const creator = await otherReader(browser, `aq${label}`);
+      await createManualBook(creator.request, { title });
+      await createAdminUser(page.request);
+
+      await page.goto('/admin');
+      await expect(page.getByRole('link', { name: `Review “${title}”` })).toBeVisible();
+      await scan(page);
+      await page.getByRole('link', { name: `Review “${title}”` }).click();
+      await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+      await scan(page);
+      await page.getByLabel('Search for a book').fill('Dracula');
+      await expect(page.getByRole('radio', { name: /Dracula/ })).toBeVisible();
+      await page.getByRole('radio', { name: /Dracula/ }).check();
+      await scan(page);
+      await page.getByRole('button', { name: 'Approve' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await scan(page);
+      await creator.close();
+    });
+
     test('work page with public reviews, one behind the spoiler gate', async ({
       page,
       user,
