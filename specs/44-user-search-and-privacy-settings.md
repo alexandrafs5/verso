@@ -1,6 +1,6 @@
 # SPEC 44 — User search and Settings → Privacy (M8.5)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 33, SPEC 41, SPEC 42, SPEC 43
 > **Date:** 2026-12-11
 > **Objective:** Let a reader find other users from the top-bar quick results and a Users tab on the search page, and let them control profile visibility, the default annotation visibility and the list of hidden books in Settings → Privacy.
@@ -120,62 +120,62 @@ Constants: `USER_SEARCH_MIN = 2`, `USER_SEARCH_QUICK_MAX = 5` (web), page size a
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/search/users?q=ali` returns users whose username or name (or a later word of the name) starts with `ali`, case-insensitive, with `total`.
-- [ ] A leading `@` in `q` is ignored; `%` and `_` match themselves only.
-- [ ] The caller, accounts without a username and accounts still onboarding never appear.
-- [ ] A private profile appears with `profileVisibility: "PRIVATE"` and no bio, email or counts.
-- [ ] Results order exact username, username prefix, name match; the next page continues without repeats.
-- [ ] A `q` under 2 characters is 400 `VALIDATION_ERROR`; a malformed cursor is 400 `INVALID_CURSOR`; no session is 401.
-- [ ] User search counts against the `search` bucket.
-- [ ] `GET /v1/library/hidden` lists only the caller's active hidden books, newest first, and answers 401 without a session.
-- [ ] A book archived or visible is not in the hidden list; another user's hidden book is never returned.
-- [ ] The top-bar quick results show up to 5 users under the books, and arrow keys and Enter reach and open a user row.
-- [ ] A failed or empty users request leaves the Books group unchanged.
-- [ ] `/search?q=…` shows the Books and Users tabs with the Users count; `?tab=users` opens Users; a genre hides the tabs.
-- [ ] The Users tab shows loading, empty, error with Retry, "Private" badges, "Load more", and a hint for a 1-character query.
-- [ ] `/settings` opens Privacy; the sub-navigation lists Privacy first.
-- [ ] Changing profile visibility or default annotation visibility saves at once, toasts "Privacy updated", and a failure reverts the control with an error toast.
-- [ ] Switching a private profile to public through the screen accepts its pending requests (the SPEC 43 rule).
-- [ ] "Show on profile" unhides the book, removes the row and the book appears on the own profile Library tab.
-- [ ] The hidden list shows loading, empty, error with Retry and "Load more".
-- [ ] No user-facing string is hardcoded; every new key exists in EN and ES.
-- [ ] `apps/e2e/tests/user-search.spec.ts` passes: quick results with users, keyboard to a user, open the profile, empty and error, tabs and count, paging, private badge, self and onboarding excluded, Spanish copy.
-- [ ] `apps/e2e/tests/privacy-settings.spec.ts` passes: both radios save and persist after reload, the effect on another user's view (private profile shows the lock), switch to public accepts a pending request, unhide a book, empty and error states, a failed save, Spanish copy, anonymous gets 401 on `GET /v1/library/hidden`, and a user's response never contains another user's hidden book.
-- [ ] `a11y.spec.ts` has the Users tab and Privacy in light and dark, and a mobile case checks no horizontal scroll on both.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
+- [x] `GET /v1/search/users?q=ali` returns users whose username or name (or a later word of the name) starts with `ali`, case-insensitive, with `total`.
+- [x] A leading `@` in `q` is ignored; `%` and `_` match themselves only.
+- [x] The caller, accounts without a username and accounts still onboarding never appear.
+- [x] A private profile appears with `profileVisibility: "PRIVATE"` and no bio, email or counts.
+- [x] Results order exact username, username prefix, name match; the next page continues without repeats.
+- [x] A `q` under 2 characters is 400 `VALIDATION_ERROR`; a malformed cursor is 400 `INVALID_CURSOR`; no session is 401.
+- [x] User search counts against the `search` bucket.
+- [x] `GET /v1/library/hidden` lists only the caller's active hidden books, newest first, and answers 401 without a session.
+- [x] A book archived or visible is not in the hidden list; another user's hidden book is never returned.
+- [x] The top-bar quick results show up to 5 users under the books, and arrow keys and Enter reach and open a user row.
+- [x] A failed or empty users request leaves the Books group unchanged.
+- [x] `/search?q=…` shows the Books and Users tabs with the Users count; `?tab=users` opens Users; a genre hides the tabs.
+- [x] The Users tab shows loading, empty, error with Retry, "Private" badges, "Load more", and a hint for a 1-character query.
+- [x] `/settings` opens Privacy; the sub-navigation lists Privacy first.
+- [x] Changing profile visibility or default annotation visibility saves at once, toasts "Privacy updated", and a failure reverts the control with an error toast.
+- [x] Switching a private profile to public through the screen accepts its pending requests (the SPEC 43 rule).
+- [x] "Show on profile" unhides the book, removes the row and the book appears on the own profile Library tab.
+- [x] The hidden list shows loading, empty, error with Retry and "Load more".
+- [x] No user-facing string is hardcoded; every new key exists in EN and ES.
+- [x] `apps/e2e/tests/user-search.spec.ts` passes: quick results with users, keyboard to a user, open the profile, empty and error, tabs and count, paging, private badge, self and onboarding excluded, Spanish copy.
+- [x] `apps/e2e/tests/privacy-settings.spec.ts` passes: both radios save and persist after reload, the effect on another user's view (private profile shows the lock), switch to public accepts a pending request, unhide a book, empty and error states, a failed save, Spanish copy, anonymous gets 401 on `GET /v1/library/hidden`, and a user's response never contains another user's hidden book.
+- [x] `a11y.spec.ts` has the Users tab and Privacy in light and dark, and a mobile case checks no horizontal scroll on both.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
 ### UI states: Quick results Users group
 
-- [ ] **Normal:** up to 5 rows with avatar, name, @username and the lock badge, inside the listbox.
-- [ ] **Loading:** N/A, the group is drawn only when rows exist (the Books group already shows the loading skeleton).
-- [ ] **Empty:** N/A, no matches draw no group.
-- [ ] **Error:** N/A, a failure draws no group; Books keep their own error state and Retry.
-- [ ] **Light theme:** legible and on tokens.
-- [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** N/A, the top-bar field is hidden below 768px (the tab bar opens the search page, covered by the Users tab).
-- [ ] **Desktop:** the dropdown keeps the 260 px field anchor and scrolls inside if long.
+- [x] **Normal:** up to 5 rows with avatar, name, @username and the lock badge, inside the listbox.
+- [x] **Loading:** N/A, the group is drawn only when rows exist (the Books group already shows the loading skeleton).
+- [x] **Empty:** N/A, no matches draw no group.
+- [x] **Error:** N/A, a failure draws no group; Books keep their own error state and Retry.
+- [x] **Light theme:** legible and on tokens.
+- [x] **Dark theme:** legible and on tokens.
+- [x] **Mobile:** N/A, the top-bar field is hidden below 768px (the tab bar opens the search page, covered by the Users tab).
+- [x] **Desktop:** the dropdown keeps the 260 px field anchor and scrolls inside if long.
 
 ### UI states: S2 Users tab
 
-- [ ] **Normal:** tabs with the Users count, rows with avatar, name, @username and badge.
-- [ ] **Loading:** row skeletons, no layout jump.
-- [ ] **Empty:** "No users match ‘{query}’".
-- [ ] **Error:** message and Retry.
-- [ ] **Light theme:** legible and on tokens.
-- [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** tabs and rows fit, no horizontal scroll.
-- [ ] **Desktop:** content in the 880 px column.
+- [x] **Normal:** tabs with the Users count, rows with avatar, name, @username and badge.
+- [x] **Loading:** row skeletons, no layout jump.
+- [x] **Empty:** "No users match ‘{query}’".
+- [x] **Error:** message and Retry.
+- [x] **Light theme:** legible and on tokens.
+- [x] **Dark theme:** legible and on tokens.
+- [x] **Mobile:** tabs and rows fit, no horizontal scroll.
+- [x] **Desktop:** content in the 880 px column.
 
 ### UI states: Settings → Privacy
 
-- [ ] **Normal:** two radio groups with the current values and the hidden list.
-- [ ] **Loading:** skeleton of the radio groups and row skeletons for the list.
-- [ ] **Empty:** "No hidden books" with its hint.
-- [ ] **Error:** message and Retry, for the settings and for the list separately.
-- [ ] **Light theme:** legible and on tokens.
-- [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** sub-navigation as top tabs, rows fit, no horizontal scroll, 44 px touch targets.
-- [ ] **Desktop:** the 640 px column next to the 200 px sub-navigation.
+- [x] **Normal:** two radio groups with the current values and the hidden list.
+- [x] **Loading:** skeleton of the radio groups and row skeletons for the list.
+- [x] **Empty:** "No hidden books" with its hint.
+- [x] **Error:** message and Retry, for the settings and for the list separately.
+- [x] **Light theme:** legible and on tokens.
+- [x] **Dark theme:** legible and on tokens.
+- [x] **Mobile:** sub-navigation as top tabs, rows fit, no horizontal scroll, 44 px touch targets.
+- [x] **Desktop:** the 640 px column next to the 200 px sub-navigation.
 
 ## Decisions
 
