@@ -50,6 +50,7 @@ function routes(opts: { work?: Response; editions?: Response } = {}) {
   return mockApi({
     'GET /api/v1/works/ol%3AOL1W': () => opts.work ?? json(work()),
     'GET /api/v1/works/ol%3AOL1W/editions': () => opts.editions ?? json([edition()]),
+    'GET /api/v1/works/ol%3AOL1W/reviews': () => json({ items: [], nextCursor: null }),
   });
 }
 
@@ -197,11 +198,13 @@ describe('WorkPage', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeVisible();
   });
 
-  it('renders no rating or reviews controls', async () => {
+  it('renders the reviews section but no rating control', async () => {
     routes();
     renderWithProviders(<WorkPage workRef="ol:OL1W" />);
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.queryByText(/Reviews|No reviews|Your rating/i)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Reviews' })).toBeVisible();
+    expect(await screen.findByText('No reviews yet')).toBeVisible();
+    expect(screen.queryByText(/Your rating/i)).toBeNull();
   });
 
   describe('add to library', () => {
@@ -226,6 +229,7 @@ describe('WorkPage', () => {
       const fetchMock = mockApi({
         'GET /api/v1/works/ol%3AOL1W': () => json(work()),
         'GET /api/v1/works/ol%3AOL1W/editions': () => json([edition()]),
+        'GET /api/v1/works/ol%3AOL1W/reviews': () => json({ items: [], nextCursor: null }),
         'POST /api/v1/library': () =>
           json({ ...saved, editionRef: 'ol:OL1M', workRef: SERIES_ID }, 201),
       });
@@ -241,7 +245,7 @@ describe('WorkPage', () => {
         editionRef: 'ol:OL1M',
         status: 'WANT_TO_READ',
       });
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
     });
 
     it('sends no edition when the editions failed, and shows the no-edition toast', async () => {
@@ -266,11 +270,12 @@ describe('WorkPage', () => {
       const fetchMock = mockApi({
         'GET /api/v1/works/ol%3AOL1W': () => json(work()),
         'GET /api/v1/works/ol%3AOL1W/editions': () => json([]),
+        'GET /api/v1/works/ol%3AOL1W/reviews': () => json({ items: [], nextCursor: null }),
         'POST /api/v1/library': () => problem(422, 'NO_EDITION_AVAILABLE'),
       });
       renderWithProviders(<WorkPage workRef="ol:OL1W" />);
       await screen.findByRole('heading', { level: 1 });
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
 
       await userEvent.click(screen.getByRole('button', { name: 'Want to read: Pedro Páramo' }));
 

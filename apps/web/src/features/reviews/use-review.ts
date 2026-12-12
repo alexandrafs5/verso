@@ -19,8 +19,11 @@ export function useSaveReview(userBookId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: PutReviewBody) => api.put(path(userBookId), reviewResponseSchema, body),
-    onSuccess: (saved) =>
-      queryClient.setQueryData<ReviewResponse>(queryKeys.bookReview(userBookId), saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<ReviewResponse>(queryKeys.bookReview(userBookId), saved);
+      // The work page list may now include, change or drop this review.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workReviewsAll });
+    },
   });
 }
 
@@ -29,7 +32,10 @@ export function useDeleteReview(userBookId: string) {
   const queryKey = queryKeys.bookReview(userBookId);
   return useMutation({
     mutationFn: () => api.delete(path(userBookId)),
-    onSuccess: () => queryClient.setQueryData<ReviewResponse>(queryKey, { review: null }),
+    onSuccess: () => {
+      queryClient.setQueryData<ReviewResponse>(queryKey, { review: null });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workReviewsAll });
+    },
     onError: (error) => {
       // Already gone, here or with its book: show what is there now.
       if (error instanceof ApiError && error.status === 404) {

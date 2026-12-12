@@ -218,7 +218,16 @@
     "rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
     "goToMyBook": "Ir a mi libro",
-    "moreAuthors": "y {count} más"
+    "moreAuthors": "y {count} más",
+    "reviews": {
+      "heading": "Reseñas",
+      "loading": "Cargando reseñas",
+      "emptyHeading": "Aún no hay reseñas",
+      "emptyBody": "Las reseñas públicas de otros lectores aparecen aquí.",
+      "errorHeading": "No pudimos cargar las reseñas",
+      "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+      "reviewBy": "Reseña de {name}"
+    }
   },
   "editions": {
     "title": "Elige una edición",

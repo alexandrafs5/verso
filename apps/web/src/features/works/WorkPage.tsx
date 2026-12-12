@@ -19,6 +19,7 @@ import { EditionSelectorDialog } from './EditionSelectorDialog';
 import { pickDescription } from './edition-utils';
 import { useWork } from './use-work';
 import { useWorkEditions } from './use-work-editions';
+import { WorkReviews } from './WorkReviews';
 import { WorkInfo } from './WorkInfo';
 
 // The shell already pads and centers the content (max 1200px).
@@ -173,6 +174,7 @@ function WorkView({ workRef }: { workRef: string }) {
           }
         />
       </div>
+      <WorkReviews workRef={workRef} />
       {edition ? (
         <EditionSelectorDialog
           open={selectorOpen}

@@ -3,13 +3,12 @@
 import type { ProfileReview } from '@verso/shared';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { focusRing } from '@/components/shell/nav';
 import { EmptyState, ErrorState } from '@/components/verso';
-import { CollapsibleText } from '@/features/annotations/CollapsibleText';
 import { workHref } from '@/features/catalog/hrefs';
 import { useLibraryFormat } from '@/features/library/library-format';
 import { LibraryRating } from '@/features/library/LibraryRating';
+import { SpoilerGatedText } from '@/features/reviews/SpoilerGatedText';
 import { cn } from '@/lib/utils';
 import { ProfileBookCover } from './ProfileBookLink';
 import { ProfileLoadMore } from './ProfileLoadMore';
@@ -66,8 +65,6 @@ export function ReviewsPanel({ username }: { username: string }) {
 function ReviewRow({ review }: { review: ProfileReview }) {
   const t = useTranslations('profile');
   const format = useLibraryFormat();
-  const [shown, setShown] = useState(false);
-  const hidden = review.containsSpoilers && !shown;
 
   return (
     <article aria-label={t('reviewOf', { title: review.book.title })} className="flex gap-4">
@@ -86,24 +83,7 @@ function ReviewRow({ review }: { review: ProfileReview }) {
           <time dateTime={review.createdAt}>{format.day(review.createdAt)}</time>
         </div>
         <div className="mt-3">
-          {hidden ? (
-            <p className="flex flex-wrap items-center gap-x-3 text-muted">
-              {t('spoilers')}
-              <button
-                type="button"
-                aria-expanded={false}
-                onClick={() => setShown(true)}
-                className={cn(
-                  'inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline md:min-h-8',
-                  focusRing,
-                )}
-              >
-                {t('showSpoilers')}
-              </button>
-            </p>
-          ) : (
-            <CollapsibleText text={review.body} />
-          )}
+          <SpoilerGatedText text={review.body} containsSpoilers={review.containsSpoilers} />
         </div>
       </div>
     </article>
