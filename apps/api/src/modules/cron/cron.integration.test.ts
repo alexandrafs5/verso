@@ -5,6 +5,14 @@ import { ErrorCode, problemSchema } from '@verso/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module.js';
+import {
+  EXTERNAL_CACHE_STORE,
+  type ExternalCacheStore,
+} from '../../infra/catalog/external-cache.js';
+import type { InMemoryJobQueue } from '../../infra/jobs/in-memory-job-queue.js';
+import { JOB_QUEUE } from '../../infra/jobs/job-queue.js';
+import { FILE_STORAGE, type FileStorage } from '../../infra/storage/file-storage.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { setupApp } from '../../setup-app.js';
 
 process.env['WEB_ORIGIN'] ??= 'http://localhost:3000';
@@ -35,13 +43,79 @@ describe('POST /internal/cron/tick', () => {
       await app.close();
     });
 
-    it('answers 200 with the tick time and no tasks for the right secret', async () => {
+    it('answers 200 with the tick time and the cleanup task for the right secret', async () => {
       const res = await request(server(app))
         .post('/internal/cron/tick')
         .set('x-cron-secret', SECRET);
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ ranAt: expect.any(String), tasks: [] });
+      expect(res.body).toEqual({
+        ranAt: expect.any(String),
+        tasks: [{ name: 'maintenance.cleanup', outcome: 'ok' }],
+      });
       expect(Number.isNaN(Date.parse((res.body as { ranAt: string }).ranAt))).toBe(false);
+    });
+
+    it('enqueues one cleanup job per day, and the job deletes expired cache rows and old notifications', async () => {
+      // The local .env may configure real Supabase; tests never reach the network.
+      app.get<FileStorage>(FILE_STORAGE).list = async () => [];
+      const queue = app.get<InMemoryJobQueue>(JOB_QUEUE);
+      const prisma = app.get(PrismaService);
+      const cache = app.get<ExternalCacheStore>(EXTERNAL_CACHE_STORE);
+      const tag = `cron_${Date.now().toString(36)}`;
+      const email = `${tag}@cron-test.local`;
+      const user = await prisma.user.create({
+        data: { id: tag, email, name: 'Cron Test', emailVerified: true },
+      });
+      try {
+        await prisma.externalCache.create({
+          data: {
+            id: `${tag}_old`,
+            key: `${tag}:old`,
+            payload: {},
+            expiresAt: new Date(Date.now() - 1000),
+          },
+        });
+        await cache.set(`${tag}:fresh`, { ok: true }, 3600);
+        const day = 24 * 60 * 60 * 1000;
+        await prisma.notification.createMany({
+          data: [
+            {
+              id: `${tag}_n_old`,
+              userId: user.id,
+              type: 'IMPORT_FINISHED',
+              createdAt: new Date(Date.now() - 91 * day),
+            },
+            {
+              id: `${tag}_n_new`,
+              userId: user.id,
+              type: 'IMPORT_FINISHED',
+              createdAt: new Date(Date.now() - 89 * day),
+            },
+          ],
+        });
+
+        const tick = () =>
+          request(server(app)).post('/internal/cron/tick').set('x-cron-secret', SECRET);
+        await tick().expect(200);
+        await tick().expect(200);
+        const pending = queue.pending.filter((job) => job.name === 'maintenance.cleanup');
+        expect(pending).toHaveLength(1);
+
+        await queue.runPending('maintenance.cleanup');
+
+        expect(await prisma.externalCache.findUnique({ where: { id: `${tag}_old` } })).toBeNull();
+        expect(await cache.get(`${tag}:fresh`)).toEqual({ ok: true });
+        const ids = (await prisma.notification.findMany({ where: { userId: user.id } })).map(
+          (n) => n.id,
+        );
+        expect(ids).toEqual([`${tag}_n_new`]);
+
+        await tick().expect(200);
+        expect(queue.pending.filter((job) => job.name === 'maintenance.cleanup')).toHaveLength(0);
+      } finally {
+        await prisma.externalCache.deleteMany({ where: { key: { startsWith: tag } } });
+        await prisma.user.delete({ where: { id: user.id } });
+      }
     });
 
     it('answers 401 problem+json UNAUTHENTICATED without the header', async () => {

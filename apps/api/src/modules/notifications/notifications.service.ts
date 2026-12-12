@@ -30,7 +30,7 @@ export class NotificationsService {
     return this.repo.deleteFollowRequest(userId, actorId);
   }
 
-  /** Retention cleanup (SPEC 49). Returns how many rows went. Spans all users.
+  /** Retention cleanup (SPEC 49). Returns how many rows went. Spans all users. */
   deleteOlderThan(cutoff: Date): Promise<number> {
     return this.repo.deleteCreatedBefore(cutoff);
   }
