@@ -255,6 +255,99 @@ describe('GET /v1/library (HTTP, real Postgres)', () => {
     });
   });
 
+  describe('GET /v1/library/hidden', () => {
+    const getHidden = (cookie: string, query = '') => get(cookie, `/hidden${query}`);
+    const hiddenPage = async (cookie: string, query = '') => {
+      const res = await getHidden(cookie, query);
+      expect(res.status).toBe(200);
+      return hiddenResponseSchema.parse(res.body);
+    };
+
+    it('answers 401 without a session', async () => {
+      expectProblem(await getHidden(''), 401, 'UNAUTHENTICATED');
+    });
+
+    it("lists only the user's active hidden books, newest added first", async () => {
+      const mine = await createSession();
+      const other = await createSession();
+      const older = await seed(mine.id, {
+        title: 'older',
+        authors: ['B', 'A'],
+        coverUrl: 'c',
+        hidden: true,
+        addedAt: '2026-01-01T00:00:00Z',
+      });
+      const newer = await seed(mine.id, {
+        title: 'newer',
+        hidden: true,
+        addedAt: '2026-02-01T00:00:00Z',
+      });
+      await seed(mine.id);
+      await seed(mine.id, { hidden: true, archived: true });
+      await seed(other.id, { hidden: true });
+
+      const res = await getHidden(mine.cookie);
+      const body = hiddenResponseSchema.parse(res.body);
+
+      expect(res.headers['x-ratelimit-limit-writes']).toBeUndefined();
+      expect(body.nextCursor).toBeNull();
+      expect(body.items.map((item) => item.userBookId)).toEqual([newer.id, older.id]);
+      expect(body.items[1]).toEqual({
+        userBookId: older.id,
+        workRef: older.workId,
+        title: older.title,
+        authors: ['B', 'A'],
+        coverUrl: 'c',
+      });
+    });
+
+    it('answers an empty list for a user with no hidden book', async () => {
+      const { cookie, id } = await createSession();
+      await seed(id);
+      expect(await hiddenPage(cookie)).toEqual({ items: [], nextCursor: null });
+    });
+
+    it('drops a book once it is shown again', async () => {
+      const { cookie, id } = await createSession();
+      const book = await seed(id, { hidden: true });
+      expect((await hiddenPage(cookie)).items).toHaveLength(1);
+      await prisma.userBook.update({ where: { id: book.id }, data: { hiddenFromProfile: false } });
+      expect((await hiddenPage(cookie)).items).toEqual([]);
+    });
+
+    it('pages without repeating or missing a book, also with equal dates', async () => {
+      const { cookie, id } = await createSession();
+      const ids: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const book = await seed(id, {
+          hidden: true,
+          addedAt: i < 3 ? '2026-03-01T00:00:00Z' : '2026-02-01T00:00:00Z',
+        });
+        ids.push(book.id);
+      }
+
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: Awaited<ReturnType<typeof hiddenPage>> = await hiddenPage(
+          cookie,
+          `?limit=2${cursor ? `&cursor=${cursor}` : ''}`,
+        );
+        seen.push(...page.items.map((item) => item.userBookId));
+        cursor = page.nextCursor;
+      } while (cursor);
+
+      expect([...seen].sort()).toEqual([...ids].sort());
+      expect(seen).toHaveLength(5);
+    });
+
+    it('answers 400 for a bad cursor or limit', async () => {
+      const { cookie } = await createSession();
+      expectProblem(await getHidden(cookie, '?cursor=nope'), 400, 'INVALID_CURSOR');
+      expectProblem(await getHidden(cookie, '?limit=61'), 400, 'VALIDATION_ERROR');
+    });
+  });
+
   it('answers 401 without a session', async () => {
     expectProblem(await get(''), 401, 'UNAUTHENTICATED');
   });
