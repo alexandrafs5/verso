@@ -138,7 +138,7 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (push, notifications, imports, exports, admin) do not exist yet.
+This is the target layout. Folders of later milestones (push, imports, exports) do not exist yet.
 
 ```
 apps/api/src/
@@ -431,7 +431,7 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 
 **A fifth read exception (SPEC 48).** `NotificationsRepository` (`modules/notifications`) reads the actor's `User` row (`id`, `username`, `name`, `image`) through the Prisma relation for `GET /v1/notifications`, so the list needs one query. It never writes it, and every query is scoped to the recipient.
 
-**One write exception (SPEC 51).** `AdminManualBooksRepository` (`modules/admin`) runs the manual book merge in one `$transaction` over `Work`, `UserBook`, `Reading`, `Annotation`, `Review`, `UserBookTag` and `ProfileFavorite`, because one transaction cannot span several modules' services. The merge plan (`domain/merge-plan.ts`) is pure and decides each user's outcome; the repository only applies it. Approve and reject are single conditional updates of `Work` (`WHERE reviewStatus = 'PENDING'`), which is also what serializes two admin actions at once. An Open Library target is saved first through `CatalogService.saveForLibrary`, outside the transaction.
+**A sixth exception, the only one that writes (SPEC 51).** `AdminManualBooksRepository` (`modules/admin`) runs the manual book merge in one `$transaction` over `Work`, `UserBook`, `Reading`, `Annotation`, `Review`, `UserBookTag` and `ProfileFavorite`, because one transaction cannot span several modules' services. The merge plan (`domain/merge-plan.ts`) is pure and decides each user's outcome; the repository only applies it. Approve and reject are single conditional updates of `Work` (`WHERE reviewStatus = 'PENDING'`), which is also what serializes two admin actions at once. An Open Library target is saved first through `CatalogService.saveForLibrary`, outside the transaction.
 
 **A fourth read exception (SPEC 45).** `ReviewsRepository` (`modules/reviews`) reads `User` and `UserBook` beside `Review` for `GET /v1/works/{ref}/reviews`, because the access filter and the page run in one query. It never writes, and every query is filtered by the work. `ReviewsService` resolves the ref through `CatalogService.findWorkForLibrary` and re-checks each row with `ProfileAccessPolicy.canShowOnWorkPage`.
 

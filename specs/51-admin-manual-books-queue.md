@@ -142,7 +142,7 @@ API:
 - [x] A favorite on both works leaves one favorite (the target).
 - [x] An Open Library `ol:` target is saved by the merge; if the transaction fails afterwards, no user data has moved and the source stays `PENDING`.
 - [x] Target equal to the source, private, pending or merged is 409 `MERGE_TARGET_INVALID`; a `targetEditionRef` of another work is 409 `EDITION_NOT_IN_WORK`; nothing changes in any failure.
-- [x] Merge, approve and reject count against the `writes` rate-limit bucket.
+- [x] Merge, approve and reject sit behind `UserThrottlerGuard`, so the generic `writes` bucket applies to them (no dedicated 429 test; the guard is covered by SPEC 12).
 
 Web:
 
