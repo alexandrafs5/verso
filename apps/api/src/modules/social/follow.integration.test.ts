@@ -14,6 +14,8 @@ import { setupApp } from '../../setup-app.js';
 import {
   FOLLOW_CREATED,
   FOLLOW_REQUESTED,
+  FOLLOW_REQUEST_CANCELLED,
+  type FollowRequestCancelled,
   type FollowCreated,
   type FollowRequested,
 } from '../../common/events/follow-events.js';
@@ -38,6 +40,7 @@ describe('follow routes (HTTP, real Postgres)', () => {
   const mailbox = new InMemoryEmailProvider();
   const created: FollowCreated[] = [];
   const requested: FollowRequested[] = [];
+  const cancelled: FollowRequestCancelled[] = [];
 
   const cookieOf = (res: request.Response): string =>
     ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
@@ -103,6 +106,9 @@ describe('follow routes (HTTP, real Postgres)', () => {
     const events = app.get(EventEmitter2);
     events.on(FOLLOW_CREATED, (payload: FollowCreated) => created.push(payload));
     events.on(FOLLOW_REQUESTED, (payload: FollowRequested) => requested.push(payload));
+    events.on(FOLLOW_REQUEST_CANCELLED, (payload: FollowRequestCancelled) =>
+      cancelled.push(payload),
+    );
     await clean();
   });
 
@@ -195,7 +201,26 @@ describe('follow routes (HTTP, real Postgres)', () => {
     expect(created.filter((e) => e.followerId === me.id)).toEqual([
       { followerId: me.id, followingId: open.id },
     ]);
+    const asked = await prisma.followRequest.findFirstOrThrow({
+      where: { requesterId: me.id, targetId: closed.id },
+    });
     expect(requested.filter((e) => e.requesterId === me.id)).toEqual([
+      { requesterId: me.id, targetId: closed.id, requestId: asked.id },
+    ]);
+  });
+
+  it('emits follow.request-cancelled only when a pending request went', async () => {
+    const me = await reader();
+    const open = await reader();
+    const closed = await reader({ profileVisibility: 'PRIVATE' });
+    await call('post', open.username, me);
+    await call('post', closed.username, me);
+
+    await call('delete', open.username, me).expect(200);
+    await call('delete', closed.username, me).expect(200);
+    await call('delete', closed.username, me).expect(200);
+
+    expect(cancelled.filter((e) => e.requesterId === me.id)).toEqual([
       { requesterId: me.id, targetId: closed.id },
     ]);
   });

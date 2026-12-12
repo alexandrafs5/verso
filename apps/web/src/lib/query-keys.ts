@@ -41,6 +41,10 @@ export const queryKeys = {
     ['profile', username.toLowerCase(), tab, status] as const,
   /** The owner's pending follow requests (SPEC 43). */
   followRequests: ['me', 'follow-requests'] as const,
+  /** Every notification query starts with this (SPEC 48). */
+  notificationsAll: ['notifications'] as const,
+  notificationsList: (limit: number) => ['notifications', 'list', limit] as const,
+  notificationsCount: ['notifications', 'count'] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>

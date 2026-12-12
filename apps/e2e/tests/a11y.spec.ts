@@ -269,6 +269,36 @@ for (const scheme of ['light', 'dark'] as const) {
       await askedContext.close();
     });
 
+    test('notifications: dropdown and page, empty and with rows', async ({ page, user }) => {
+      await page.goto('/notifications');
+      await expect(page.getByText('You’re all caught up')).toBeVisible();
+      await scan(page);
+
+      const { insertNotifications } = await import('../support/notifications');
+      const { otherReader } = await import('../support/readers');
+      await mutate(page.request, 'PATCH', '/api/v1/me/settings', {
+        profileVisibility: 'PRIVATE',
+      });
+      const fan = await otherReader(page.context().browser()!, 'a11y_nfan');
+      await followUser(fan.request, user.username);
+      await insertNotifications(user.username, [
+        { type: 'IMPORT_FINISHED', data: { importId: 'i1' }, ageSeconds: 5 },
+      ]);
+
+      await page.goto('/notifications');
+      await expect(
+        page.getByRole('list', { name: 'Notifications' }).getByRole('listitem'),
+      ).toHaveCount(2);
+      await scan(page);
+
+      await page.goto('/home');
+      await page.getByRole('button', { name: 'Notifications, 2 unread' }).click();
+      await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible();
+      await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(2);
+      await scan(page, ['aria-hidden-focus']);
+      await fan.close();
+    });
+
     test('stats: empty, a year, a month and an empty range', async ({ page, user }) => {
       void user;
       await page.goto('/stats');

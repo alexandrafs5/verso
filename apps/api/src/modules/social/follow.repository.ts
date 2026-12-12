@@ -96,10 +96,17 @@ export class FollowRepository {
     });
   }
 
-  /** True when a request was deleted. */
-  async declineRequest(id: string, targetId: string): Promise<boolean> {
-    const { count } = await this.prisma.followRequest.deleteMany({ where: { id, targetId } });
-    return count > 0;
+  /** The requester id when a request was deleted, else null. */
+  async declineRequest(id: string, targetId: string): Promise<string | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.followRequest.findFirst({
+        where: { id, targetId },
+        select: { requesterId: true },
+      });
+      if (!request) return null;
+      const { count } = await tx.followRequest.deleteMany({ where: { id, targetId } });
+      return count > 0 ? request.requesterId : null;
+    });
   }
 
   /** True when a follow was deleted. */
@@ -108,12 +115,13 @@ export class FollowRepository {
     return count > 0;
   }
 
-  /** Removes the follow and the pending request of the pair, if any. */
-  async clear(followerId: string, targetId: string): Promise<void> {
-    await this.prisma.$transaction([
+  /** Removes the follow and the pending request of the pair, if any. True when a request went. */
+  async clear(followerId: string, targetId: string): Promise<boolean> {
+    const [, requests] = await this.prisma.$transaction([
       this.prisma.follow.deleteMany({ where: { followerId, followingId: targetId } }),
       this.prisma.followRequest.deleteMany({ where: { requesterId: followerId, targetId } }),
     ]);
+    return requests.count > 0;
   }
 }
 

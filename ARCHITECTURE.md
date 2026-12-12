@@ -296,7 +296,7 @@ Conventions: primary keys are UUID v7 strings (`id`); timestamps are `timestampt
 | --- | --- |
 | `Follow` | `followerId`, `followingId`, `createdAt`; PK (`followerId`, `followingId`); CHECK no self-follow; deleting either user cascades (SPEC 40) |
 | `FollowRequest` | `id`, `requesterId`, `targetId`, `createdAt`; unique pair; CHECK no self-request; deleted on accept/decline/cancel; deleting either user cascades (SPEC 40) |
-| `Notification` | `userId` (recipient), `type` (FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED, IMPORT_FINISHED, MANUAL_BOOK_APPROVED), `actorId` (nullable), `data` (jsonb), `readAt` |
+| `Notification` | `id` (UUID v7), `userId` (recipient), `type` (FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED, IMPORT_FINISHED, MANUAL_BOOK_APPROVED), `actorId` (nullable), `data` (jsonb: `{ requestId }` for FOLLOW_REQUEST, `{ importId }`, `{ workId, title }`), `readAt`, `createdAt`; indexes (`userId`, `createdAt` desc, `id` desc) and (`userId`, `readAt`); deleting the recipient or the actor cascades (SPEC 48) |
 | `PushSubscription` | `userId`, `endpoint` (unique), `p256dh`, `auth`, `userAgent` |
 
 **Imports:**
@@ -418,7 +418,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `cron` | `POST /internal/cron/tick`, protected by `CRON_SECRET`; enqueues due jobs | infra/jobs |
 | `health` | `GET /health` (also the wake-up target) | — |
 
-Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles.
+Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles. `NotificationsListener` (SPEC 48) turns `follow.requested`, `follow.created` and `follow.accepted` into rows, and `follow.accepted`, `follow.request-declined` and `follow.request-cancelled` delete the `FOLLOW_REQUEST` row of the pair. A listener error is logged and never fails the write. A new `FOLLOW_REQUEST`, `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped while an unread one with the same recipient, type and actor exists. `IMPORT_FINISHED` and `MANUAL_BOOK_APPROVED` have no writer until M11.3 and M10.3.
 
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog`, `reading`, `annotations` and `reviews`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
@@ -427,6 +427,8 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 **A second read exception (SPEC 36).** `StatsRepository` (`modules/stats`) reads `ReadingSession`, `Reading`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Genre` and `WorkGenre` to aggregate stats. It never writes, and every query is scoped to the session user.
 
 **A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. It also reads `ProfileFavorite` for the header (SPEC 42). `GET /v1/search/users` (SPEC 44) reads `User` through the same repository, so it adds no exception. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the tab queries leave out hidden and archived books and the highlight filter repeats the visibility chain, because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
+
+**A fifth read exception (SPEC 48).** `NotificationsRepository` (`modules/notifications`) reads the actor's `User` row (`id`, `username`, `name`, `image`) through the Prisma relation for `GET /v1/notifications`, so the list needs one query. It never writes it, and every query is scoped to the recipient.
 
 **A fourth read exception (SPEC 45).** `ReviewsRepository` (`modules/reviews`) reads `User` and `UserBook` beside `Review` for `GET /v1/works/{ref}/reviews`, because the access filter and the page run in one query. It never writes, and every query is filtered by the work. `ReviewsService` resolves the ref through `CatalogService.findWorkForLibrary` and re-checks each row with `ProfileAccessPolicy.canShowOnWorkPage`.
 
@@ -477,7 +479,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** notifications (M9.2, M9.3), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** the notification cleanup job (M9.3), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -563,12 +565,21 @@ Conventions:
 | GET | `/v1/users/{username}` | Profile header, open to visitors: 200 `{ username, name, image, bio, profileVisibility, followerCount, followingCount, booksReadThisYear, relationship, canViewContent, favorites }`; `relationship` is `SELF`, `FOLLOWING`, `REQUESTED` or `NONE`; `bio` is null and `favorites` empty when the content is closed. `favorites`: up to four `{ workRef, title, authors, coverUrl }` in position order, only books still in the library and neither hidden nor archived (SPEC 42). `booksReadThisYear` counts finished readings dated in the owner's current year, hidden and archived books included. 404 `NOT_FOUND` for an unknown username or an account still onboarding. No rate limit bucket (SPEC 41) |
 | GET | `/v1/users/{username}/library?status=` · `/reviews` · `/highlights` | Profile tabs, `?cursor=&limit=` (1–60, default 24), newest first. Library: `{ items, nextCursor, counts }`; reviews and highlights: `{ items, nextCursor }`. Every viewer, the owner included, sees the same: no hidden or archived books, only `PUBLIC` reviews, highlights and notes. 403 `FORBIDDEN` on a private profile for anyone but the owner and approved followers, 404 as the header, 400 `VALIDATION_ERROR` or `INVALID_CURSOR` (SPEC 41) |
 | GET | `/v1/users/{username}/followers` · `/following` | Lists (SPEC 43, `ProfilesModule`). Session needed (401). Same access as the profile content: owner, anyone on a public profile, approved followers on a private one, else 403. `?cursor=&limit=` (1–60, default 24), newest first, 200 `{ items: [{ id, username, name, image }], nextCursor }`; a malformed cursor is 400 `INVALID_CURSOR`. Accounts still onboarding are neither listed nor counted. |
-| POST / DELETE | `/v1/users/{username}/follow` | Follow or request; unfollow or cancel request (SPEC 42, `ProfilesModule`). `POST` follows a public profile or requests a private one through `FollowPolicy`; a repeat writes nothing. 200 `{ relationship }` (`FOLLOWING`, `REQUESTED` or, for `DELETE`, `NONE`); `DELETE` with nothing to remove is the same 200. 400 `CANNOT_FOLLOW_SELF`, 404 `NOT_FOUND` (unknown username or onboarding not done), 401. Both count against `writes`. Events after the commit and only for a created row: `follow.created` `{ followerId, followingId }` and `follow.requested` `{ requesterId, targetId }`; nothing listens until M9 |
+| POST / DELETE | `/v1/users/{username}/follow` | Follow or request; unfollow or cancel request (SPEC 42, `ProfilesModule`). `POST` follows a public profile or requests a private one through `FollowPolicy`; a repeat writes nothing. 200 `{ relationship }` (`FOLLOWING`, `REQUESTED` or, for `DELETE`, `NONE`); `DELETE` with nothing to remove is the same 200. 400 `CANNOT_FOLLOW_SELF`, 404 `NOT_FOUND` (unknown username or onboarding not done), 401. Both count against `writes`. Events after the commit and only for a created row: `follow.created` `{ followerId, followingId }` and `follow.requested` `{ requesterId, targetId, requestId }`; `DELETE` with a pending request that went also emits `follow.request-cancelled` `{ requesterId, targetId }`. `NotificationsListener` listens (SPEC 48) |
 | GET | `/v1/me/follow-requests` | Pending requests to the caller (SPEC 43): 200 `{ items: [{ id, username, name, image, requestId, createdAt }] }`, newest first, not paged. |
-| POST | `/v1/me/follow-requests/{id}/accept` · `/decline` | Respond (SPEC 43). 204. Accept creates the `Follow` and deletes the request in one transaction and emits `follow.accepted`; decline only deletes. A missing request, a repeat call or a request to someone else is 404 `NOT_FOUND`. |
+| POST | `/v1/me/follow-requests/{id}/accept` · `/decline` | Respond (SPEC 43). 204. Accept creates the `Follow` and deletes the request in one transaction and emits `follow.accepted`; decline deletes it and emits `follow.request-declined` `{ requesterId, targetId }`. A missing request, a repeat call or a request to someone else is 404 `NOT_FOUND`. |
 | DELETE | `/v1/me/followers/{userId}` | Remove follower (SPEC 43). 204, also when there is no such follower; emits `follow.removed` when a row went. Removing yourself is 400 `CANNOT_FOLLOW_SELF`. No blocking. |
 
-**Notifications**: `GET /v1/notifications?cursor=` · `GET /v1/notifications/unread-count` · `POST /v1/notifications/read-all` · `POST /v1/notifications/{id}/read` · `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions`
+**Notifications** (SPEC 48, `notifications` module; every route needs a session, 401 otherwise, and is scoped to the caller):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/v1/notifications?cursor=&limit=` | Newest first, read and unread together. `limit` 1–50, default 20; the cursor is opaque (400 `INVALID_CURSOR` when malformed). 200 `{ items: [{ id, type, actor: { id, username, name, image } \| null, data, readAt, createdAt }], nextCursor }`. No rate limit bucket |
+| GET | `/v1/notifications/unread-count` | 200 `{ count }`. No rate limit bucket |
+| POST | `/v1/notifications/read-all` | Marks the caller's unread rows read. 204, also when none. Counts against `writes` |
+| POST | `/v1/notifications/{id}/read` | 204, also when already read. A missing id or another user's id is 404 `NOT_FOUND`. Counts against `writes` |
+
+Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions`
 
 **Import and export**
 

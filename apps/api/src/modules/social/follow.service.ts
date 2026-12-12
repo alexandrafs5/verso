@@ -7,6 +7,8 @@ import {
   emitFollowAccepted,
   emitFollowCreated,
   emitFollowRemoved,
+  emitFollowRequestCancelled,
+  emitFollowRequestDeclined,
   emitFollowRequested,
 } from '../../common/events/follow-events.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
@@ -32,8 +34,9 @@ export class FollowService {
     if (decision.action === 'NONE') return { relationship: decision.state };
 
     const asked = decision.action === 'REQUEST';
+    const requestId = uuidv7();
     try {
-      if (asked) await this.repo.createRequest(uuidv7(), user.id, target.id);
+      if (asked) await this.repo.createRequest(requestId, user.id, target.id);
       else await this.repo.createFollow(user.id, target.id);
     } catch (error) {
       // A parallel call wrote the same pair first: this one is the repeat.
@@ -42,7 +45,11 @@ export class FollowService {
     }
     // After the write has committed: a listener error never turns it into a failure.
     if (asked) {
-      await emitFollowRequested(this.events, { requesterId: user.id, targetId: target.id });
+      await emitFollowRequested(this.events, {
+        requesterId: user.id,
+        targetId: target.id,
+        requestId,
+      });
       return { relationship: 'REQUESTED' };
     }
     await emitFollowCreated(this.events, { followerId: user.id, followingId: target.id });
@@ -52,7 +59,9 @@ export class FollowService {
   /** Unfollows, or cancels a pending request. Nothing to remove is the same answer. */
   async unfollow(user: AuthUser, username: string): Promise<FollowResponse> {
     const target = await this.target(user, username);
-    await this.repo.clear(user.id, target.id);
+    if (await this.repo.clear(user.id, target.id)) {
+      await emitFollowRequestCancelled(this.events, { requesterId: user.id, targetId: target.id });
+    }
     return { relationship: 'NONE' };
   }
 
@@ -85,11 +94,11 @@ export class FollowService {
     await emitFollowAccepted(this.events, { followerId, followingId: user.id });
   }
 
-  /** Declines a request to follow the caller. Nothing is emitted: the requester is not told. */
+  /** Declines a request to follow the caller. The requester is not told; only the event fires (SPEC 48). */
   async decline(user: AuthUser, requestId: string): Promise<void> {
-    if (!(await this.repo.declineRequest(requestId, user.id))) {
-      throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
-    }
+    const requesterId = await this.repo.declineRequest(requestId, user.id);
+    if (requesterId === null) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    await emitFollowRequestDeclined(this.events, { requesterId, targetId: user.id });
   }
 
   /** The profile turned public: every pending request becomes a follow (SPEC 43). Idempotent. */

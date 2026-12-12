@@ -19,3 +19,4 @@ export * from './stats';
 export * from './profiles';
 export * from './follows';
 export * from './user-search';
+export * from './notifications';

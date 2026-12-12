@@ -108,7 +108,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M9. Notifications and scheduling
 
 - [x] **M9.1** pg-boss behind `JobQueue`; `POST /internal/cron/tick` with secret; `cron-tick.yml` workflow. §9
-- [ ] **M9.2** Notification table, events from social and imports; S12 dropdown and full page; unread count in the bell.
+- [x] **M9.2** Notification table, events from social and imports; S12 dropdown and full page; unread count in the bell.
 - [ ] **M9.3** `maintenance.cleanup` job (cache, old notifications, Supabase keep-alive).
 
 ### M10. Manual books and admin

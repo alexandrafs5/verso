@@ -1226,5 +1226,36 @@
     "emptyBody": "Hide a book from its menu on the book page.",
     "hiddenErrorHeading": "We couldn’t load your hidden books",
     "hiddenErrorBody": "Check your connection and try again."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "listLabel": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "badgeOverflow": "99+",
+    "markAllRead": "Mark all as read",
+    "seeAll": "See all",
+    "unread": "Unread",
+    "someone": "Someone",
+    "loading": "Loading notifications",
+    "emptyHeading": "You’re all caught up",
+    "emptyBody": "New activity shows here.",
+    "errorHeading": "We couldn’t load your notifications",
+    "errorBody": "Check your connection and try again.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more",
+    "loadMoreError": "We could not load more.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "acceptLabel": "Accept the request of {name}",
+    "declineLabel": "Decline the request of {name}",
+    "actionError": "We could not answer that request. Try again.",
+    "markError": "We could not mark the notifications as read. Try again.",
+    "sentence": {
+      "followRequest": "{name} requested to follow you",
+      "newFollower": "{name} started following you",
+      "followAccepted": "{name} accepted your follow request",
+      "importFinished": "Your Goodreads import finished",
+      "manualBookApproved": "Your book “{title}” was approved"
+    }
   }
 }
