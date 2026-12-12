@@ -79,13 +79,13 @@ export class ImportsService {
       items,
     );
     if (!job) throw new ApiException(HttpStatus.CONFLICT, ErrorCode.IMPORT_IN_PROGRESS);
-    return toImportJobDto(job, parsed.errors.length);
+    return toImportJobDto(job, { total: items.length, skipped: parsed.errors.length });
   }
 
   async get(userId: string, id: string): Promise<ImportJobDto> {
     const job = await this.repo.find(userId, id);
     if (!job) throw notFound();
-    return toImportJobDto(job, await this.repo.countSkipped(id));
+    return toImportJobDto(job, await this.repo.countItems(id));
   }
 
   async confirmMapping(userId: string, id: string, body: ImportMappingBody): Promise<ImportJobDto> {

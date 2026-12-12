@@ -27,7 +27,11 @@ export function effectiveMapping(row: ImportJobRow, shelves: DetectedShelf[]): S
     : shelfMappingSchema.parse(row.shelfMapping);
 }
 
-export function toImportJobDto(row: ImportJobRow, skippedCount: number): ImportJobDto {
+export type ItemCounts = { total: number; skipped: number };
+
+const FINISHED = new Set<ImportJobDto['status']>(['COMPLETED', 'FAILED']);
+
+export function toImportJobDto(row: ImportJobRow, items: ItemCounts): ImportJobDto {
   const detected = readDetectedShelves(row);
   const mapping = effectiveMapping(row, detected);
   return {
@@ -38,10 +42,11 @@ export function toImportJobDto(row: ImportJobRow, skippedCount: number): ImportJ
     processedRows: row.processedRows,
     importedCount: row.importedCount,
     needsReviewCount: row.needsReviewCount,
-    skippedCount,
+    skippedCount: items.skipped,
     error: row.error,
     finishedAt: row.finishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
+    reviewExpired: FINISHED.has(row.status) && items.total === 0,
     shelves: detected.map((shelf) => ({
       ...shelf,
       target: mapping[shelf.key] ?? { kind: 'TAG' },

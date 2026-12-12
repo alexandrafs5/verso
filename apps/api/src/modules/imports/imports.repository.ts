@@ -85,8 +85,12 @@ export class ImportsRepository {
     return this.prisma.importJob.findFirst({ where: { id, userId }, select: JOB_SELECT });
   }
 
-  countSkipped(importJobId: string): Promise<number> {
-    return this.prisma.importItem.count({ where: { importJobId, status: 'SKIPPED' } });
+  async countItems(importJobId: string): Promise<{ total: number; skipped: number }> {
+    const [total, skipped] = await Promise.all([
+      this.prisma.importItem.count({ where: { importJobId } }),
+      this.prisma.importItem.count({ where: { importJobId, status: 'SKIPPED' } }),
+    ]);
+    return { total, skipped };
   }
 
   /** True when this call moved the job from `AWAITING_MAPPING` to `QUEUED` (the loser of a race gets false). */
