@@ -128,7 +128,7 @@ verso/
 │  ├─ design/                  Visual reference exported from Claude Design
 │  └─ adr/                     Architecture decision records (one file per decision)
 ├─ specs/                      One spec per piece of work, numbered
-├─ .github/workflows/          ci.yml (cron-tick.yml arrives with M9.1)
+├─ .github/workflows/          ci.yml, cron-tick.yml
 ├─ docker-compose.yml          Local Postgres + Mailpit
 ├─ ARCHITECTURE.md
 ├─ ROADMAP.md
@@ -138,7 +138,7 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (jobs, push, social, notifications, imports, exports, admin, cron) do not exist yet.
+This is the target layout. Folders of later milestones (push, notifications, imports, exports, admin) do not exist yet.
 
 ```
 apps/api/src/
@@ -477,7 +477,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** notifications (M9.2, M9.3), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -599,6 +599,8 @@ Conventions:
 
 pg-boss settings: polling interval 10 s (keeps Neon compute low), retry limit 3, `singletonKey` for per-user jobs to avoid duplicates. Long jobs are idempotent and resumable: an import continues from `processedRows` if the API sleeps mid-job; the next tick re-enqueues RUNNING imports with no heartbeat in 5 minutes.
 
+The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`TICK_TASKS` in `modules/cron`), empty until `maintenance.cleanup` (M9.3) and `reminders.daily` (P6) register theirs. A task that throws is reported `failed` and does not stop the others; the call still answers 200. Queues are created on first use with the `short` policy, so two jobs with the same `singletonKey` never wait side by side; a job with no key gets a random one.
+
 ---
 
 ## 10. Security
@@ -656,7 +658,9 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `SMTP_URL` | api | Local only (Mailpit) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | api | Server only, never in the web bundle |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | api (+ public key in web) | Generated once with `web-push generate-vapid-keys` |
-| `CRON_SECRET` | api + GitHub secret | Tick authentication |
+| `CRON_SECRET` | api + GitHub secret | Tick authentication; 16+ characters, required in production. Unset: every tick answers 401 |
+| `JOBS_ENABLED` | api | `true` (default) starts pg-boss on boot; `false` uses the in-memory fake (tests) |
+| `API_URL` | GitHub secret | Base URL the cron-tick workflow calls |
 | `OPEN_LIBRARY_CONTACT` | api | Contact in the Open Library User-Agent. Required in production; defaults to a placeholder elsewhere |
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription |
