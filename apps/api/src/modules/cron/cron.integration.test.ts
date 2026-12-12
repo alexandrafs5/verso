@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ErrorCode, problemSchema } from '@verso/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import {
   EXTERNAL_CACHE_STORE,
@@ -57,7 +57,7 @@ describe('POST /internal/cron/tick', () => {
 
     it('enqueues one cleanup job per day, and the job deletes expired cache rows and old notifications', async () => {
       // The local .env may configure real Supabase; tests never reach the network.
-      app.get<FileStorage>(FILE_STORAGE).list = async () => [];
+      const listSpy = vi.spyOn(app.get<FileStorage>(FILE_STORAGE), 'list').mockResolvedValue([]);
       const queue = app.get<InMemoryJobQueue>(JOB_QUEUE);
       const prisma = app.get(PrismaService);
       const cache = app.get<ExternalCacheStore>(EXTERNAL_CACHE_STORE);
@@ -113,6 +113,7 @@ describe('POST /internal/cron/tick', () => {
         await tick().expect(200);
         expect(queue.pending.filter((job) => job.name === 'maintenance.cleanup')).toHaveLength(0);
       } finally {
+        listSpy.mockRestore();
         await prisma.externalCache.deleteMany({ where: { key: { startsWith: tag } } });
         await prisma.user.delete({ where: { id: user.id } });
       }

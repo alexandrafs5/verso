@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
+import { loadJobsEnv } from '../../infra/jobs/jobs-env.js';
 import { MaintenanceModule } from '../maintenance/maintenance.module.js';
 import { MaintenanceTickTask } from '../maintenance/maintenance.tick-task.js';
-import { loadJobsEnv } from '../../infra/jobs/jobs-env.js';
 import { CRON_SECRET, CronSecretGuard } from './cron-secret.guard.js';
 import { CronController } from './cron.controller.js';
 import { CronService } from './cron.service.js';

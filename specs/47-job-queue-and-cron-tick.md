@@ -3,6 +3,7 @@
 > **Status:** Implemented
 > **Depends on:** SPEC 01, SPEC 11
 > **Date:** 2026-12-11
+> **Note (SPEC 49):** `JobName` stays `string`; M9.3 did not narrow it to a union.
 > **Objective:** Put pg-boss behind the `JobQueue` interface and add `POST /internal/cron/tick`, protected by a shared secret and called hourly by a GitHub Actions workflow, so later tasks can register scheduled jobs without any new plumbing.
 
 ## Why this spec exists

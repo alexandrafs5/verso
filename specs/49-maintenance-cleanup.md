@@ -1,7 +1,7 @@
 # SPEC 49 — Maintenance cleanup job (M9.3)
 
-> **Status:** Approved
-> **Depends on:** SPEC 47, SPEC 48
+> **Status:** Implemented
+> **Depends on:** SPEC 47, SPEC 48 (also builds on `ExternalCacheStore` from the catalog infra and `FileStorage` from the avatar upload spec)
 > **Date:** 2026-12-12
 > **Objective:** Register a daily `maintenance.cleanup` job, enqueued by the hourly cron tick, that deletes expired `ExternalCache` rows and notifications older than 90 days and lists the Supabase bucket so the free project is not paused for inactivity.
 
@@ -72,17 +72,17 @@ export function notificationCutoff(now: Date): Date; // now minus 90 days
 
 ## Acceptance criteria
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
-- [ ] `POST /internal/cron/tick` with the right secret answers 200 and `tasks` contains `{ name: 'maintenance.cleanup', outcome: 'ok' }`.
-- [ ] Two ticks in the same 24 h slot create one `maintenance.cleanup` job (unit on the fake, integration on pg-boss including after the first job completed).
-- [ ] The job deletes every `ExternalCache` row with `expiresAt <= now` and keeps the rest (integration, real Postgres).
-- [ ] The job deletes notifications older than 90 days, read or unread, and keeps those 90 days old or newer, for every user (integration, real Postgres).
-- [ ] The job calls `FileStorage.list('avatars/', 1)` once per run; with storage unconfigured it logs a skip and the run still succeeds.
-- [ ] A step that throws does not stop the following steps; the job rejects after all three ran (unit).
-- [ ] Logs contain counts only; no user id, path or secret appears (unit on the log call or review).
-- [ ] No other code imports `pg-boss`; `maintenance` reaches notifications only through `NotificationsService` and the cache only through `EXTERNAL_CACHE_STORE`.
-- [ ] ARCHITECTURE §9 describes the registered task and drops "empty until M9.3"; ROADMAP M9.3 is ticked.
-- [ ] E2E files that must pass: `apps/e2e/tests/cron-tick.spec.ts`. Existing e2e files still pass at Close (full run).
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `POST /internal/cron/tick` with the right secret answers 200 and `tasks` contains `{ name: 'maintenance.cleanup', outcome: 'ok' }`.
+- [x] Two ticks in the same 24 h slot create one `maintenance.cleanup` job (unit on the fake, integration on pg-boss including after the first job completed).
+- [x] The job deletes every `ExternalCache` row with `expiresAt <= now` and keeps the rest (integration, real Postgres).
+- [x] The job deletes notifications older than 90 days, read or unread, and keeps those 90 days old or newer, for every user (integration, real Postgres).
+- [x] The job calls `FileStorage.list('avatars/', 1)` once per run; with storage unconfigured it logs a skip and the run still succeeds.
+- [x] A step that throws does not stop the following steps; the job rejects after all three ran (unit).
+- [x] Logs contain counts only; no user id, path or secret appears (unit on the log call or review).
+- [x] No other code imports `pg-boss`; `maintenance` reaches notifications only through `NotificationsService` and the cache only through `EXTERNAL_CACHE_STORE`.
+- [x] ARCHITECTURE §9 describes the registered task and drops "empty until M9.3"; ROADMAP M9.3 is ticked.
+- [x] E2E files that must pass: `apps/e2e/tests/cron-tick.spec.ts`. Existing e2e files still pass at Close (full run).
 
 ### UI states
 
@@ -104,11 +104,17 @@ N/A: this spec touches no UI. No screen, component, theme or width changes, so t
 
 | Risk | Mitigation |
 | --- | --- |
-| pg-boss `singletonSeconds` does not combine with the `short` queue policy and `singletonKey` as expected | Step 2 integration test runs on real Postgres and covers completed-then-reenqueued. If it fails, stop and ask; fallback is a stored "last run" marker, which needs its own spec. |
+| pg-boss `singletonSeconds` does not combine with the `short` queue policy and `singletonKey` as expected | Plan step 2 integration test runs on real Postgres and covers completed-then-reenqueued. If it fails, stop and ask; fallback is a stored "last run" marker, which needs its own spec. |
 | Supabase list endpoint shape differs from the docs | Verified with `ctx7` before coding; the fake-`fetch` test pins URL and body. The real call is a HAND TEST after deploy. |
 | Supabase pause rule counts only some request types | ARCHITECTURE §2 already says to verify the current rule at setup; listed under HAND TESTS. |
 | The job runs while the API sleeps | The hourly tick wakes the API and the pg-boss worker starts on boot, so the job is picked up within the polling interval. |
 | A 24 h slot is aligned to epoch time, not to the first tick | Harmless: at most one run per slot, and every step is idempotent. |
+
+## Hand tests
+
+- Set the GitHub secrets `CRON_SECRET` and `API_URL`, run the cron-tick workflow once, and confirm the `maintenance.cleanup` log line on Render.
+- After deploy, confirm the real Supabase list call answers 200 (the log says `storage=ok`).
+- Check the current Supabase Free pause rule still counts a Storage API call as activity.
 
 ## What is **not** in this spec
 
