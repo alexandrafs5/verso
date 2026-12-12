@@ -1074,7 +1074,6 @@
     "metaDescription": "{name} shares what they read on Verso.",
     "metaPrivate": "This account is private.",
     "metaNotFound": "Profile not found · Verso",
-    "ogPrivate": "Private profile",
     "loading": "Loading profile",
     "notFoundHeading": "We could not find this profile",
     "notFoundBody": "The link may be wrong, or the account may not exist.",
