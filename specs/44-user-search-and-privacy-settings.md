@@ -20,7 +20,7 @@ Profiles, follows and requests exist (SPEC 41–43), but a reader can only reach
 - Web, S13: a "Privacy" section at `/settings/privacy` with profile visibility, default annotation visibility and the hidden books list with "Show on profile" per book.
 - Shared Zod schemas, unit and integration tests, EN and ES copy.
 - e2e: `apps/e2e/tests/user-search.spec.ts` and `apps/e2e/tests/privacy-settings.spec.ts`, helpers, axe and mobile cases.
-- Docs: `ARCHITECTURE.md`, `docs/DESIGN.md` (Search behavior, S2, S13), `ROADMAP.md` tick.
+- Docs: `ARCHITECTURE.md`, `docs/DESIGN.md` (Search behavior, S2, S13), `ROADMAP.md` tick, and `CLAUDE.md` (`GET /v1/library/hidden` in the `LibraryListRepository` exception).
 
 **Out of scope (for future specs):**
 
@@ -70,8 +70,8 @@ Constants: `USER_SEARCH_MIN = 2`, `USER_SEARCH_QUICK_MAX = 5` (web), page size a
 - Needs a session (401 without). No other access rule: every account with a username that finished onboarding is searchable, whatever its visibility. The response carries no bio, email or counts, so a private profile leaks only name, username, image and the lock flag. This is the rule of ARCHITECTURE §8 ("Users (private ones show a lock)").
 - The caller is left out of the results. Accounts without a username or without `onboardingCompletedAt` are left out.
 - `q` is trimmed, a single leading `@` is removed, and the rest must be 2 to `SEARCH_QUERY_MAX` characters; otherwise 400 `VALIDATION_ERROR`. `%`, `_` and `\` in `q` match themselves (escaped).
-- A row matches when the username starts with `q`, or the name starts with `q`, or any word of the name starts with `q`, all case-insensitive.
-- Order: exact username match, then username prefix, then name matches; inside each group by username ascending, then id. `total` counts all matches.
+- A row matches when the username starts with `q`, or the name starts with `q`, or any word of the name starts with `q`, all case-insensitive. A word starts after a space; hyphens and apostrophes do not start one.
+- Order: exact username match, then username prefix, then name matches; inside each group by username ascending, then id (the integration tests assert this tiebreak). `total` counts all matches.
 - Paging: `?limit=` 1–60, default 24. The cursor is opaque and holds the offset into this order (`domain/user-search-cursor.ts`); a malformed cursor is 400 `INVALID_CURSOR`. The order is stable enough for a list this size; a user created between two pages can shift one row, which is accepted.
 - Counts against the `search` rate limit bucket (60 per minute per user).
 - The query lives in `ProfilesRepository`, the recorded read exception of SPEC 41, which already reads `User`. The route is in `ProfilesModule` (`UserSearchController`). No new cross-module read is added.
@@ -115,7 +115,7 @@ Constants: `USER_SEARCH_MIN = 2`, `USER_SEARCH_QUICK_MAX = 5` (web), page size a
 5. Web search: i18n keys EN and ES, `use-search-users.ts`, Users group in `QuickResults` and `TopBarSearch` (option kinds, keyboard order), tests.
 6. Web S2: tabs, Users panel with its states, URL state, tests.
 7. Web Settings → Privacy: `PrivacySettings` (two radio groups, hidden list), `SettingsShell` link and the `/settings` redirect, hooks, tests.
-8. Docs: `ARCHITECTURE.md` (§7 module notes, §8 routes, "Not built yet" line), `docs/DESIGN.md` (Search behavior, S2, S13, remove the three stale "[F2]" tags), `ROADMAP.md`.
+8. Docs: `ARCHITECTURE.md` (§7 module notes, §8 routes, "Not built yet" line), `docs/DESIGN.md` (Search behavior, S2, S13: the three "[F2]" tags are replaced by the built behavior), `ROADMAP.md`, and the `LibraryListRepository` bullet of `CLAUDE.md`, which gains `GET /v1/library/hidden`.
 9. e2e: `user-search.spec.ts`, `privacy-settings.spec.ts`, helpers in `support/`, axe cases in `a11y.spec.ts`, a mobile case; fix existing tests that the `/settings` redirect or the quick results change.
 
 ## Acceptance criteria
@@ -140,7 +140,7 @@ Constants: `USER_SEARCH_MIN = 2`, `USER_SEARCH_QUICK_MAX = 5` (web), page size a
 - [ ] The hidden list shows loading, empty, error with Retry and "Load more".
 - [ ] No user-facing string is hardcoded; every new key exists in EN and ES.
 - [ ] `apps/e2e/tests/user-search.spec.ts` passes: quick results with users, keyboard to a user, open the profile, empty and error, tabs and count, paging, private badge, self and onboarding excluded, Spanish copy.
-- [ ] `apps/e2e/tests/privacy-settings.spec.ts` passes: both radios save and persist after reload, the effect on another user's view (private profile shows the lock), switch to public accepts a pending request, unhide a book, empty and error states, a failed save, Spanish copy, an anonymous or other user cannot read `GET /v1/library/hidden` data of someone else (the route returns only their own).
+- [ ] `apps/e2e/tests/privacy-settings.spec.ts` passes: both radios save and persist after reload, the effect on another user's view (private profile shows the lock), switch to public accepts a pending request, unhide a book, empty and error states, a failed save, Spanish copy, anonymous gets 401 on `GET /v1/library/hidden`, and a user's response never contains another user's hidden book.
 - [ ] `a11y.spec.ts` has the Users tab and Privacy in light and dark, and a mobile case checks no horizontal scroll on both.
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
@@ -152,7 +152,7 @@ Constants: `USER_SEARCH_MIN = 2`, `USER_SEARCH_QUICK_MAX = 5` (web), page size a
 - [ ] **Error:** N/A, a failure draws no group; Books keep their own error state and Retry.
 - [ ] **Light theme:** legible and on tokens.
 - [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** the dropdown fits the screen width, no horizontal scroll.
+- [ ] **Mobile:** N/A, the top-bar field is hidden below 768px (the tab bar opens the search page, covered by the Users tab).
 - [ ] **Desktop:** the dropdown keeps the 260 px field anchor and scrolls inside if long.
 
 ### UI states: S2 Users tab
