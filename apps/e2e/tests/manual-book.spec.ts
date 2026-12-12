@@ -29,6 +29,26 @@ test.describe('manual book (S14)', () => {
     await expect(page.getByRole('heading', { name: 'Add a book manually' })).toBeVisible();
   });
 
+  test('the form is reachable from the search page before any search', async ({ page, user }) => {
+    void user;
+    await page.goto('/search');
+    await page.getByRole('link', { name: 'Add it manually' }).click();
+    await expect(page).toHaveURL(/\/books\/new$/);
+    await expect(page.getByRole('heading', { name: 'Add a book manually' })).toBeVisible();
+  });
+
+  test('the Library header has an Add manually button, also when the library is empty', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto('/library');
+    await expect(page.getByRole('heading', { name: 'Your library is empty' })).toBeVisible();
+    await page.getByRole('link', { name: 'Add manually' }).click();
+    await expect(page).toHaveURL(/\/books\/new$/);
+    await expect(page.getByRole('heading', { name: 'Add a book manually' })).toBeVisible();
+  });
+
   test('an empty form shows field errors and saves nothing', async ({ page, user }) => {
     void user;
     await page.goto('/books/new');

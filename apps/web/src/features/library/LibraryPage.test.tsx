@@ -88,6 +88,7 @@ describe('LibraryPage', () => {
     expect(links[0]).toHaveAttribute('href', `/library/${id(1)}`);
     expect(links[0]).toHaveAccessibleName(/Cover of Book 1, by Juan Rulfo/);
     expect(screen.getByRole('link', { name: t.addBook })).toHaveAttribute('href', '/search');
+    expect(screen.getByRole('link', { name: t.addManually })).toHaveAttribute('href', '/books/new');
   });
 
   it('shows a skeleton while the library loads', () => {

@@ -47,6 +47,9 @@ export function LibraryHeader({ total, sort, onSortChange }: LibraryHeaderProps)
             ))}
           </SelectContent>
         </Select>
+        <Button asChild variant="secondary" className={focusRing}>
+          <Link href="/books/new">{t('libraryPage.addManually')}</Link>
+        </Button>
         <Button asChild className={focusRing}>
           <Link href="/search">
             <PlusIcon aria-hidden="true" />
