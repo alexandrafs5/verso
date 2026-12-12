@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/verso';
 import { useMe, useUpdateSettings } from '@/features/me/use-me';
 import { ChoiceGroup } from '@/features/onboarding/ChoiceGroup';
 import { ApiError } from '@/lib/api-client';
+import { queryKeys } from '@/lib/query-keys';
 import { HiddenBooks } from './HiddenBooks';
 
 type Visibility = 'PUBLIC' | 'PRIVATE';
@@ -27,7 +28,7 @@ export function PrivacySettings() {
       onSuccess: () => {
         toast.success(t('saved'));
         // A profile that turned public accepted its requests: the own profile header changes.
-        void queryClient.invalidateQueries({ queryKey: ['profile'] });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.profileRoot });
       },
       onError: (error) => {
         toast.error(
@@ -52,6 +53,7 @@ export function PrivacySettings() {
               label={t('profileLabel')}
               value={me.data.settings.profileVisibility}
               onChange={(value) => save({ profileVisibility: value })}
+              disabled={update.isPending}
 
               choices={[
                 {
@@ -72,6 +74,7 @@ export function PrivacySettings() {
             label={t('annotationsLabel')}
             value={me.data.settings.defaultAnnotationVisibility}
             onChange={(value) => save({ defaultAnnotationVisibility: value })}
+            disabled={update.isPending}
 
             choices={[
               {

@@ -25,7 +25,7 @@ export function useShowOnProfile() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.hidden });
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookAll });
       // The own profile and the library lock marks read the same flag.
-      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profileRoot });
       applyLoggedProgress(queryClient);
     },
     onError: (error) => {

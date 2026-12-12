@@ -30,6 +30,8 @@ export const queryKeys = {
   /** The yearly goal of one year (Settings). */
   goal: (year: number) => ['goal', year] as const,
   /** Every query of one profile starts with this (SPEC 42). */
+  /** Every profile query of every user. */
+  profileRoot: ['profile'] as const,
   profileAll: (username: string) => ['profile', username.toLowerCase()] as const,
   profile: (username: string) => ['profile', username.toLowerCase(), 'header'] as const,
   profileTab: (username: string, tab: string, status: string | null) =>
