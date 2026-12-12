@@ -141,6 +141,7 @@ export function SignInForm({
 
         <GoogleButton
           disabled={isSubmitting}
+          callbackURL={destination}
           onStart={() => setFailure(null)}
           onError={() => setFailure('google')}
         />

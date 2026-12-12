@@ -119,7 +119,7 @@ While the client has no confirmed session, `FollowButton` does not render (it wo
 - [x] `GET /u/{username}/opengraph-image` answers 200 with `content-type: image/png`, for a public profile, a private profile and an unknown username.
 - [x] A private profile's HTML has `robots` `noindex, nofollow`, no favorite title and no bio, and shows "This account is private".
 - [x] An unknown username answers HTTP 404 and shows "We could not find this profile".
-- [ ] When the API is down or slower than 4 seconds, `/u/{username}` still answers 200 with the generic title `Verso` and `noindex`, and the page shows the skeleton, then the profile when the API answers.
+- [x] When the API is down or slower than 4 seconds, `/u/{username}` still answers 200 with the generic title `Verso` and `noindex`, and the page shows the skeleton, then the profile when the API answers. Checked by unit tests (`server-profile`, `profile-metadata`), not in the browser: Playwright cannot intercept the server fetch.
 - [x] A visitor sees the slim bar with "Sign in" and "Sign up", and no search, no bottom tab bar and no avatar menu.
 - [x] A visitor on a public profile can open the Library, Reviews and Highlights tabs and load more.
 - [x] A visitor who clicks Follow lands on `/sign-in?next=/u/{username}`; after signing in with email they are back on the profile and the button reads "Follow".

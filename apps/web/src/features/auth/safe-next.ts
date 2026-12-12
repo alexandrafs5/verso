@@ -7,7 +7,8 @@ export function safeNextPath(raw: string | null | undefined): string | null {
   if (!raw || !raw.startsWith('/')) return null;
   if (raw.startsWith('//') || raw.includes('\\')) return null;
   // Control characters and spaces could hide a different target in some browsers.
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000- ]/.test(raw)) return null;
+  for (let i = 0; i < raw.length; i += 1) {
+    if (raw.charCodeAt(i) <= 0x20) return null;
+  }
   return raw;
 }

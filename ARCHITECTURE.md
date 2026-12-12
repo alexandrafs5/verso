@@ -660,6 +660,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `OPEN_LIBRARY_CONTACT` | api | Contact in the Open Library User-Agent. Required in production; defaults to a placeholder elsewhere |
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription |
+| `NEXT_PUBLIC_WEB_URL` | web (optional) | Public origin for absolute links in shared-profile previews; the request host when empty |
 
 **Local development:** `docker compose up` starts Postgres 16 and Mailpit (UI at `localhost:8025`); `pnpm dev` runs web (`:3000`) and API (`:4000`) through Turborepo; `pnpm db:migrate` and `pnpm db:seed` (seed: one admin, two users, a few books with sessions, highlights and follows).
 
