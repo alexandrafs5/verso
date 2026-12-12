@@ -18,6 +18,7 @@
     "test:e2e": "pnpm --filter @verso/e2e test:e2e"
   },
   "devDependencies": {
+    "@opentelemetry/api": "^1.10.0",
     "@verso/config": "workspace:*",
     "prettier": "^3.10.1",
     "turbo": "^2.11.13"
