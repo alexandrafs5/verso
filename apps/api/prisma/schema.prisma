@@ -589,7 +589,7 @@ model ImportJob {
   createdAt        DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime        @updatedAt @db.Timestamptz(3)
   user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items           ImportItem[]
+  items            ImportItem[]
 
   @@index([userId, status])
 }
