@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import {
   API_PORT,
   API_URL,
+  CRON_SECRET,
   E2E_DATABASE_URL,
   OL_PORT,
   OL_URL,
@@ -21,6 +22,8 @@ const apiEnv = {
   AUTH_RATE_LIMIT_ENABLED: 'false',
   SMTP_URL,
   EMAIL_FROM: 'Verso <no-reply@verso.local>',
+  CRON_SECRET,
+  JOBS_ENABLED: 'true',
   OPEN_LIBRARY_BASE_URL: OL_URL,
   OPEN_LIBRARY_CONTACT: 'e2e@verso.local',
   BREVO_API_KEY: '',

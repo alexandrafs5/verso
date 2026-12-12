@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+import { API_URL, CRON_SECRET } from '../support/env';
+
+// The tick lives outside the /api prefix, so the web proxy does not serve it: call the API directly.
+const TICK = `${API_URL}/internal/cron/tick`;
+
+test.describe('cron tick (M9.1)', () => {
+  test('answers 200 with the tick time and no tasks for the right secret', async ({ request }) => {
+    const res = await request.post(TICK, { headers: { 'x-cron-secret': CRON_SECRET } });
+    expect(res.status()).toBe(200);
+    const body = (await res.json()) as { ranAt: string; tasks: unknown[] };
+    expect(body.tasks).toEqual([]);
+    expect(Number.isNaN(Date.parse(body.ranAt))).toBe(false);
+  });
+
+  test('answers 401 problem+json without the secret', async ({ request }) => {
+    const res = await request.post(TICK);
+    expect(res.status()).toBe(401);
+    expect(res.headers()['content-type']).toContain('application/problem+json');
+    expect(((await res.json()) as { code: string }).code).toBe('UNAUTHENTICATED');
+  });
+
+  test('answers 401 for a wrong secret', async ({ request }) => {
+    const res = await request.post(TICK, { headers: { 'x-cron-secret': 'not-the-secret' } });
+    expect(res.status()).toBe(401);
+  });
+
+  test('the API booted with pg-boss on and still answers /health', async ({ request }) => {
+    const res = await request.get(`${API_URL}/health`);
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ok' });
+  });
+});

@@ -13,4 +13,7 @@ export const SMTP_URL = process.env['E2E_SMTP_URL'] ?? 'smtp://localhost:1025';
 export const E2E_DATABASE_URL =
   process.env['E2E_DATABASE_URL'] ?? 'postgresql://verso:verso@localhost:5432/verso_e2e';
 
+/** Shared secret of POST /internal/cron/tick on the e2e API. */
+export const CRON_SECRET = 'e2e-cron-secret-not-used-anywhere-else';
+
 export const PASSWORD = 'Verso-e2e-pass-1';

@@ -160,8 +160,6 @@ for (const scheme of ['light', 'dark'] as const) {
       user,
       browser,
     }) => {
-      // Known defect, also on develop: the generated cover title fails color-contrast in dark (WCAG 1.4.3). Remove when the cover tokens are fixed.
-      test.fail(scheme === 'dark');
       const context = await browser.newContext();
       const { newUser, createOnboardedUser } = await import('../support/users');
       const { mutate } = await import('../support/http');
@@ -432,8 +430,6 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('log progress modal and finish dialog', async ({ page, user }) => {
-      // Known defect, also on develop: the generated cover title fails color-contrast in dark (WCAG 1.4.3). Remove when the cover tokens are fixed.
-      test.fail(scheme === 'dark');
       void user;
       await addBook(page.request, WORKS.pride, 'READING', { editionRef: EDITIONS.prideNoPages });
       await page.goto('/library');

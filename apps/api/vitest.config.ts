@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     include: ['src/**/*.test.ts'],
+    // Only the pg-boss integration test starts the queue; every app boot in tests uses the fake.
+    env: { JOBS_ENABLED: 'false' },
     exclude: ['dist/**', 'node_modules/**'],
     // Integration tests share one Postgres and run in parallel; 5 s is too tight when the machine is busy.
     testTimeout: 30_000,
