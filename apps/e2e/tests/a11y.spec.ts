@@ -135,6 +135,43 @@ for (const scheme of ['light', 'dark'] as const) {
       await context.close();
     });
 
+    test('followers modal: own with requests, another reader, empty', async ({
+      page,
+      user,
+      browser,
+    }) => {
+      const context = await browser.newContext();
+      const { newUser, createOnboardedUser } = await import('../support/users');
+      const { mutate } = await import('../support/http');
+      const { followUser } = await import('../support/profile-api');
+      const { answerRequest } = await import('../support/follows');
+      const fan = newUser('a11y_fan');
+      const asked = newUser('a11y_ask');
+      await createOnboardedUser(context.request, fan);
+      const askedContext = await browser.newContext();
+      await createOnboardedUser(askedContext.request, asked);
+
+      await page.goto(`/u/${user.username}?list=followers`);
+      await expect(page.getByRole('dialog', { name: 'Followers' })).toBeVisible();
+      await expect(page.getByText('No followers yet')).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+
+      await mutate(page.request, 'PATCH', '/api/v1/me/settings', { profileVisibility: 'PRIVATE' });
+      await followUser(context.request, user.username);
+      await answerRequest(page.request, fan.username, 'accept');
+      await followUser(askedContext.request, user.username);
+      await page.reload();
+      await expect(page.getByRole('region', { name: /^Requests/ })).toBeVisible();
+      await expect(page.getByRole('link', { name: /Open the profile of/ })).toHaveCount(2);
+      await scan(page, ['aria-hidden-focus']);
+
+      await page.goto(`/u/${fan.username}?list=following`);
+      await expect(page.getByRole('dialog', { name: 'Following' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+      await context.close();
+      await askedContext.close();
+    });
+
     test('stats: empty, a year, a month and an empty range', async ({ page, user }) => {
       void user;
       await page.goto('/stats');

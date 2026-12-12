@@ -1,7 +1,8 @@
 import { test, expect } from '../fixtures';
 import { mutate } from '../support/http';
 import { addBook, WORKS } from '../support/library-api';
-import { setFavorites, workIdOf } from '../support/profile-api';
+import { followUser, setFavorites, workIdOf } from '../support/profile-api';
+import { createOnboardedUser, newUser } from '../support/users';
 
 test.describe('S11 profile on a phone (M8.3)', () => {
   test('fits without horizontal scroll and the favorites dialog takes the whole screen', async ({
@@ -36,5 +37,32 @@ test.describe('S11 profile on a phone (M8.3)', () => {
         return box ? [Math.round(box.width), Math.round(box.height)] : null;
       })
       .toEqual([viewport?.width, viewport?.height]);
+  });
+
+  test('the followers modal takes the whole screen and does not scroll sideways', async ({
+    page,
+    user,
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    const fan = newUser('fan');
+    await createOnboardedUser(context.request, fan);
+    await followUser(context.request, user.username);
+
+    await page.goto(`/u/${user.username}`);
+    await page.getByRole('button', { name: '1 follower' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Followers' });
+    await expect(dialog.getByRole('button', { name: /^Remove/ })).toBeVisible();
+    const viewport = page.viewportSize();
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box ? [Math.round(box.width), Math.round(box.height)] : null;
+      })
+      .toEqual([viewport?.width, viewport?.height]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      viewport?.width ?? 0,
+    );
+    await context.close();
   });
 });
