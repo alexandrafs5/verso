@@ -11,6 +11,7 @@ describe('createFileStorage', () => {
       StorageNotConfiguredError,
     );
     await expect(storage.delete('a')).rejects.toBeInstanceOf(StorageNotConfiguredError);
+    await expect(storage.list('avatars/', 1)).rejects.toBeInstanceOf(StorageNotConfiguredError);
     expect(() => storage.publicUrl('a')).toThrow(StorageNotConfiguredError);
   });
 

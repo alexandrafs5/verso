@@ -55,6 +55,22 @@ export class SupabaseFileStorage implements FileStorage {
     }
   }
 
+  async list(prefix: string, limit: number): Promise<string[]> {
+    const folder = prefix.replace(/\/+$/, '');
+    const response = await this.fetchImpl(`${this.base}/object/list/${this.bucket}`, {
+      method: 'POST',
+      headers: { ...this.headers(), 'content-type': 'application/json' },
+      body: JSON.stringify({ prefix: folder, limit }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Supabase list failed with status ${response.status}`);
+    const items = (await response.json()) as { name?: unknown }[];
+    return items
+      .map((item) => item.name)
+      .filter((name): name is string => typeof name === 'string')
+      .map((name) => (folder ? `${folder}/${name}` : name));
+  }
+
   publicUrl(path: string): string {
     return `${this.base}/object/public/${this.bucket}/${encodePath(path)}`;
   }

@@ -39,13 +39,15 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, OnAppli
   async enqueue<T extends object>(
     name: JobName,
     data: T,
-    opts?: { singletonKey?: string; startAfter?: Date },
+    opts?: { singletonKey?: string; startAfter?: Date; singletonSeconds?: number },
   ): Promise<void> {
     await this.ensureQueue(name);
     await this.boss.send(name, data, {
       // 'short' queues keep one created job per key; a unique key per keyless job never collides.
       singletonKey: opts?.singletonKey ?? randomUUID(),
       ...(opts?.startAfter ? { startAfter: opts.startAfter } : {}),
+      // Throttle: at most one job per key in each slot of this length, whatever its state.
+      ...(opts?.singletonSeconds ? { singletonSeconds: opts.singletonSeconds } : {}),
     });
   }
 

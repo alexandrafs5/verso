@@ -11,6 +11,9 @@ class UnconfiguredFileStorage implements FileStorage {
   delete(): Promise<never> {
     return Promise.reject(new StorageNotConfiguredError());
   }
+  list(): Promise<never> {
+    return Promise.reject(new StorageNotConfiguredError());
+  }
   publicUrl(): never {
     throw new StorageNotConfiguredError();
   }

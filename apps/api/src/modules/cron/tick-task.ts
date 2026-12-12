@@ -4,5 +4,5 @@ export interface TickTask {
   run(now: Date): Promise<void>;
 }
 
-/** The registry of tick tasks. Empty until M9.3 (cleanup) and P6 (reminders) register theirs. */
+/** The registry of tick tasks. M9.3 registered the cleanup; P6 adds the reminders. */
 export const TICK_TASKS = Symbol('TICK_TASKS');

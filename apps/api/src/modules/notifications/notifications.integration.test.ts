@@ -389,4 +389,37 @@ describe('notifications (HTTP, real Postgres)', () => {
       for (const res of [one, all]) expect(res.headers['x-ratelimit-limit-writes']).toBeDefined();
     });
   });
+
+  describe('deleteOlderThan (retention, SPEC 49)', () => {
+    it('deletes rows created before the cutoff, read or unread, and keeps the rest', async () => {
+      const a = await reader();
+      const b = await reader();
+      const cutoff = new Date('2026-01-15T00:00:00.000Z');
+      const at = (ms: number) => new Date(cutoff.getTime() + ms);
+      await prisma.notification.createMany({
+        data: [
+          { id: `${TAG}_o1`, userId: a.id, type: 'IMPORT_FINISHED', createdAt: at(-1000) },
+          {
+            id: `${TAG}_o2`,
+            userId: b.id,
+            type: 'IMPORT_FINISHED',
+            createdAt: at(-1000),
+            readAt: new Date(),
+          },
+          { id: `${TAG}_k1`, userId: a.id, type: 'IMPORT_FINISHED', createdAt: cutoff },
+          { id: `${TAG}_k2`, userId: b.id, type: 'IMPORT_FINISHED', createdAt: at(1000) },
+        ],
+      });
+      const removed = await app.get(NotificationsService).deleteOlderThan(cutoff);
+      expect(removed).toBeGreaterThanOrEqual(2);
+      const left = await prisma.notification.findMany({
+        where: { id: { startsWith: `${TAG}_` } },
+        select: { id: true },
+      });
+      const ids = left.map((row) => row.id);
+      expect(ids).toEqual(expect.arrayContaining([`${TAG}_k1`, `${TAG}_k2`]));
+      expect(ids).not.toContain(`${TAG}_o1`);
+      expect(ids).not.toContain(`${TAG}_o2`);
+    });
+  });
 });

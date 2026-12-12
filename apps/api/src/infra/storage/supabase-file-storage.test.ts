@@ -83,4 +83,20 @@ describe('SupabaseFileStorage', () => {
     const { storage } = storageWith(new Response('{}', { status: 500 }));
     await expect(storage.delete('x')).rejects.toThrow('Supabase delete failed with status 500');
   });
+
+  it('lists a folder through POST and returns full object paths', async () => {
+    const { storage, fetchMock } = storageWith(Response.json([{ name: 'u1' }, { name: 'u2' }]));
+    expect(await storage.list('avatars/', 1)).toEqual(['avatars/u1', 'avatars/u2']);
+    const [calledUrl, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(calledUrl).toBe(`${URL_BASE}/storage/v1/object/list/verso`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ prefix: 'avatars', limit: 1 });
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer secret');
+  });
+
+  it('fails with the status only when listing is rejected', async () => {
+    const { storage } = storageWith(new Response('nope secret', { status: 403 }));
+    const error = await storage.list('avatars/', 1).catch((e) => e);
+    expect(error.message).toBe('Supabase list failed with status 403');
+  });
 });

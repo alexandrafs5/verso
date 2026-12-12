@@ -155,7 +155,7 @@ apps/api/src/
 └─ modules/
    ├─ auth/  users/  catalog/  library/  reading/  annotations/
    ├─ reviews/  stats/  social/  notifications/  imports/  exports/
-   ├─ admin/  cron/  health/
+   ├─ admin/  cron/  maintenance/  health/
 ```
 
 Each module follows the same internal layout:
@@ -416,6 +416,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `exports` | Library export as CSV or JSON (streamed, synchronous at this scale) | library, annotations, reviews |
 | `admin` | Manual books queue: approve, reject, merge | catalog |
 | `cron` | `POST /internal/cron/tick`, protected by `CRON_SECRET`; enqueues due jobs | infra/jobs |
+| `maintenance` | `maintenance.cleanup` task and worker: expired `ExternalCache`, old notifications, storage keep-alive | notifications (service), infra/jobs, infra/catalog, infra/storage |
 | `health` | `GET /health` (also the wake-up target) | — |
 
 Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles. `NotificationsListener` (SPEC 48) turns `follow.requested`, `follow.created` and `follow.accepted` into rows, and `follow.accepted`, `follow.request-declined` and `follow.request-cancelled` delete the `FOLLOW_REQUEST` row of the pair. A listener error is logged and never fails the write. A new `FOLLOW_REQUEST`, `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped while an unread one with the same recipient, type and actor exists. `IMPORT_FINISHED` and `MANUAL_BOOK_APPROVED` have no writer until M11.3 and M10.3.
@@ -444,12 +445,12 @@ interface CatalogProvider {
 }
 
 interface JobQueue {
-  enqueue<T>(name: JobName, data: T, opts?: { singletonKey?: string; startAfter?: Date }): Promise<void>;
+  enqueue<T>(name: JobName, data: T, opts?: { singletonKey?: string; startAfter?: Date; singletonSeconds?: number }): Promise<void>;
   work<T>(name: JobName, handler: (data: T) => Promise<void>): void;
 }
 
 interface EmailProvider { send(message: EmailMessage): Promise<void>; }
-interface FileStorage { createUploadUrl(path: string, contentType: string): Promise<SignedUpload>; delete(path: string): Promise<void>; publicUrl(path: string): string; }
+interface FileStorage { createUploadUrl(path: string, contentType: string): Promise<SignedUpload>; delete(path: string): Promise<void>; publicUrl(path: string): string; list(prefix: string, limit: number): Promise<string[]>; }
 interface PushSender { send(subscription: PushSubscriptionData, payload: PushPayload): Promise<'sent' | 'gone'>; }
 ```
 
@@ -479,7 +480,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** the notification cleanup job (M9.3), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -606,11 +607,11 @@ Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions
 | `email.send` | Auth events | Sends via `EmailProvider`, retries 3× with backoff |
 | `push.send` | Notification created (user has subscriptions) | Sends Web Push; deletes subscriptions that return 404/410 |
 | `reminders.daily` | Cron tick (hourly) | For users with `reminderEnabled` whose local `reminderTime` falls in the past hour and no session today: enqueue `push.send` |
-| `maintenance.cleanup` | Cron tick (daily) | Delete expired `ExternalCache`, notifications older than 90 days, finished import items older than 30 days; list the Supabase bucket (keep-alive) |
+| `maintenance.cleanup` | Cron tick (daily) | Delete expired `ExternalCache`, notifications older than 90 days; list the Supabase bucket (keep-alive). The tick enqueues it every hour with `singletonSeconds: 86400`, so it runs once per day. Steps are independent; the job fails after all ran if one failed. Cleanup of finished import items older than 30 days joins it with M11 |
 
 pg-boss settings: polling interval 10 s (keeps Neon compute low), retry limit 3, `singletonKey` for per-user jobs to avoid duplicates. Long jobs are idempotent and resumable: an import continues from `processedRows` if the API sleeps mid-job; the next tick re-enqueues RUNNING imports with no heartbeat in 5 minutes.
 
-The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`TICK_TASKS` in `modules/cron`), empty until `maintenance.cleanup` (M9.3) and `reminders.daily` (P6) register theirs. A task that throws is reported `failed` and does not stop the others; the call still answers 200. Queues are created on first use with the `short` policy, so two jobs with the same `singletonKey` never wait side by side; a job with no key gets a random one.
+The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`TICK_TASKS` in `modules/cron`), holds `maintenance.cleanup` (M9.3) today; `reminders.daily` (P6) will register its own. A task that throws is reported `failed` and does not stop the others; the call still answers 200. Queues are created on first use with the `short` policy, so two jobs with the same `singletonKey` never wait side by side; a job with no key gets a random one. `singletonSeconds` throttles a keyed job to one per time slot whatever its state, which is how a daily job is gated behind an hourly tick.
 
 ---
 
