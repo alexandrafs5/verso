@@ -1,6 +1,6 @@
 # SPEC 55 — Goodreads import job and IMPORT_FINISHED notification (M11.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 54 (import tables and endpoints), SPEC 53 (parser and mapper), SPEC 49 (job queue and cron tick), SPEC 48 (notifications), SPEC 20 (add to library), SPEC 34 (reviews)
 > **Date:** 2026-12-12
 > **Objective:** When a user confirms the shelf mapping, a background job imports every stored row into the user's library (matching books on Open Library, sending doubtful rows to review), survives a sleeping API, and notifies the user when it is done.
