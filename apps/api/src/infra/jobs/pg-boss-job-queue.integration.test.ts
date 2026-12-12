@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PgBossJobQueue } from './pg-boss-job-queue.js';
 
 const url = process.env['DIRECT_DATABASE_URL'] ?? process.env['DATABASE_URL'];
+if (!url)
+  throw new Error('DIRECT_DATABASE_URL is required: start Postgres with docker compose up -d');
 
 async function waitFor<T>(read: () => T | undefined, timeoutMs = 20_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
@@ -14,8 +17,8 @@ async function waitFor<T>(read: () => T | undefined, timeoutMs = 20_000): Promis
   }
 }
 
-describe.skipIf(!url)('PgBossJobQueue (real Postgres)', () => {
-  const queue = new PgBossJobQueue(url as string);
+describe('PgBossJobQueue (real Postgres)', () => {
+  const queue = new PgBossJobQueue(url);
   const name = `test-${randomUUID()}`;
 
   beforeAll(async () => {
@@ -25,6 +28,18 @@ describe.skipIf(!url)('PgBossJobQueue (real Postgres)', () => {
   afterAll(async () => {
     await queue.deleteQueue(name);
     await queue.onApplicationShutdown();
+  });
+
+  it('creates the pgboss schema on boot', async () => {
+    const pool = new pg.Pool({ connectionString: url });
+    try {
+      const { rows } = await pool.query(
+        "select 1 from information_schema.schemata where schema_name = 'pgboss'",
+      );
+      expect(rows).toHaveLength(1);
+    } finally {
+      await pool.end();
+    }
   });
 
   it('delivers an enqueued job to the registered worker', async () => {

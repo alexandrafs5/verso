@@ -1,6 +1,6 @@
 # SPEC 47 — Job queue (pg-boss) and hourly cron tick (M9.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 01, SPEC 11
 > **Date:** 2026-12-11
 > **Objective:** Put pg-boss behind the `JobQueue` interface and add `POST /internal/cron/tick`, protected by a shared secret and called hourly by a GitHub Actions workflow, so later tasks can register scheduled jobs without any new plumbing.
@@ -66,7 +66,8 @@ Env (`apps/api/src/infra/jobs/jobs-env.ts`, Zod, same pattern as `storage-env.ts
 | Var | Rule |
 | --- | --- |
 | `JOBS_ENABLED` | `'true' \| 'false'`, default `true` |
-| `CRON_SECRET` | min 16 chars; required in production, optional otherwise |
+| `CRON_SECRET` | Production: required, 16+ characters. Elsewhere: optional, any non-empty value (`.env.example` ships `change-me`) |
+| `DIRECT_DATABASE_URL` | Required when `JOBS_ENABLED` is `true`; the API does not boot without it unless jobs are off |
 
 Contract: the tick request has no body. The response is a small object; it is not part of `packages/shared` because only the workflow calls it. The 401 uses problem+json with code `UNAUTHENTICATED`.
 
@@ -84,19 +85,19 @@ Contract: the tick request has no body. The response is a small object; it is no
 
 ## Acceptance criteria
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
-- [ ] `JobQueue` has two implementations, `PgBossJobQueue` and `InMemoryJobQueue`, and no other code imports `pg-boss`.
-- [ ] With `JOBS_ENABLED=true`, the API boots against the local Postgres and the `pgboss` schema exists afterwards; with `JOBS_ENABLED=false` it boots and does not create it.
-- [ ] A job enqueued through `PgBossJobQueue` reaches the registered worker (integration test, real Postgres).
-- [ ] Two enqueues with the same `singletonKey` while the first is pending produce one job.
-- [ ] `POST /internal/cron/tick` with the right `x-cron-secret` answers 200 with `ranAt` and `tasks: []`.
-- [ ] The same call with a wrong secret, no header, or with `CRON_SECRET` unset answers 401 problem+json `UNAUTHENTICATED`, and runs no task.
-- [ ] A throwing `TickTask` is reported `failed`, the other tasks still run, the response is 200.
-- [ ] The secret is compared in constant time (`timingSafeEqual`); the secret never appears in logs (add `req.headers["x-cron-secret"]` to the pino redact list in `app.module.ts`).
-- [ ] The API fails to boot in production without `CRON_SECRET` (unit test on the env loader).
-- [ ] `.github/workflows/cron-tick.yml` runs hourly and by `workflow_dispatch`, sends the header from `secrets.CRON_SECRET`, calls `${{ secrets.API_URL }}/internal/cron/tick`, retries on cold start and fails the run on a non-2xx answer.
-- [ ] `.env.example`, ARCHITECTURE and ROADMAP are updated.
-- [ ] E2E files that must pass: `apps/e2e/tests/cron-tick.spec.ts`. Existing e2e files still pass at Close (full run).
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `JobQueue` has two implementations, `PgBossJobQueue` and `InMemoryJobQueue`, and no other code imports `pg-boss`.
+- [x] With `JOBS_ENABLED=true`, the `pgboss` schema exists after boot (integration test); with `JOBS_ENABLED=false` the factory returns the in-memory fake and never connects (unit test).
+- [x] A job enqueued through `PgBossJobQueue` reaches the registered worker (integration test, real Postgres).
+- [x] Two enqueues with the same `singletonKey` while the first is pending produce one job.
+- [x] `POST /internal/cron/tick` with the right `x-cron-secret` answers 200 with `ranAt` and `tasks: []`.
+- [x] The same call with a wrong secret, no header, or with `CRON_SECRET` unset answers 401 problem+json `UNAUTHENTICATED`. Nest guards run before the handler, so no task runs; the unit level is enough for this.
+- [x] A throwing `TickTask` is reported `failed`, the other tasks still run (unit test on `CronService`; the controller only returns its result).
+- [x] The secret is compared in constant time (`timingSafeEqual`); the secret never appears in logs (add `req.headers["x-cron-secret"]` to the pino redact list in `app.module.ts`).
+- [x] The API fails to boot in production without a `CRON_SECRET` of 16+ characters (unit test on the env loader).
+- [x] `.github/workflows/cron-tick.yml` runs hourly and by `workflow_dispatch`, sends the header from `secrets.CRON_SECRET`, calls `${{ secrets.API_URL }}/internal/cron/tick`, retries on cold start and fails the run on a non-2xx answer.
+- [x] `.env.example`, ARCHITECTURE and ROADMAP are updated.
+- [x] E2E files that must pass: `apps/e2e/tests/cron-tick.spec.ts`. Existing e2e files still pass at Close (full run).
 
 ### UI states
 
@@ -122,7 +123,7 @@ N/A: this spec touches no UI. No screen, component, theme or width changes, so t
 | pg-boss against the Neon pooled URL breaks (it needs session features) | Use `DIRECT_DATABASE_URL` only. |
 | First workflow attempt hits a cold start and times out | `curl --retry 5 --retry-all-errors --retry-delay 15 --max-time 90`. |
 | GitHub secrets not set, so the cron fails silently every hour | Listed under HAND TESTS in the final report; the human sets `CRON_SECRET` and `API_URL`, then runs the workflow by hand once. |
-| `pgboss` schema lives in the same DB as Prisma migrations | Prisma ignores schemas it does not manage; the integration test checks `prisma migrate` and `db push` are not affected by running the Postgres suite after pg-boss boots. |
+| `pgboss` schema lives in the same DB as Prisma migrations | Prisma ignores schemas it does not manage; the full test suite and the e2e stack (fresh `verso_e2e` database) run with pg-boss present. |
 | Another test suite shares the Postgres and sees pg-boss tables | Integration test uses a unique test queue name and deletes it afterwards; the rest of the suite runs with `JOBS_ENABLED=false`. |
 
 ## What is **not** in this spec

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryJobQueue } from './in-memory-job-queue.js';
+import { createJobQueue } from './jobs.module.js';
 
 describe('InMemoryJobQueue', () => {
   it('records enqueued jobs', async () => {
@@ -40,5 +41,11 @@ describe('InMemoryJobQueue', () => {
 
   it('throws when a name has no worker', async () => {
     await expect(new InMemoryJobQueue().runPending('demo')).rejects.toThrow(/No worker/);
+  });
+});
+
+describe('createJobQueue', () => {
+  it('returns the in-memory fake, with no database, when JOBS_ENABLED is false', () => {
+    expect(createJobQueue({ JOBS_ENABLED: 'false' })).toBeInstanceOf(InMemoryJobQueue);
   });
 });
