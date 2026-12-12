@@ -114,6 +114,52 @@ export class ImportsRepository {
     });
   }
 
+  findItem(importJobId: string, itemId: string): Promise<PendingItem | null> {
+    return this.prisma.importItem.findFirst({
+      where: { id: itemId, importJobId },
+      select: { id: true, rowIndex: true, raw: true },
+    });
+  }
+
+  /** True when this call moved the item from `NEEDS_REVIEW` to `RESOLVED`. */
+  claimReviewItem(importJobId: string, itemId: string): Promise<boolean> {
+    return this.prisma.importItem
+      .updateMany({
+        where: { id: itemId, importJobId, status: 'NEEDS_REVIEW' },
+        data: { status: 'RESOLVED' },
+      })
+      .then((result) => result.count === 1);
+  }
+
+  /** Gives a claimed item back to the review list when adding its book failed. */
+  async releaseReviewItem(importJobId: string, itemId: string): Promise<void> {
+    await this.prisma.importItem.updateMany({
+      where: { id: itemId, importJobId, status: 'RESOLVED', userBookId: null },
+      data: { status: 'NEEDS_REVIEW' },
+    });
+  }
+
+  /** Stores the outcome of a claimed item and moves the counters, in one transaction. */
+  async finishReviewItem(
+    importJobId: string,
+    itemId: string,
+    userBookId: string | null,
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.importItem.updateMany({
+        where: { id: itemId, importJobId },
+        data: { userBookId, message: userBookId ? null : 'ALREADY_IN_LIBRARY' },
+      }),
+      this.prisma.importJob.update({
+        where: { id: importJobId },
+        data: {
+          importedCount: { increment: userBookId ? 1 : 0 },
+          needsReviewCount: { decrement: 1 },
+        },
+      }),
+    ]);
+  }
+
   /** True when this call moved the job from `AWAITING_MAPPING` to `QUEUED` (the loser of a race gets false). */
   saveMapping(userId: string, id: string, mapping: Prisma.InputJsonValue): Promise<boolean> {
     return this.prisma.importJob
