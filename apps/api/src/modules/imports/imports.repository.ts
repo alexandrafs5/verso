@@ -25,6 +25,14 @@ export type NewImportItem = {
   message: string | null;
 };
 
+export type ClaimedJob = { id: string; userId: string; shelfMapping: unknown };
+export type PendingItem = { id: string; rowIndex: number; raw: unknown };
+export type RowResult = {
+  status: 'IMPORTED' | 'NEEDS_REVIEW' | 'SKIPPED';
+  userBookId: string | null;
+  message: string | null;
+};
+
 const JOB_SELECT = {
   id: true,
   status: true,
@@ -89,5 +97,102 @@ export class ImportsRepository {
         data: { shelfMapping: mapping, status: 'QUEUED' },
       })
       .then((result) => result.count === 1);
+  }
+
+  // ---- Worker side (SPEC 55): no owner scope, the job id comes from the queue. ----
+
+  /**
+   * Takes the job for this worker: one atomic update, so two workers never both get it. A job is
+   * free when it is `QUEUED`, or `RUNNING` with no heartbeat since `staleBefore`. Null when not.
+   */
+  async claim(id: string, now: Date, staleBefore: Date): Promise<ClaimedJob | null> {
+    const { count } = await this.prisma.importJob.updateMany({
+      where: {
+        id,
+        OR: [
+          { status: 'QUEUED' },
+          {
+            status: 'RUNNING',
+            OR: [{ heartbeatAt: null }, { heartbeatAt: { lt: staleBefore } }],
+          },
+        ],
+      },
+      data: { status: 'RUNNING', heartbeatAt: now },
+    });
+    if (count === 0) return null;
+    return this.prisma.importJob.findUnique({
+      where: { id },
+      select: { id: true, userId: true, shelfMapping: true },
+    });
+  }
+
+  /** The next `PENDING` items of a job, by row. */
+  nextPending(importJobId: string, take: number): Promise<PendingItem[]> {
+    return this.prisma.importItem.findMany({
+      where: { importJobId, status: 'PENDING' },
+      orderBy: { rowIndex: 'asc' },
+      take,
+      select: { id: true, rowIndex: true, raw: true },
+    });
+  }
+
+  /**
+   * Stores the result of one row and moves the counters and heartbeat, in one transaction. A row
+   * that is no longer `PENDING` is left as it is: false.
+   */
+  recordRow(importJobId: string, itemId: string, result: RowResult, now: Date): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.importItem.updateMany({
+        where: { id: itemId, importJobId, status: 'PENDING' },
+        data: {
+          status: result.status,
+          userBookId: result.userBookId,
+          message: result.message,
+        },
+      });
+      if (count === 0) return false;
+      await tx.importJob.update({
+        where: { id: importJobId },
+        data: {
+          processedRows: { increment: 1 },
+          importedCount: { increment: result.status === 'IMPORTED' ? 1 : 0 },
+          needsReviewCount: { increment: result.status === 'NEEDS_REVIEW' ? 1 : 0 },
+          heartbeatAt: now,
+        },
+      });
+      return true;
+    });
+  }
+
+  /** True when this call moved the job from `RUNNING` to `COMPLETED`. */
+  complete(id: string, now: Date): Promise<boolean> {
+    return this.prisma.importJob
+      .updateMany({
+        where: { id, status: 'RUNNING' },
+        data: { status: 'COMPLETED', finishedAt: now, heartbeatAt: now },
+      })
+      .then((result) => result.count === 1);
+  }
+
+  /** True when this call moved the job from `RUNNING` to `FAILED`. */
+  fail(id: string, error: string, now: Date): Promise<boolean> {
+    return this.prisma.importJob
+      .updateMany({
+        where: { id, status: 'RUNNING' },
+        data: { status: 'FAILED', error, finishedAt: now },
+      })
+      .then((result) => result.count === 1);
+  }
+
+  /** Ids of the jobs a worker should pick up: `QUEUED` or `RUNNING` with no sign of life since `before`. */
+  async findStale(before: Date): Promise<string[]> {
+    const rows = await this.prisma.importJob.findMany({
+      where: {
+        status: { in: ['QUEUED', 'RUNNING'] },
+        OR: [{ heartbeatAt: { lt: before } }, { heartbeatAt: null, updatedAt: { lt: before } }],
+      },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
   }
 }

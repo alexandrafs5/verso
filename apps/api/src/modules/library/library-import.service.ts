@@ -13,6 +13,9 @@ import { LibraryRepository } from './library.repository.js';
 import { TagsRepository } from './tags.repository.js';
 import { TagsService } from './tags.service.js';
 
+/** The part of the user an import needs. */
+export type ImportUser = Pick<AuthUser, 'id' | 'locale' | 'timeZone'>;
+
 /** What an imported book gets (SPEC 55). The caller decides it; this service only writes it. */
 export type ImportedBook = {
   /** Catalog ref of the work: `ol:...` or a local id. */
@@ -49,7 +52,7 @@ export class LibraryImportService {
     @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
-  async addImportedBook(user: AuthUser, book: ImportedBook): Promise<ImportedBookResult> {
+  async addImportedBook(user: ImportUser, book: ImportedBook): Promise<ImportedBookResult> {
     const target = await this.catalog.findWorkForLibrary(user.id, book.workRef);
     // Before saving anything, so a skipped book writes nothing.
     if (target.workId !== null && (await this.repo.findByWork(user.id, target.workId))) {

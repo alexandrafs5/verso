@@ -38,3 +38,8 @@ export class BookMatcher {
     return top.authors.some((author) => surname(author) === wanted) ? top : null;
   }
 }
+
+/** Open Library search text of a Goodreads row: the title without its `(Series, #n)` tail, then the author. */
+export function searchQuery(row: { title: string; author: string }): string {
+  return `${row.title.replace(/\s*\([^)]*\)\s*$/, '').trim()} ${row.author}`.trim();
+}
