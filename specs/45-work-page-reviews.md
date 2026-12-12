@@ -18,6 +18,7 @@ Reviews exist since SPEC 34 and show on profiles since SPEC 42, but a reader on 
 - A work that is not saved in the catalog (an Open Library work nobody added) answers `200` with an empty page. Nothing is persisted and the provider is not called.
 - Web, S3: a "Reviews" section under the info block with rows (avatar, name linked to the profile, rating in the viewer's scale, date, collapsed text), spoiler hiding with "Show", "Load more", loading, empty and error states.
 - The viewer's own public review shows like any other.
+- Refactor: the spoiler gate of `ReviewsPanel` (SPEC 42) moves to a shared `SpoilerGatedText`; the `ReviewsPanel` behavior and its tests do not change. The `text-accent` of that gate and of `CollapsibleText` becomes `text-accent-text`, because the dark theme failed contrast.
 - Shared Zod schemas, unit and integration tests, EN and ES copy.
 - e2e: `apps/e2e/tests/work-reviews.spec.ts` and a mobile case, axe scan of S3 with reviews in `a11y.spec.ts`.
 - Docs: `ARCHITECTURE.md` (§7 module row, the new read exception, API table, "Not built yet"), `docs/DESIGN.md` (S3 "Added in M8.6" note becomes "Built in SPEC 45"), `CLAUDE.md` (fourth read exception), `ROADMAP.md` tick.
@@ -71,30 +72,30 @@ Conventions:
 
 ## Acceptance criteria
 
-- [ ] `GET /v1/works/{ref}/reviews` returns only reviews that are `PUBLIC`, of books neither hidden nor archived, by authors with a `PUBLIC` profile.
-- [ ] A private profile's public review is absent, even for an approved follower of that author.
-- [ ] Items are newest first; `limit` 10 by default, 1–30 accepted; a second page continues without repeats or gaps.
-- [ ] A review with `containsSpoilers` null answers `containsSpoilers: true`.
-- [ ] The viewer's own public review is in the list.
-- [ ] An Open Library work that is not saved answers `200 { items: [], nextCursor: null }` and creates no catalog row.
-- [ ] Invalid ref answers 400, unknown local work 404, malformed cursor 400 `INVALID_CURSOR`, no session 401.
-- [ ] Making a profile private, hiding a book or archiving it removes the review from the next response.
-- [ ] The S3 Reviews section shows avatar (initial fallback), name linking to `/u/{username}`, rating in the viewer's scale, date and text collapsed when long.
-- [ ] A spoiler review shows "This review contains spoilers" and a "Show" button; pressing it reveals the text.
-- [ ] "Load more" appends the next page and shows a retry when that request fails.
-- [ ] Spanish copy shows for every string of the section.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass; `work-reviews.spec.ts`, its mobile case and the `a11y.spec.ts` S3 case pass.
+- [x] `GET /v1/works/{ref}/reviews` returns only reviews that are `PUBLIC`, of books neither hidden nor archived, by authors with a `PUBLIC` profile.
+- [x] A private profile's public review is absent, even for an approved follower of that author.
+- [x] Items are newest first; `limit` 10 by default, 1–30 accepted; a second page continues without repeats or gaps.
+- [x] A review with `containsSpoilers` null answers `containsSpoilers: true`.
+- [x] The viewer's own public review is in the list.
+- [x] An Open Library work that is not saved answers `200 { items: [], nextCursor: null }` and creates no catalog row.
+- [x] Invalid ref answers 400 `INVALID_REF`, unknown local work 404 `CATALOG_NOT_FOUND`, malformed cursor 400 `INVALID_CURSOR`, no session 401.
+- [x] Making a profile private, hiding a book or archiving it removes the review from the next response.
+- [x] The S3 Reviews section shows avatar (initial fallback), name linking to `/u/{username}`, rating in the viewer's scale, date and text collapsed when long.
+- [x] A spoiler review shows "This review contains spoilers" and a "Show" button; pressing it reveals the text.
+- [x] "Load more" appends the next page and shows a retry when that request fails.
+- [x] Spanish copy shows for every string of the section.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass; `work-reviews.spec.ts`, its mobile case and the `a11y.spec.ts` S3 case pass.
 
 ### UI states: S3 Reviews section
 
-- [ ] **Normal:** renders rows with real data and all elements present.
-- [ ] **Loading:** shows row skeletons; no layout jump when data arrives.
-- [ ] **Empty:** heading "No reviews yet" with a short line; no action (the viewer writes a review from S8).
-- [ ] **Error:** message with a Retry button; the rest of S3 stays usable.
-- [ ] **Light theme:** all states above are legible and use theme tokens.
-- [ ] **Dark theme:** all states above are legible and use theme tokens.
-- [ ] **Mobile:** all states above work at phone width, no horizontal scroll.
-- [ ] **Desktop:** all states above work at desktop width.
+- [x] **Normal:** renders rows with real data and all elements present.
+- [x] **Loading:** shows row skeletons; no layout jump when data arrives.
+- [x] **Empty:** heading "No reviews yet" with a short line; no action (the viewer writes a review from S8).
+- [x] **Error:** message with a Retry button; the rest of S3 stays usable.
+- [x] **Light theme:** all states above are legible and use theme tokens.
+- [x] **Dark theme:** all states above are legible and use theme tokens.
+- [x] **Mobile:** all states above work at phone width, no horizontal scroll.
+- [x] **Desktop:** all states above work at desktop width.
 
 ## Decisions
 
