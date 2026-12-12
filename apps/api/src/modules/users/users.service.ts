@@ -10,6 +10,7 @@ import type {
   UsernameAvailability,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import { emitProfileVisibilityChanged } from '../../common/events/profile-visibility-changed.js';
 import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import type { User } from '../../generated/prisma/client.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
@@ -108,8 +109,17 @@ export class UsersService {
   }
 
   async updateSettings(userId: string, input: UpdateSettingsInput): Promise<Me> {
-    await this.requireUser(userId);
-    return toMe(await this.users.updateSettings(userId, input));
+    const before = await this.requireUser(userId);
+    const updated = await this.users.updateSettings(userId, input);
+    if (updated.profileVisibility !== before.profileVisibility) {
+      // After the write has committed: a listener error never turns it into a failure.
+      await emitProfileVisibilityChanged(this.events, {
+        userId,
+        from: before.profileVisibility,
+        to: updated.profileVisibility,
+      });
+    }
+    return toMe(updated);
   }
 
   async checkUsername(userId: string, raw: string): Promise<UsernameAvailability> {

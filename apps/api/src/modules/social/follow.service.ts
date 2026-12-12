@@ -1,9 +1,14 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ErrorCode, type FollowResponse } from '@verso/shared';
+import { ErrorCode, type FollowRequestsResponse, type FollowResponse } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
-import { emitFollowCreated, emitFollowRequested } from '../../common/events/follow-events.js';
+import {
+  emitFollowAccepted,
+  emitFollowCreated,
+  emitFollowRemoved,
+  emitFollowRequested,
+} from '../../common/events/follow-events.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import type { AuthUser } from '../auth/index.js';
 import { FollowPolicy } from './domain/follow-policy.js';
@@ -49,6 +54,58 @@ export class FollowService {
     const target = await this.target(user, username);
     await this.repo.clear(user.id, target.id);
     return { relationship: 'NONE' };
+  }
+
+  /** The caller's pending requests, newest first. */
+  async requests(user: AuthUser): Promise<FollowRequestsResponse> {
+    const rows = await this.repo.listRequests(user.id);
+    return {
+      // An onboarded account always has a username; a row without one has no profile to link to.
+      items: rows.flatMap((row) =>
+        row.requester.username === null
+          ? []
+          : [
+              {
+                id: row.requester.id,
+                username: row.requester.username,
+                name: row.requester.name,
+                image: row.requester.image,
+                requestId: row.id,
+                createdAt: row.createdAt.toISOString(),
+              },
+            ],
+      ),
+    };
+  }
+
+  /** Accepts a request to follow the caller. 404 for a missing one or one addressed to someone else. */
+  async accept(user: AuthUser, requestId: string): Promise<void> {
+    const followerId = await this.repo.acceptRequest(requestId, user.id);
+    if (followerId === null) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    await emitFollowAccepted(this.events, { followerId, followingId: user.id });
+  }
+
+  /** Declines a request to follow the caller. Nothing is emitted: the requester is not told. */
+  async decline(user: AuthUser, requestId: string): Promise<void> {
+    if (!(await this.repo.declineRequest(requestId, user.id))) {
+      throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    }
+  }
+
+  /** The profile turned public: every pending request becomes a follow (SPEC 43). Idempotent. */
+  async acceptAllPending(userId: string): Promise<void> {
+    const followerIds = await this.repo.acceptAllRequests(userId);
+    for (const followerId of followerIds) {
+      await emitFollowAccepted(this.events, { followerId, followingId: userId });
+    }
+  }
+
+  /** Removes a follower without blocking. Nothing to remove is the same answer. */
+  async removeFollower(user: AuthUser, followerId: string): Promise<void> {
+    if (followerId === user.id) throw selfFollow();
+    if (await this.repo.removeFollower(followerId, user.id)) {
+      await emitFollowRemoved(this.events, { followerId, followingId: user.id });
+    }
   }
 
   private async target(user: AuthUser, username: string): Promise<FollowTarget> {

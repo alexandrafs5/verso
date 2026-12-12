@@ -31,6 +31,8 @@ export const queryKeys = {
   profile: (username: string) => ['profile', username.toLowerCase(), 'header'] as const,
   profileTab: (username: string, tab: string, status: string | null) =>
     ['profile', username.toLowerCase(), tab, status] as const,
+  /** The owner's pending follow requests (SPEC 43). */
+  followRequests: ['me', 'follow-requests'] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>

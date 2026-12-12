@@ -10,6 +10,8 @@ import {
 import {
   type BookStatus,
   favoritesResponseSchema,
+  followListResponseSchema,
+  followRequestsResponseSchema,
   followResponseSchema,
   type ProfileHeader,
   profileHeaderSchema,
@@ -18,8 +20,10 @@ import {
   type ProfileRelationship,
   profileReviewsResponseSchema,
 } from '@verso/shared';
+import { z } from 'zod';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
+import type { FollowListKind } from './profile-params';
 
 const usersPath = (username: string): string => `/api/v1/users/${encodeURIComponent(username)}`;
 
@@ -131,6 +135,55 @@ export function useSaveFavorites(username: string) {
       queryClient.setQueryData<ProfileHeader>(queryKeys.profile(username), (header) =>
         header ? { ...header, favorites } : header,
       );
+    },
+  });
+}
+
+/** The followers or following of a profile, newest first (SPEC 43). Off until the modal opens. */
+export function useFollowList(username: string, kind: FollowListKind, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.profileTab(username, kind, null),
+    queryFn: ({ pageParam, signal }) =>
+      api.get(
+        pagePath(`${usersPath(username)}/${kind}`, new URLSearchParams(), pageParam),
+        followListResponseSchema,
+        { signal },
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+  });
+}
+
+/** The owner's pending requests. Not paged. */
+export function useFollowRequests(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.followRequests,
+    queryFn: ({ signal }) =>
+      api.get('/api/v1/me/follow-requests', followRequestsResponseSchema, { signal }),
+    enabled,
+  });
+}
+
+type OwnerAction =
+  { kind: 'accept' | 'decline'; requestId: string } | { kind: 'remove'; userId: string };
+
+/** Accept or decline a request, or remove a follower. The counts and both lists refresh. */
+export function useOwnerAction(username: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: OwnerAction) => {
+      if (action.kind === 'remove') {
+        return api.delete(`/api/v1/me/followers/${encodeURIComponent(action.userId)}`);
+      }
+      return api.post(
+        `/api/v1/me/follow-requests/${encodeURIComponent(action.requestId)}/${action.kind}`,
+        z.undefined(),
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.followRequests });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profileAll(username) });
     },
   });
 }

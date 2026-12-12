@@ -1,6 +1,6 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { approveFollower } from '../support/follows';
+import { answerRequest } from '../support/follows';
 import { mutate } from '../support/http';
 import {
   addAnnotation,
@@ -14,7 +14,7 @@ import {
   setBookTags,
   WORKS,
 } from '../support/library-api';
-import { followUser, profile, setFavorites, workIdOf } from '../support/profile-api';
+import { profile, setFavorites, workIdOf } from '../support/profile-api';
 import { createOnboardedUser, newUser, type TestUser } from '../support/users';
 
 type Reader = { request: APIRequestContext; user: TestUser; close: () => Promise<void> };
@@ -152,14 +152,14 @@ test.describe('S11 profile of another reader (M8.3)', () => {
 
     await page.goto(`/u/${owner.user.username}`);
     await page.getByRole('button', { name: 'Follow', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
     await expect(page.getByText('1 follower', { exact: true })).toBeVisible();
     expect(await profile(page.request, owner.user.username)).toMatchObject({
       relationship: 'FOLLOWING',
       followerCount: 1,
     });
 
-    await page.getByRole('button', { name: 'Following' }).click();
+    await page.getByRole('button', { name: 'Following', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Unfollow' }).click();
     await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
     await expect(page.getByText('0 followers')).toBeVisible();
@@ -197,27 +197,30 @@ test.describe('S11 profile of another reader (M8.3)', () => {
     await page.getByRole('button', { name: 'Request to follow' }).click();
     await expect(requested).toBeVisible();
 
-    // The owner accepts (M8.4 builds the screen for it): the database stands in for it.
-    await followUser(page.request, owner.user.username);
-    await mutate(page.request, 'DELETE', `/api/v1/users/${owner.user.username}/follow`);
-    await approveFollower(user.username, owner.user.username);
+    // The owner accepts the request.
+    await answerRequest(owner.request, user.username, 'accept');
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Reviews' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Favorites' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'This account is private' })).toHaveCount(0);
 
     // Unfollowing closes it again.
-    await page.getByRole('button', { name: 'Following' }).click();
+    await page.getByRole('button', { name: 'Following', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Unfollow' }).click();
     await expect(page.getByRole('heading', { name: 'This account is private' })).toBeVisible();
     await expect(page.getByRole('tab')).toHaveCount(0);
     await owner.close();
   });
 
-  test('the follower counts are text, not links', async ({ page, user, browser }) => {
+  test('the counts of a private profile without access are text, not buttons', async ({
+    page,
+    user,
+    browser,
+  }) => {
     void user;
     const owner = await otherReader(browser, 'counts');
+    await mutate(owner.request, 'PATCH', '/api/v1/me/settings', { profileVisibility: 'PRIVATE' });
 
     await page.goto(`/u/${owner.user.username}`);
     await expect(page.getByText('0 followers')).toBeVisible();
@@ -229,7 +232,9 @@ test.describe('S11 profile of another reader (M8.3)', () => {
   test('says when the profile does not exist and when it cannot load', async ({ page, user }) => {
     void user;
     await page.goto('/u/nobody_here_x9');
-    await expect(page.getByRole('heading', { name: 'We could not find this profile' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'We could not find this profile' }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Go to Home' }).click();
     await expect(page).toHaveURL(/\/home/);
 
@@ -237,7 +242,9 @@ test.describe('S11 profile of another reader (M8.3)', () => {
       route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' }),
     );
     await page.goto(`/u/${user.username}`);
-    await expect(page.getByRole('heading', { name: 'We could not load this profile' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'We could not load this profile' }),
+    ).toBeVisible();
     await page.unroute(`**/api/v1/users/${user.username}`);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 1, name: user.name })).toBeVisible();
@@ -270,7 +277,9 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
 
     await expect(page).toHaveURL(new RegExp(`/u/${user.username}$`));
     await expect(page.getByRole('heading', { level: 1, name: user.name })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^(Follow|Following|Requested)/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^(Follow|Following|Requested)/ })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole('button', { name: 'Edit profile' })).toHaveCount(0);
   });
 
@@ -335,9 +344,7 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
     await page.goto(`/u/${user.username}`);
     await page.getByRole('button', { name: 'Choose favorites (slot 1)' }).click();
     const dialog = page.getByRole('dialog', { name: 'Choose favorites' });
-    await expect(
-      dialog.getByText('Add books to your library to pick favorites'),
-    ).toBeVisible();
+    await expect(dialog.getByText('Add books to your library to pick favorites')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
     for (const work of [WORKS.frankenstein, WORKS.pride, WORKS.moby, WORKS.dracula, WORKS.emma]) {
@@ -364,7 +371,8 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
     const empty = await createTag(page.request, 'vacia');
     void empty;
     const books = [WORKS.frankenstein, WORKS.pride, WORKS.moby];
-    for (const work of books) await setBookTags(page.request, await addBook(page.request, work, 'READ'), [tag]);
+    for (const work of books)
+      await setBookTags(page.request, await addBook(page.request, work, 'READ'), [tag]);
     await addBook(page.request, WORKS.emma, 'READ');
     const hidden = await addBook(page.request, WORKS.dracula, 'READ');
     await setBookTags(page.request, hidden, [tag]);
@@ -408,7 +416,9 @@ test.describe('S11 own profile and favorites (M8.3)', () => {
 
     await expect(dialog.getByText('Showing books tagged favoritos. Pick up to 4.')).toBeVisible();
     await expect(dialog.getByText('Selected (0 of 4)')).toBeVisible();
-    await expect(dialog.getByRole('list', { name: 'Your library' }).getByRole('listitem')).toHaveCount(5);
+    await expect(
+      dialog.getByRole('list', { name: 'Your library' }).getByRole('listitem'),
+    ).toHaveCount(5);
     await expect(dialog.getByRole('button', { name: /^Pedro/ })).toHaveCount(0);
     await dialog.getByRole('button', { name: /^Emma/ }).click();
     await dialog.getByRole('button', { name: /^Dracula/ }).click();

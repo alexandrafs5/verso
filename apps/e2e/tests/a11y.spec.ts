@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { answerRequest } from '../support/follows';
+import { mutate } from '../support/http';
+import { followUser } from '../support/profile-api';
+import { createOnboardedUser, newUser } from '../support/users';
 import {
   addAnnotation,
   addBook,
@@ -133,6 +137,39 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: 'This account is private' })).toBeVisible();
       await scan(page);
       await context.close();
+    });
+
+    test('followers modal: own with requests, another reader, empty', async ({
+      page,
+      user,
+      browser,
+    }) => {
+      const context = await browser.newContext();
+      const fan = newUser('a11y_fan');
+      const asked = newUser('a11y_ask');
+      await createOnboardedUser(context.request, fan);
+      const askedContext = await browser.newContext();
+      await createOnboardedUser(askedContext.request, asked);
+
+      await page.goto(`/u/${user.username}?list=followers`);
+      await expect(page.getByRole('dialog', { name: 'Followers' })).toBeVisible();
+      await expect(page.getByText('No followers yet')).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+
+      await mutate(page.request, 'PATCH', '/api/v1/me/settings', { profileVisibility: 'PRIVATE' });
+      await followUser(context.request, user.username);
+      await answerRequest(page.request, fan.username, 'accept');
+      await followUser(askedContext.request, user.username);
+      await page.reload();
+      await expect(page.getByRole('region', { name: /^Requests/ })).toBeVisible();
+      await expect(page.getByRole('link', { name: /Open the profile of/ })).toHaveCount(2);
+      await scan(page, ['aria-hidden-focus']);
+
+      await page.goto(`/u/${fan.username}?list=following`);
+      await expect(page.getByRole('dialog', { name: 'Following' })).toBeVisible();
+      await scan(page, ['aria-hidden-focus']);
+      await context.close();
+      await askedContext.close();
     });
 
     test('stats: empty, a year, a month and an empty range', async ({ page, user }) => {

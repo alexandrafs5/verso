@@ -22,3 +22,25 @@ export async function emitFollowRequested(
 ): Promise<void> {
   await events.emitAsync(FOLLOW_REQUESTED, payload);
 }
+
+/** A follow request became a follow: the owner accepted it, or the profile turned public (SPEC 43). */
+export const FOLLOW_ACCEPTED = 'follow.accepted';
+export type FollowAccepted = { followerId: string; followingId: string };
+
+/** The owner removed a follower (SPEC 43). */
+export const FOLLOW_REMOVED = 'follow.removed';
+export type FollowRemoved = { followerId: string; followingId: string };
+
+export async function emitFollowAccepted(
+  events: EventEmitter2,
+  payload: FollowAccepted,
+): Promise<void> {
+  await events.emitAsync(FOLLOW_ACCEPTED, payload);
+}
+
+export async function emitFollowRemoved(
+  events: EventEmitter2,
+  payload: FollowRemoved,
+): Promise<void> {
+  await events.emitAsync(FOLLOW_REMOVED, payload);
+}
