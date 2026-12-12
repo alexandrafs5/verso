@@ -13,6 +13,10 @@ const shelfMappingSchema = z.record(z.string(), shelfTargetSchema);
 const detectedShelvesSchema = z.array(detectedShelfSchema);
 const detector = new ShelfDetector();
 
+/** The stored mapping of a job. Throws when it is not a valid mapping. */
+export const parseShelfMapping = (stored: unknown): ShelfMapping =>
+  shelfMappingSchema.parse(stored);
+
 export const readDetectedShelves = (row: ImportJobRow): DetectedShelf[] =>
   detectedShelvesSchema.parse(row.detectedShelves);
 

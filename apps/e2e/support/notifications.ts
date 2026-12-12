@@ -43,7 +43,13 @@ export async function insertNotifications(
   }
 }
 
-type Row = { id: string; type: string; readAt: string | null; actor: { username: string } | null };
+type Row = {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+  readAt: string | null;
+  actor: { username: string } | null;
+};
 
 /** The signed-in user's first page of notifications. */
 export async function notificationsOf(request: APIRequestContext, limit = 50): Promise<Row[]> {

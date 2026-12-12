@@ -584,6 +584,7 @@ model ImportJob {
   importedCount    Int             @default(0)
   needsReviewCount Int             @default(0)
   error            String?
+  heartbeatAt      DateTime?       @db.Timestamptz(3)
   finishedAt       DateTime?       @db.Timestamptz(3)
   createdAt        DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime        @updatedAt @db.Timestamptz(3)

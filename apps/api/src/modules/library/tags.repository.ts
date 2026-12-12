@@ -44,6 +44,11 @@ export class TagsRepository {
     return tx.tag.count({ where: { userId } });
   }
 
+  /** Every tag of the user, in a transaction. At most `TAGS_PER_USER_MAX` rows. */
+  findAllIn(tx: PrismaTransaction, userId: string): Promise<BookTagRow[]> {
+    return tx.tag.findMany({ where: { userId }, select: { id: true, name: true, color: true } });
+  }
+
   create(tx: PrismaTransaction, data: NewTag): Promise<TagRow> {
     return tx.tag.create({ data, select: tagSelect });
   }

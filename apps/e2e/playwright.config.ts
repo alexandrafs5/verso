@@ -24,6 +24,8 @@ const apiEnv = {
   EMAIL_FROM: 'Verso <no-reply@verso.local>',
   CRON_SECRET,
   JOBS_ENABLED: 'true',
+  // No pause between the rows of a Goodreads import (SPEC 55).
+  IMPORT_ROW_INTERVAL_MS: '0',
   OPEN_LIBRARY_BASE_URL: OL_URL,
   OPEN_LIBRARY_CONTACT: 'e2e@verso.local',
   // Blank so the cleanup keep-alive never reaches a real Supabase from a local .env.

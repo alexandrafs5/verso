@@ -44,6 +44,7 @@ describe('Import schema (real Postgres)', () => {
       processedRows: 0,
       importedCount: 0,
       needsReviewCount: 0,
+      heartbeatAt: null,
     });
     expect(await item(created.id, 1)).toMatchObject({ status: 'PENDING', userBookId: null });
   });

@@ -50,7 +50,10 @@ describe('POST /internal/cron/tick', () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         ranAt: expect.any(String),
-        tasks: [{ name: 'maintenance.cleanup', outcome: 'ok' }],
+        tasks: [
+          { name: 'maintenance.cleanup', outcome: 'ok' },
+          { name: 'import.goodreads', outcome: 'ok' },
+        ],
       });
       expect(Number.isNaN(Date.parse((res.body as { ranAt: string }).ranAt))).toBe(false);
     });

@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ErrorCode,
   IMPORT_MAX_FILE_BYTES,
@@ -6,13 +6,16 @@ import {
   type ImportJobDto,
   type ImportMappingBody,
 } from '@verso/shared';
+import { JOB_QUEUE, type JobQueue } from '../../infra/jobs/job-queue.js';
 import { ApiException } from '../../common/api-exception.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { GoodreadsCsvParser, GoodreadsFormatError } from './domain/goodreads-csv-parser.js';
 import { validateMapping } from './domain/import-mapping.js';
 import { ShelfDetector } from './domain/shelf-detector.js';
 import { readDetectedShelves, toImportJobDto } from './imports.mappers.js';
+import { IMPORT_GOODREADS_JOB } from './import-runner.js';
 import { ImportsRepository, type NewImportItem } from './imports.repository.js';
+import { importJobKey } from './imports.tick-task.js';
 
 export type UploadedFile = { buffer: Buffer; size: number };
 
@@ -25,7 +28,12 @@ export class ImportsService {
   private readonly parser = new GoodreadsCsvParser();
   private readonly detector = new ShelfDetector();
 
-  constructor(@Inject(ImportsRepository) private readonly repo: ImportsRepository) {}
+  private readonly logger = new Logger(ImportsService.name);
+
+  constructor(
+    @Inject(ImportsRepository) private readonly repo: ImportsRepository,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+  ) {}
 
   async upload(userId: string, file: UploadedFile | undefined): Promise<ImportJobDto> {
     if (!file) throw invalid('Send the CSV in the "file" field.');
@@ -99,7 +107,24 @@ export class ImportsService {
     }
 
     if (!(await this.repo.saveMapping(userId, id, body.mapping))) throw this.notAwaiting();
+    await this.enqueue(id);
     return this.get(userId, id);
+  }
+
+  /** A lost enqueue is not an error: the job stays `QUEUED` and the next tick starts it. */
+  private async enqueue(importJobId: string): Promise<void> {
+    try {
+      await this.queue.enqueue(
+        IMPORT_GOODREADS_JOB,
+        { importJobId },
+        { singletonKey: importJobKey(importJobId) },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Could not enqueue import ${importJobId}`,
+        error instanceof Error ? error.stack : error,
+      );
+    }
   }
 
   private notAwaiting(): ApiException {

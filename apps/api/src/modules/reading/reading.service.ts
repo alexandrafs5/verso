@@ -100,6 +100,27 @@ export class ReadingService {
   }
 
   /**
+   * Creates the finished readings of an imported `READ` book (SPEC 55), numbered from 1 in the
+   * order given. A reading with no date stays undated.
+   */
+  async addImportedFinished(
+    tx: PrismaTransaction,
+    userBookId: string,
+    readings: ReadonlyArray<{ finishedOn: LocalDate | null }>,
+  ): Promise<void> {
+    for (const [index, reading] of readings.entries()) {
+      await this.repo.create(tx, userBookId, {
+        number: index + 1,
+        state: 'FINISHED',
+        startedOn: null,
+        finishedOn: reading.finishedOn,
+        currentPage: null,
+        percentBp: 10_000,
+      });
+    }
+  }
+
+  /**
    * Writes the reading changes of a status change or named action (SPEC 21). Returns the new
    * status for the caller to write in the same transaction, or null when nothing changes.
    * 409 INVALID_TRANSITION for an action from a wrong status.
