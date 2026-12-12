@@ -37,7 +37,7 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M2.2** User extensions (username, settings fields, role); `UsernamePolicy` with tests.
 - [x] **M2.3** `EmailProvider`: SMTP (Mailpit) locally, Brevo in production; verification and reset emails in EN/ES. §9
 - [x] **M2.4** Screens P2: sign in, create account (split layout with rotating public-domain quote), verify email, forgot and reset password.
-- [x] **M2.5** P3 onboarding (7 steps; step 7 "Import from Goodreads" links to S15, which ships in M11 — until then the step shows only Skip) + `GET/PATCH /v1/me`, `/v1/me/settings`, username availability, avatar upload (Supabase signed URL, WebP compression).
+- [x] **M2.5** P3 onboarding (7 steps, later 8 with the bio step added by the `fix/onboarding-bio-step` branch; the last step "Import from Goodreads" links to S15, which ships in M11 — until then the step shows only Skip) + `GET/PATCH /v1/me`, `/v1/me/settings`, username availability, avatar upload (Supabase signed URL, WebP compression).
 - [x] **M2.6** Rate limiting on auth routes; integration tests for sign-up, sign-in, guards.
 
 **Done when:** a new user can register (email or Google), verify, finish onboarding and land on an empty Home.
@@ -128,7 +128,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M12. Landing, polish and launch
 
 - [ ] **M12.1** P1 landing (always-dark hero with bookshelf of generated covers, features, preview, why Verso, CTA, footer) + wake-up ping.
-- [ ] **M12.2** Settings: all sections complete (S13), delete account.
+- [ ] **M12.2** Settings: all sections complete (S13), delete account. Includes Settings → Profile (photo, display name, username, bio) and the "Edit profile" button on the own profile (DESIGN S13, S11); until then the bio is only set in onboarding step 3.
 - [ ] **M12.3** Accessibility pass (keyboard, contrast, screen reader labels) and responsive pass on every screen.
 - [ ] **M12.4** Playwright e2e journeys (§12) in CI.
 - [ ] **M12.5** Deploy: Neon, Supabase bucket, Brevo sender, Google OAuth, Render (Dockerfile, migrate on start), Vercel; production smoke test, including 11 rapid sign-ins from one machine returning 429 (checks Render `x-forwarded-for` handling, SPEC 12).
@@ -153,6 +153,6 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ## Later phases (outline only — plan in detail when F1.5 ships)
 
 - **F2 Wrapped:** WrappedSnapshot job, favorite highlights, slide viewer, image export (9:16).
-- **F3 Feed:** Activity table + writers, Home feed section, likes, comments, notifications.
+- **F3 Feed:** Activity table + writers, Home feed section, likes, comments, notifications. Also direct messages between users: needs its own spec first (message tables, delivery without WebSockets, notifications, and blocking/reporting, which DESIGN lists as [Future] today).
 - **F4 Clubs:** decide chapter-progress model first (ARCHITECTURE §5.4), then clubs, membership, schedule, chapter threads, voting.
 - **F5 Recommendations:** Claude API (paid, decide budget), verification against the catalog, weekly batch, feedback.

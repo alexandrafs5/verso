@@ -27,7 +27,7 @@ Every screen and feature carries a phase tag. Design everything for visual coher
 | \[F1\] | Core web | Auth, catalog, library, progress, annotations, reviews, stats, profiles, follow, Goodreads import, admin, landing |
 | \[F1.5\] | Mobile app | PWA: installable, bottom tab bar, barcode scanning, Web Push notifications |
 | \[F2\] | Wrapped | Yearly reading recap |
-| \[F3\] | Feed | Activity from people you follow, on the Home screen, with likes and comments |
+| \[F3\] | Feed | Activity from people you follow, on the Home screen, with likes and comments; direct messages between users |
 | \[F4\] | Clubs | Reading clubs with voting and per-chapter forum threads |
 | \[F5\] | Recommendations | AI book recommendations |
 | \[Future\] | Not planned yet | Listed in the last section; do not design in detail |
@@ -205,15 +205,16 @@ Alternative headlines for exploration: "Read with intention.", "For those who re
 
 ### P3. Onboarding \[F1\]
 
-One step per screen, with a full-width thin progress bar under the header (italic wordmark left, "Step 2 of 7" right). Choices are cards with the radio dot on the right, the goal is a large underlined number, and the photo is a 128px circle with its buttons beside it. Back button on every step after the first (step 1 has nowhere to go back to); optional steps show "Skip".
+One step per screen, with a full-width thin progress bar under the header (italic wordmark left, "Step 2 of 8" right). Choices are cards with the radio dot on the right, the goal is a large underlined number, and the photo is a 128px circle with its buttons beside it. Back button on every step after the first (step 1 has nowhere to go back to); optional steps show "Skip".
 
 1. **Name and username** (required): display name; @username with live availability check.
 2. **Profile photo** (optional): upload and crop to circle; initials fallback.
-3. **Rating style:** three selectable cards — Stars (then whole/half/quarter), 1–10 with decimal, 1–100 — each with a live interactive preview.
-4. **Progress style:** Pages or Percentage, with a small progress-bar preview.
-5. **Profile privacy:** Public or Private, each with a one-line explanation of who sees what.
-6. **Yearly goal** (optional): number input "How many books do you want to read in {year}?", where the year is the current year in the user's time zone. Left empty, Continue moves on without saving.
-7. **Coming from Goodreads?** (optional): explanation + "Import my library" (goes to the import flow) or "Skip". Until the import ships (M11, S15) the step shows the explanation and Skip only.
+3. **Bio** (optional): a multi-line field, up to 300 characters, with a live counter. Left empty, Continue moves on without saving.
+4. **Rating style:** three selectable cards — Stars (then whole/half/quarter), 1–10 with decimal, 1–100 — each with a live interactive preview.
+5. **Progress style:** Pages or Percentage, with a small progress-bar preview.
+6. **Profile privacy:** Public or Private, each with a one-line explanation of who sees what.
+7. **Yearly goal** (optional): number input "How many books do you want to read in {year}?", where the year is the current year in the user's time zone. Left empty, Continue moves on without saving.
+8. **Coming from Goodreads?** (optional): explanation + "Import my library" (goes to the import flow) or "Skip". Until the import ships (M11, S15) the step shows the explanation and Skip only.
 
 End: lands on Home in its empty state.
 
@@ -357,7 +358,7 @@ The most important screen.
 
 A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It lists only the sections already built; `/settings` opens the first of them (Privacy until the others arrive):
 
-1. **Profile:** photo, display name, username, bio.
+1. **Profile:** photo, display name, username, bio (M12.2). Until then the bio is only set in onboarding step 3 and nowhere editable afterwards.
 2. **Account:** email (change with verification), password, link/unlink Google.
 3. **Preferences:** rating style, progress style, language (English / Español), theme (System / Light / Dark), time zone.
 4. **Privacy:** profile Public / Private; default annotation visibility; list of books hidden from profile (unhide each). **Built in SPEC 44 (M8.5):** `/settings/privacy`, the first section; `/settings` opens it. Two radio groups, "Profile visibility" and "Default visibility of annotations" (Public or Private, each with a one-line description), save at once with the toast "Privacy updated"; a failure keeps the old value and shows an error toast. A hint says that switching to Public accepts all pending follow requests. Below, "Hidden from your profile" lists the hidden books (cover, title, authors) with "Show on profile", which toasts "Book shown on your profile" and removes the row; the rows link nowhere. Empty: "No hidden books", "Hide a book from its menu on the book page.". Loading: row skeletons. Error: message and Retry, for the settings and the list apart.
@@ -402,7 +403,7 @@ There is no native app. Mobile is the same web app, installable as a Progressive
 - **Modals** (edition selector, add to library, menus) become bottom sheets.
 - **Push notifications (Web Push):** daily reading reminder (on/off + time picker in Settings, copy: "No reading logged today") and F1 social notifications (follow requests, new followers, accepted requests). Android: works in the browser and installed. **iPhone: only works when Verso is installed to the Home Screen** — Settings shows "Install Verso to get notifications on iPhone" when not installed.
 - **Desktop-oriented:** Goodreads import and Admin work on mobile widths but are designed desktop-first.
-- Onboarding: same 7 steps as full-screen pages, plus an optional final step "Turn on reminders" (asks for notification permission only after the user taps it).
+- Onboarding: same 8 steps as full-screen pages, plus an optional final step "Turn on reminders" (asks for notification permission only after the user taps it).
 
 ## Wrapped \[F2\]
 
@@ -419,6 +420,7 @@ There is no native app. Mobile is the same web app, installable as a Progressive
 - **Interactions:** like (outline heart, count) and comments (thread under the item; edit/delete own comments; the activity owner can delete any comment on their item).
 - Respects privacy: only public items; private profiles' items are shown only to approved followers.
 - New notification types: likes and comments.
+- **Direct messages \[F3\]:** one-to-one chat between users. Not designed yet: needs a spec (screens, privacy rules for who can message whom, blocking/reporting, notifications, delivery without WebSockets) before any build.
 - Empty: "Follow readers to see their activity here" + link to user search.
 
 ## Clubs \[F4\]

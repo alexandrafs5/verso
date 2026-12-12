@@ -22,7 +22,7 @@ function capture() {
   return bodies;
 }
 
-describe('StepRatingStyle (step 3)', () => {
+describe('StepRatingStyle (step 4)', () => {
   it('starts on the saved style and saves the precision picked for stars', async () => {
     const ui = userEvent.setup();
     const onNext = vi.fn();
@@ -85,7 +85,7 @@ describe('StepRatingStyle (step 3)', () => {
   });
 });
 
-describe('StepProgressStyle (step 4)', () => {
+describe('StepProgressStyle (step 5)', () => {
   it('saves the chosen progress style', async () => {
     const ui = userEvent.setup();
     const onNext = vi.fn();
@@ -109,7 +109,7 @@ describe('StepProgressStyle (step 4)', () => {
   });
 });
 
-describe('StepPrivacy (step 5)', () => {
+describe('StepPrivacy (step 6)', () => {
   it('saves the chosen visibility', async () => {
     const ui = userEvent.setup();
     const onNext = vi.fn();

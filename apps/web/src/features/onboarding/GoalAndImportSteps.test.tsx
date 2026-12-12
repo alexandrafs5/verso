@@ -13,7 +13,7 @@ afterEach(() => vi.useRealTimers());
 
 const field = () => screen.getByLabelText(t.goal.label.replace('{year}', String(YEAR)));
 
-describe('StepGoal (step 6)', () => {
+describe('StepGoal (step 7)', () => {
   it('labels the field with the current year in the account time zone', () => {
     mockApi({});
     renderWithProviders(<StepGoal me={me} onBack={vi.fn()} onNext={vi.fn()} />);
@@ -99,7 +99,7 @@ describe('StepGoal (step 6)', () => {
   });
 });
 
-describe('StepImport (step 7)', () => {
+describe('StepImport (step 8)', () => {
   it('explains the import and offers only Skip, with no import action', () => {
     renderWithProviders(
       <StepImport pending={false} failed={false} onBack={vi.fn()} onSkip={vi.fn()} />,

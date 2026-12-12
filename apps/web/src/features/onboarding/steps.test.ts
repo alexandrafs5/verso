@@ -9,12 +9,12 @@ import {
 } from './steps';
 
 describe('parseStep', () => {
-  it('accepts 1 to 7', () => {
+  it('accepts 1 to 8', () => {
     for (let n = 1; n <= TOTAL_STEPS; n++) expect(parseStep(String(n))).toBe(n);
   });
 
   it('rejects everything else', () => {
-    for (const bad of ['0', '8', '01', '1.5', 'a', '', '-1', '10']) {
+    for (const bad of ['0', '9', '01', '1.5', 'a', '', '-1', '10']) {
       expect(parseStep(bad)).toBeNull();
     }
   });
@@ -35,9 +35,9 @@ describe('step metadata', () => {
     expect(STEP_KEYS).toHaveLength(TOTAL_STEPS);
   });
 
-  it('marks only steps 2, 6 and 7 as optional', () => {
+  it('marks only steps 2, 3, 7 and 8 as optional', () => {
     const optional = Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).filter(isOptionalStep);
-    expect(optional).toEqual([2, 6, 7]);
+    expect(optional).toEqual([2, 3, 7, 8]);
   });
 
   it('builds the route path', () => {

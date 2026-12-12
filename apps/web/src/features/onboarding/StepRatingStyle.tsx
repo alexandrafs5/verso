@@ -16,7 +16,7 @@ const familyOf = (style: RatingStyle): Family => (isStarStyle(style) ? 'STARS' :
 
 type StepRatingStyleProps = { me: Me; onBack: () => void; onNext: () => void };
 
-// Step 3: three styles; stars open a precision choice. The preview is the real RatingInput.
+// Step 4: three styles; stars open a precision choice. The preview is the real RatingInput.
 export function StepRatingStyle({ me, onBack, onNext }: StepRatingStyleProps) {
   const t = useTranslations('onboarding');
   const tRating = useTranslations('rating');
@@ -37,7 +37,7 @@ export function StepRatingStyle({ me, onBack, onNext }: StepRatingStyleProps) {
 
   return (
     <OnboardingShell
-      step={3}
+      step={4}
       pending={pending}
       error={failed ? t('saveFailed') : null}
       onBack={onBack}

@@ -22,12 +22,12 @@ type OnboardingShellProps = {
   primaryLabel?: string;
   /** Not used on step 1: there is nowhere to go back to. */
   onBack?: () => void;
-  /** Only called on the optional steps (2, 6 and 7). */
+  /** Only called on the optional steps (2, 3, 7 and 8). */
   onSkip?: () => void;
   children?: ReactNode;
 };
 
-// One step per screen (DESIGN P3): thin progress bar, "Step N of 7", Back, Skip on optional steps.
+// One step per screen (DESIGN P3): thin progress bar, "Step N of 8", Back, Skip on optional steps.
 export function OnboardingShell({
   step,
   pending = false,

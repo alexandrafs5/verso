@@ -13,7 +13,7 @@ const FIELD_ID = 'onboarding-goal';
 
 type StepGoalProps = { me: Me; onBack: () => void; onNext: () => void };
 
-// Step 6 (optional): how many books to read this year. Left blank, Continue just moves on.
+// Step 7 (optional): how many books to read this year. Left blank, Continue just moves on.
 export function StepGoal({ me, onBack, onNext }: StepGoalProps) {
   const t = useTranslations('onboarding');
   const year = currentYearIn(me.settings.timeZone);
@@ -46,7 +46,7 @@ export function StepGoal({ me, onBack, onNext }: StepGoalProps) {
 
   return (
     <OnboardingShell
-      step={6}
+      step={7}
       pending={save.isPending}
       error={save.isError ? t('saveFailed') : null}
       onBack={onBack}
