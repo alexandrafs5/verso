@@ -1,6 +1,6 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Inject, Injectable } from '@nestjs/common';
-import type { BookStatus } from '@verso/shared';
+import type { BookStatus, TagColor } from '@verso/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { emitLibraryChanged } from '../../common/events/library-changed.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -26,14 +26,11 @@ export type ImportedBook = {
   readings: ReadonlyArray<{ finishedOn: string | null }>;
   rating: number | null;
   review: string | null;
-  tags: readonly string[];
+  tags: ReadonlyArray<{ name: string; color: TagColor }>;
 };
 
 export type ImportedBookResult =
   { outcome: 'ADDED'; userBookId: string; tagsTruncated: boolean } | { outcome: 'EXISTS' };
-
-/** Default color of a tag created by an import (SPEC 55). The picker comes with M11.4. */
-export const IMPORT_TAG_COLOR = 'SLATE' as const;
 
 /**
  * Adds one book of a Goodreads import with its readings, rating, private review and tags. A book
@@ -92,12 +89,7 @@ export class LibraryImportService {
           );
         }
         if (book.tags.length > 0) {
-          const { ids, truncated } = await this.tags.findOrCreateByNames(
-            tx,
-            user.id,
-            book.tags,
-            IMPORT_TAG_COLOR,
-          );
+          const { ids, truncated } = await this.tags.findOrCreateByNames(tx, user.id, book.tags);
           tagsTruncated = truncated;
           await this.tagRepo.setBookTags(tx, userBookId, ids);
         }

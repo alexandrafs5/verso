@@ -1,10 +1,15 @@
-import type { BookStatus } from '@verso/shared';
+import type { BookStatus, TagColor } from '@verso/shared';
 import type { GoodreadsRow } from './goodreads-csv-parser.js';
 
-export type ShelfTarget = { kind: 'STATUS'; status: BookStatus } | { kind: 'TAG' };
+export type ShelfTarget =
+  { kind: 'STATUS'; status: BookStatus } | { kind: 'TAG'; color?: TagColor };
 /** Key is `shelfKey(name)`. The user edits entries to override the default. */
 export type ShelfMapping = Record<string, ShelfTarget>;
-export type ResolvedRow = { status: BookStatus; tags: string[] };
+export type ImportTag = { name: string; color: TagColor };
+export type ResolvedRow = { status: BookStatus; tags: ImportTag[] };
+
+/** Color of an imported tag when the user picked none. */
+export const DEFAULT_IMPORT_TAG_COLOR: TagColor = 'SLATE';
 
 type ShelvesOfRow = Pick<GoodreadsRow, 'exclusiveShelf' | 'shelves'>;
 type RowForResolve = ShelvesOfRow & Pick<GoodreadsRow, 'dateRead'>;
@@ -45,13 +50,15 @@ export class ShelfMapper {
 
   resolve(row: RowForResolve, mapping: ShelfMapping): ResolvedRow {
     const target = (key: string): ShelfTarget => mapping[key] ?? { kind: 'TAG' };
-    const tags: string[] = [];
+    const tags: ImportTag[] = [];
     const seenTags = new Set<string>();
     const addTag = (name: string): void => {
       const key = shelfKey(name);
       if (key === '' || seenTags.has(key)) return;
       seenTags.add(key);
-      tags.push(name.trim());
+      const shelf = target(key);
+      const color = shelf.kind === 'TAG' ? shelf.color : undefined;
+      tags.push({ name: name.trim(), color: color ?? DEFAULT_IMPORT_TAG_COLOR });
     };
 
     let base: BookStatus | null = null;

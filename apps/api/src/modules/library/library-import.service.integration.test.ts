@@ -16,6 +16,7 @@ process.env['BETTER_AUTH_URL'] ??= 'http://localhost:3000';
 process.env['WEB_ORIGIN'] ??= 'http://localhost:3000';
 
 const TAG = `li${Date.now().toString(36)}`;
+const slate = (...names: string[]) => names.map((name) => ({ name, color: 'SLATE' as const }));
 const SEED = `${Date.now()}7`;
 let counter = 0;
 const uniqueKey = (suffix: 'W' | 'M') => `OL${SEED}${counter++}${suffix}`;
@@ -161,7 +162,7 @@ describe('LibraryImportService (real Postgres, fake provider)', () => {
     });
     const result = await service.addImportedBook(
       user,
-      book(olWork(), { tags: ['favorites', 'sci-fi'] }),
+      book(olWork(), { tags: slate('favorites', 'sci-fi') }),
     );
     expect(result).toMatchObject({ outcome: 'ADDED', tagsTruncated: false });
     const tags = await prisma.tag.findMany({
@@ -173,6 +174,16 @@ describe('LibraryImportService (real Postgres, fake provider)', () => {
       ['sci-fi', 'SLATE'],
     ]);
     expect(await prisma.userBookTag.count({ where: { userBook: { userId: user.id } } })).toBe(2);
+  });
+
+  it('creates a new tag with the color chosen for its shelf', async () => {
+    const user = await newUser();
+    await service.addImportedBook(
+      user,
+      book(olWork(), { tags: [{ name: 'cozy', color: 'BRASS' }] }),
+    );
+    const tag = await prisma.tag.findFirst({ where: { userId: user.id } });
+    expect(tag).toMatchObject({ name: 'cozy', color: 'BRASS' });
   });
 
   it('imports the book but leaves out the new tags at the tag limit', async () => {
@@ -187,7 +198,7 @@ describe('LibraryImportService (real Postgres, fake provider)', () => {
     });
     const result = await service.addImportedBook(
       user,
-      book(olWork(), { tags: ['t0', 'brand-new'] }),
+      book(olWork(), { tags: slate('t0', 'brand-new') }),
     );
     expect(result).toMatchObject({ outcome: 'ADDED', tagsTruncated: true });
     expect(await prisma.tag.count({ where: { userId: user.id } })).toBe(TAGS_PER_USER_MAX);
@@ -199,7 +210,10 @@ describe('LibraryImportService (real Postgres, fake provider)', () => {
     const ref = olWork();
     const first = await service.addImportedBook(user, book(ref, { rating: 40 }));
     expect(first.outcome).toBe('ADDED');
-    const second = await service.addImportedBook(user, book(ref, { rating: 100, tags: ['x'] }));
+    const second = await service.addImportedBook(
+      user,
+      book(ref, { rating: 100, tags: slate('x') }),
+    );
     expect(second).toEqual({ outcome: 'EXISTS' });
     await prisma.userBook.updateMany({
       where: { userId: user.id },
@@ -216,7 +230,7 @@ describe('LibraryImportService (real Postgres, fake provider)', () => {
     const user = await newUser();
     const spy = vi.spyOn(reviews, 'put').mockRejectedValueOnce(new Error('boom'));
     await expect(
-      service.addImportedBook(user, book(olWork(), { review: 'x', tags: ['a'], rating: 60 })),
+      service.addImportedBook(user, book(olWork(), { review: 'x', tags: slate('a'), rating: 60 })),
     ).rejects.toThrow('boom');
     spy.mockRestore();
     expect(await prisma.userBook.count({ where: { userId: user.id } })).toBe(0);

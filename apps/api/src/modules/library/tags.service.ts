@@ -62,15 +62,14 @@ export class TagsService {
   async findOrCreateByNames(
     tx: PrismaTransaction,
     userId: string,
-    names: readonly string[],
-    color: Tag['color'],
+    wanted: ReadonlyArray<{ name: string; color: Tag['color'] }>,
   ): Promise<{ ids: string[]; truncated: boolean }> {
     await this.repo.lockForCreate(tx, userId);
     const existing = await this.repo.findAllIn(tx, userId);
     const byName = new Map(existing.map((tag) => [tag.name.toLowerCase(), tag.id]));
     const ids: string[] = [];
     let truncated = false;
-    for (const name of names) {
+    for (const { name, color } of wanted) {
       let id = byName.get(name.toLowerCase());
       if (id === undefined) {
         if (byName.size >= TAGS_PER_USER_MAX) {

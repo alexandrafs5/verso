@@ -18,6 +18,8 @@ const row = (
   dateRead,
 });
 
+const slate = (...names: string[]) => names.map((name) => ({ name, color: 'SLATE' }));
+
 describe('shelfKey', () => {
   it.each([
     ['to-read', 'to-read'],
@@ -84,7 +86,7 @@ describe('ShelfMapper.resolve', () => {
   it('uses the exclusive shelf for the status and custom shelves as tags', () => {
     expect(mapper.resolve(rows[0]!, mapping)).toEqual({
       status: 'READ',
-      tags: ['favorites', 'fantasy'],
+      tags: slate('favorites', 'fantasy'),
     });
   });
 
@@ -94,12 +96,18 @@ describe('ShelfMapper.resolve', () => {
   });
 
   it('lets a dnf shelf override read, with no dnf tag', () => {
-    expect(mapper.resolve(rows[3]!, mapping)).toEqual({ status: 'ABANDONED', tags: ['sci-fi'] });
+    expect(mapper.resolve(rows[3]!, mapping)).toEqual({
+      status: 'ABANDONED',
+      tags: slate('sci-fi'),
+    });
   });
 
   it('lets Abandoned override to-read and Did Not Finish override read', () => {
     expect(mapper.resolve(rows[8]!, mapping)).toEqual({ status: 'ABANDONED', tags: [] });
-    expect(mapper.resolve(rows[9]!, mapping)).toEqual({ status: 'ABANDONED', tags: ['favorites'] });
+    expect(mapper.resolve(rows[9]!, mapping)).toEqual({
+      status: 'ABANDONED',
+      tags: slate('favorites'),
+    });
   });
 
   it('picks ABANDONED, then READING, then READ, then WANT_TO_READ between overrides', () => {
@@ -117,19 +125,22 @@ describe('ShelfMapper.resolve', () => {
   });
 
   it('treats a custom exclusive shelf as a tag and falls back by dateRead', () => {
-    expect(mapper.resolve(rows[6]!, mapping)).toEqual({ status: 'READ', tags: ['owned'] });
-    expect(mapper.resolve(rows[5]!, mapping)).toEqual({ status: 'WANT_TO_READ', tags: ['owned'] });
+    expect(mapper.resolve(rows[6]!, mapping)).toEqual({ status: 'READ', tags: slate('owned') });
+    expect(mapper.resolve(rows[5]!, mapping)).toEqual({
+      status: 'WANT_TO_READ',
+      tags: slate('owned'),
+    });
   });
 
   it('keeps tag order (exclusive first, then file order) and drops duplicates', () => {
     const resolved = mapper.resolve(row('Owned', ['b', 'owned', 'A', 'B']), mapping);
-    expect(resolved.tags).toEqual(['Owned', 'b', 'A']);
+    expect(resolved.tags).toEqual(slate('Owned', 'b', 'A'));
   });
 
   it('treats a shelf missing from the mapping as a tag', () => {
     expect(mapper.resolve(row('read', ['new-shelf']), {})).toEqual({
       status: 'WANT_TO_READ',
-      tags: ['read', 'new-shelf'],
+      tags: slate('read', 'new-shelf'),
     });
   });
 
@@ -147,8 +158,14 @@ describe('ShelfMapper.resolve', () => {
       favorites: { kind: 'STATUS', status: 'ABANDONED' },
       dnf: { kind: 'TAG' },
     };
-    expect(mapper.resolve(rows[0]!, edited)).toEqual({ status: 'ABANDONED', tags: ['fantasy'] });
-    expect(mapper.resolve(rows[3]!, edited)).toEqual({ status: 'READ', tags: ['dnf', 'sci-fi'] });
+    expect(mapper.resolve(rows[0]!, edited)).toEqual({
+      status: 'ABANDONED',
+      tags: slate('fantasy'),
+    });
+    expect(mapper.resolve(rows[3]!, edited)).toEqual({
+      status: 'READ',
+      tags: slate('dnf', 'sci-fi'),
+    });
   });
 
   it('does not change the mapping it is given', () => {
@@ -170,5 +187,22 @@ describe('ShelfMapper.ratingToScore', () => {
 
   it.each([6, -1, 2.5, Number.NaN])('throws RangeError for %d', (stars) => {
     expect(() => mapper.ratingToScore(stars)).toThrow(RangeError);
+  });
+});
+
+describe('tag colors', () => {
+  it('gives each tag the color of its shelf, else SLATE', () => {
+    const resolved = new ShelfMapper().resolve(
+      { exclusiveShelf: 'read', shelves: ['cozy', 'owned'], dateRead: null },
+      {
+        read: { kind: 'STATUS', status: 'READ' },
+        cozy: { kind: 'TAG', color: 'WINE' },
+        owned: { kind: 'TAG' },
+      },
+    );
+    expect(resolved.tags).toEqual([
+      { name: 'cozy', color: 'WINE' },
+      { name: 'owned', color: 'SLATE' },
+    ]);
   });
 });
