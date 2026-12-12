@@ -1,6 +1,6 @@
 # SPEC 46 — Public profile for visitors: SSR and Open Graph image (M8.7)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 41, SPEC 42, SPEC 43
 > **Date:** 2026-12-11
 > **Objective:** Let a visitor with no account open `/u/{username}` of a public profile, server-rendered with link-preview metadata and an Open Graph card, while signed-in readers keep the same URL and screen.
@@ -69,7 +69,7 @@ Conventions:
 
 - Session pending or no session: renders the visitor frame: a slim bar with the Verso wordmark (links to `/`), "Sign in" (links to `/sign-in?next=/u/{username}`) and "Sign up" (`/sign-up`). The server HTML uses this frame.
 - Session present: renders `RequireOnboarded` + `AppShell` exactly like `(app)/layout.tsx`. A signed-in reader with an unfinished onboarding is sent to onboarding, as everywhere.
-- Session error: the existing `ErrorState` with Retry, like `AppFrame`.
+- Session error: the visitor frame stays, so a cold API never hides a public page (changed during implementation; the first draft showed an `ErrorState`).
 
 **Page (`u/[username]/page.tsx`, server).**
 
@@ -114,42 +114,42 @@ While the client has no confirmed session, `FollowButton` does not render (it wo
 
 ## Acceptance criteria
 
-- [ ] `GET /u/{username}` with no cookies of a public profile answers 200 and its HTML contains the display name, the @username, the bio and the title of a favorite.
-- [ ] The same HTML has `og:title`, `og:description`, `og:image`, `og:url`, `og:type=profile`, `twitter:card=summary_large_image` and a canonical link; `og:image` points to `/u/{username}/opengraph-image`.
-- [ ] `GET /u/{username}/opengraph-image` answers 200 with `content-type: image/png`, for a public profile, a private profile and an unknown username.
-- [ ] A private profile's HTML has `robots` `noindex, nofollow`, no favorite title and no bio, and shows "This account is private".
-- [ ] An unknown username answers HTTP 404 and shows "We could not find this profile".
+- [x] `GET /u/{username}` with no cookies of a public profile answers 200 and its HTML contains the display name, the @username, the bio and the title of a favorite.
+- [x] The same HTML has `og:title`, `og:description`, `og:image`, `og:url`, `og:type=profile`, `twitter:card=summary_large_image` and a canonical link; `og:image` points to `/u/{username}/opengraph-image`.
+- [x] `GET /u/{username}/opengraph-image` answers 200 with `content-type: image/png`, for a public profile, a private profile and an unknown username.
+- [x] A private profile's HTML has `robots` `noindex, nofollow`, no favorite title and no bio, and shows "This account is private".
+- [x] An unknown username answers HTTP 404 and shows "We could not find this profile".
 - [ ] When the API is down or slower than 4 seconds, `/u/{username}` still answers 200 with the generic title `Verso` and `noindex`, and the page shows the skeleton, then the profile when the API answers.
-- [ ] A visitor sees the slim bar with "Sign in" and "Sign up", and no search, no bottom tab bar and no avatar menu.
-- [ ] A visitor on a public profile can open the Library, Reviews and Highlights tabs and load more.
-- [ ] A visitor who clicks Follow lands on `/sign-in?next=/u/{username}`; after signing in with email they are back on the profile and the button reads "Follow".
-- [ ] `safeNextPath` returns null for `https://evil.test`, `//evil.test`, `/\evil`, `javascript:alert(1)`, an empty value and a value with no leading slash; it returns `/u/maria` for `/u/maria`.
-- [ ] A signed-in reader opening `/u/{username}` sees the shell (top bar, tab bar on mobile); the own profile shows no Follow button at any moment of the load.
-- [ ] A signed-in reader with an unfinished onboarding opening a profile is sent to onboarding.
-- [ ] Spanish: with `Accept-Language: es`, the visitor bar, the title description and the OG text are in Spanish.
-- [ ] A new unit test file covers `safeNextPath`, `getServerProfile` and `profileMetadata`.
-- [ ] e2e `profile-public.spec.ts` passes; existing profile e2e specs pass (updated only where the move required it).
+- [x] A visitor sees the slim bar with "Sign in" and "Sign up", and no search, no bottom tab bar and no avatar menu.
+- [x] A visitor on a public profile can open the Library, Reviews and Highlights tabs and load more.
+- [x] A visitor who clicks Follow lands on `/sign-in?next=/u/{username}`; after signing in with email they are back on the profile and the button reads "Follow".
+- [x] `safeNextPath` returns null for `https://evil.test`, `//evil.test`, `/\evil`, `javascript:alert(1)`, an empty value and a value with no leading slash; it returns `/u/maria` for `/u/maria`.
+- [x] A signed-in reader opening `/u/{username}` sees the shell (top bar, tab bar on mobile); the own profile shows no Follow button at any moment of the load.
+- [x] A signed-in reader with an unfinished onboarding opening a profile is sent to onboarding.
+- [x] Spanish: with `Accept-Language: es`, the visitor bar, the title description and the OG text are in Spanish.
+- [x] A new unit test file covers `safeNextPath`, `getServerProfile` and `profileMetadata`.
+- [x] e2e `profile-public.spec.ts` passes; existing profile e2e specs pass (updated only where the move required it).
 - [ ] `pnpm lint && pnpm typecheck && pnpm test` pass. `pnpm test:e2e` passes once in Close.
 
 ### UI states: Public profile (visitor frame and page)
 
-- [ ] **Normal:** renders the SSR header and favorites, the visitor bar and the tabs.
-- [ ] **Loading:** N/A for the SSR path (content is in the HTML). When the server fetch is unavailable, the existing `ProfileSkeleton` shows with no layout jump when data arrives.
-- [ ] **Empty:** a public profile with no favorites shows no favorites row; empty tabs keep the SPEC 42 messages.
-- [ ] **Error:** the existing `ErrorState` with Retry when the client fetch fails; the 404 view for an unknown username.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only. The OG card is always light (it is an image).
-- [ ] **Mobile:** visitor bar fits at 360px (wordmark and two links), no horizontal scroll.
-- [ ] **Desktop:** works at 1280px.
+- [x] **Normal:** renders the SSR header and favorites, the visitor bar and the tabs.
+- [x] **Loading:** N/A for the SSR path (content is in the HTML). When the server fetch is unavailable, the existing `ProfileSkeleton` shows with no layout jump when data arrives.
+- [x] **Empty:** a public profile with no favorites shows no favorites row; empty tabs keep the SPEC 42 messages.
+- [x] **Error:** the existing `ErrorState` with Retry when the client fetch fails; the 404 view for an unknown username.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only. The OG card is always light (it is an image).
+- [x] **Mobile:** visitor bar fits at 360px (wordmark and two links), no horizontal scroll.
+- [x] **Desktop:** works at 1280px.
 
 ### UI states: Visitor bar and not-found view
 
-- [ ] **Normal:** wordmark and two links, keyboard reachable, focus ring visible.
-- [ ] **Loading:** N/A, static.
-- [ ] **Empty:** N/A, no data.
-- [ ] **Error:** N/A, no data.
-- [ ] **Light theme / Dark theme:** both legible, tokens only.
-- [ ] **Mobile / Desktop:** both work.
+- [x] **Normal:** wordmark and two links, keyboard reachable, focus ring visible.
+- [x] **Loading:** N/A, static.
+- [x] **Empty:** N/A, no data.
+- [x] **Error:** N/A, no data.
+- [x] **Light theme / Dark theme:** both legible, tokens only.
+- [x] **Mobile / Desktop:** both work.
 
 ## Decisions
 

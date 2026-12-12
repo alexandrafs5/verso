@@ -188,7 +188,7 @@ apps/web/src/
 │  │  ├─ library/  library/[userBookId]/  books/new/
 │  │  ├─ stats/  notifications/  settings/[section]/
 │  │  ├─ import/goodreads/  admin/manual-books/
-│  ├─ u/[username]/                        public profile (SSR + Open Graph image)
+│  ├─ u/[username]/                        public profile for visitors and readers (SSR header + Open Graph image), outside (app)
 │  ├─ manifest.ts  sw.ts  opengraph-image.tsx
 ├─ components/
 │  ├─ ui/                      shadcn primitives restyled with Verso tokens
@@ -624,7 +624,8 @@ pg-boss settings: polling interval 10 s (keeps Neon compute low), retry limit 3,
 - **Charts:** Recharts, styled with tokens (wine, tobacco, brass).
 - **Barcode (F1.5):** `@zxing/browser` from the camera stream; falls back to manual ISBN entry.
 - **PWA (F1.5):** `manifest.ts` (standalone, theme color wine, monogram icons); Serwist service worker: precache app shell, network-first with cache fallback for `GET /api/v1/*` read endpoints, push and `notificationclick` handlers. iOS gets push only when installed; Settings detects `display-mode: standalone`.
-- **Open Graph:** `u/[username]/opengraph-image.tsx` renders a cover-style card for shared profile links.
+- **Open Graph:** `u/[username]/opengraph-image.tsx` renders a cover-style card (name, @username, books this year, up to four favorite covers) for shared profile links; a private or unknown profile gets name and @username only, or the wordmark. Covers are fetched on the server with a 3 s limit and inlined; a failure draws a plain tile. The card paints with the hex values of `features/profile/og-colors.ts`, the one allowed raw hex, mirrored from the light tokens and checked by a unit test (SPEC 46).
+- **Public profile (SPEC 46):** `/u/{username}` is outside `(app)`. The server asks `GET /api/v1/users/{username}` as a visitor (no cookies, 4 s timeout, `API_URL`), renders the header and favorites, builds `generateMetadata` and answers 404 for an unknown username. The client keeps that answer as stale initial data and asks again with the session. `ProfileFrame` shows a slim visitor bar (wordmark, Sign in, Sign up) until a session exists, then the app shell and onboarding gate. `NEXT_PUBLIC_WEB_URL` (optional) sets the origin of absolute preview URLs; the sign-in page honors `?next=` for in-app paths only (`safeNextPath`).
 
 ---
 
