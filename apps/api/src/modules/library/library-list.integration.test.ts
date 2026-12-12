@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { archivedResponseSchema, libraryResponseSchema, problemSchema } from '@verso/shared';
+import {
+  archivedResponseSchema,
+  hiddenResponseSchema,
+  libraryResponseSchema,
+  problemSchema,
+} from '@verso/shared';
 import pg from 'pg';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';

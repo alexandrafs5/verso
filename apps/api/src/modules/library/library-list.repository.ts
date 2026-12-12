@@ -68,6 +68,15 @@ const archivedSelect = {
   work: bookSelect.work,
 } satisfies Prisma.UserBookSelect;
 
+const hiddenSelect = {
+  id: true,
+  addedAt: true,
+  edition: { select: { coverUrl: true } },
+  work: bookSelect.work,
+} satisfies Prisma.UserBookSelect;
+
+export type HiddenBookRow = Prisma.UserBookGetPayload<{ select: typeof hiddenSelect }>;
+
 export type ArchivedBookRow = Prisma.UserBookGetPayload<{ select: typeof archivedSelect }>;
 
 const tagSelect = { id: true, name: true, color: true } satisfies Prisma.TagSelect;
@@ -140,7 +149,7 @@ const ORDER_BY: Record<LibrarySort, Prisma.Sql> = {
  * The read side of the library list (SPEC 22) and of the archived list (SPEC 24). It reads catalog
  * and reading tables directly, because filtering, sorting and paging happen in the database
  * (ARCHITECTURE §7). It never writes, and every query is scoped to one user. Only
- * `findArchived` returns archived books; every other query leaves them out.
+ * `findArchived` returns archived books and `findHidden` the active ones hidden from the profile (SPEC 44); every other query leaves archived books out.
  */
 @Injectable()
 export class LibraryListRepository {
@@ -224,6 +233,32 @@ export class LibraryListRepository {
       orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
       take: page.limit,
       select: archivedSelect,
+    });
+  }
+
+  /** The active books the user hid from the profile (SPEC 44), newest added first. */
+  findHidden(
+    userId: string,
+    page: { after: { addedAt: Date; id: string } | null; limit: number },
+  ): Promise<HiddenBookRow[]> {
+    const { after } = page;
+    return this.prisma.userBook.findMany({
+      where: {
+        userId,
+        hiddenFromProfile: true,
+        archivedAt: null,
+        ...(after
+          ? {
+              OR: [
+                { addedAt: { lt: after.addedAt } },
+                { addedAt: after.addedAt, id: { lt: after.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ addedAt: 'desc' }, { id: 'desc' }],
+      take: page.limit,
+      select: hiddenSelect,
     });
   }
 

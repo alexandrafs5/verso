@@ -3,6 +3,9 @@ import {
   type ArchivedItem,
   type ArchivedQuery,
   type ArchivedResponse,
+  type HiddenItem,
+  type HiddenQuery,
+  type HiddenResponse,
   BOOK_STATUSES,
   ErrorCode,
   type LibraryCounts,
@@ -14,6 +17,7 @@ import {
 import { ApiException } from '../../common/api-exception.js';
 import type { AuthUser } from '../auth/index.js';
 import { decodeArchivedCursor, encodeArchivedCursor } from './domain/archived-cursor.js';
+import { decodeHiddenCursor, encodeHiddenCursor } from './domain/hidden-cursor.js';
 import { authorRefOf } from './domain/author-ref.js';
 import { bookPermissions } from './domain/book-permissions.js';
 import { editionRefOf } from './domain/edition-ref.js';
@@ -22,6 +26,7 @@ import { libraryProgress } from './domain/library-progress.js';
 import { readingSummary } from './domain/reading-summary.js';
 import {
   type ArchivedBookRow,
+  type HiddenBookRow,
   type LibraryBookRow,
   type LibraryDetailRow,
   LibraryListRepository,
@@ -103,6 +108,16 @@ function toArchivedItem(row: ArchivedBookRow & { archivedAt: Date }): ArchivedIt
   };
 }
 
+function toHiddenItem(row: HiddenBookRow): HiddenItem {
+  return {
+    userBookId: row.id,
+    workRef: row.work.id,
+    title: row.work.title,
+    authors: row.work.authors.map(({ author }) => author.name),
+    coverUrl: row.edition.coverUrl,
+  };
+}
+
 /** The library list of the session user (SPEC 22). It never takes a user id from the client. */
 @Injectable()
 export class LibraryListService {
@@ -126,6 +141,24 @@ export class LibraryListService {
       nextCursor:
         rows.length > query.limit && last
           ? encodeArchivedCursor({ archivedAt: last.archivedAt, id: last.id })
+          : null,
+    };
+  }
+
+  /** The books the session user hid from the profile (SPEC 44). */
+  async listHidden(user: AuthUser, query: HiddenQuery): Promise<HiddenResponse> {
+    const after = query.cursor === undefined ? null : decodeHiddenCursor(query.cursor);
+    if (query.cursor !== undefined && after === null) throw invalidCursor();
+
+    // One more than the page, to know whether another page follows.
+    const rows = await this.repo.findHidden(user.id, { after, limit: query.limit + 1 });
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map(toHiddenItem),
+      nextCursor:
+        rows.length > query.limit && last
+          ? encodeHiddenCursor({ addedAt: last.addedAt, id: last.id })
           : null,
     };
   }
