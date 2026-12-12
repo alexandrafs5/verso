@@ -90,6 +90,35 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('work page with public reviews, one behind the spoiler gate', async ({
+      page,
+      user,
+      browser,
+    }) => {
+      void user;
+      const { otherReader } = await import('../support/readers');
+      const { publishReview } = await import('../support/library-api');
+      const reader = await otherReader(browser, 'a11y_rev');
+      const spoiler = await otherReader(browser, 'a11y_spo');
+      await publishReview(reader.request, WORKS.frankenstein, {
+        body: 'A long review for the contrast scan. '.repeat(30),
+        rating: 80,
+      });
+      await publishReview(spoiler.request, WORKS.frankenstein, {
+        body: 'The ending is a surprise.',
+        spoilers: true,
+      });
+
+      await page.goto(`/works/${encodeURIComponent(WORKS.frankenstein.ref)}`);
+      const section = page.getByRole('region', { name: 'Reviews' });
+      await expect(section.getByRole('article').first()).toBeVisible();
+      await scan(page);
+      await section.getByRole('button', { name: 'Show' }).first().click();
+      await scan(page);
+      await reader.close();
+      await spoiler.close();
+    });
+
     test('user search: quick results and the Users tab, with a private user and hidden books', async ({
       page,
       user,

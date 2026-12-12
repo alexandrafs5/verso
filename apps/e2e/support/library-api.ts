@@ -161,6 +161,24 @@ export async function putReview(
   await mutate(request, 'PUT', `/api/v1/library/${userBookId}/review`, body);
 }
 
+/** Adds a read book with a rating and a PUBLIC review; returns the UserBook id (SPEC 45). */
+export async function publishReview(
+  request: APIRequestContext,
+  work: { ref: string },
+  review: { body: string; spoilers?: boolean; rating?: number },
+): Promise<string> {
+  const book = await addBook(request, work, 'READ');
+  if (review.rating !== undefined) {
+    await mutate(request, 'PATCH', `/api/v1/library/${book}`, { rating: review.rating });
+  }
+  await putReview(request, book, {
+    body: review.body,
+    visibility: 'PUBLIC',
+    containsSpoilers: review.spoilers ?? false,
+  });
+  return book;
+}
+
 /** The stats of the signed-in user. `query` starts with `?`, or is empty for all time. */
 export async function stats(request: APIRequestContext, query = ''): Promise<Json> {
   const res = await request.get(`/api/v1/me/stats${query}`);
