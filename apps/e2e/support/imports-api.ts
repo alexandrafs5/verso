@@ -18,7 +18,12 @@ export type ImportJob = {
   id: string;
   status: string;
   totalRows: number;
+  processedRows: number;
+  importedCount: number;
+  needsReviewCount: number;
   skippedCount: number;
+  error: string | null;
+  finishedAt: string | null;
   shelves: ImportShelf[];
 };
 
@@ -48,3 +53,20 @@ export const importMapping = (job: ImportJob): Record<string, ImportShelf['targe
 
 export const putImportMapping = (request: APIRequestContext, id: string, body: Json) =>
   send(request, 'PUT', `/api/v1/imports/${id}/mapping`, body);
+
+/** Polls the job until it is `COMPLETED` or `FAILED`. The queue hands out one job every 10 s, so allow time. */
+export async function waitForImport(
+  request: APIRequestContext,
+  id: string,
+  timeoutMs = 60_000,
+): Promise<ImportJob> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const res = await request.get(`/api/v1/imports/${id}`);
+    const job = (await res.json()) as ImportJob;
+    if (job.status === 'COMPLETED' || job.status === 'FAILED') return job;
+    if (Date.now() > deadline)
+      throw new Error(`Import ${id} still ${job.status} after ${timeoutMs} ms`);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}

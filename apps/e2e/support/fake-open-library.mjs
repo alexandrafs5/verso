@@ -161,6 +161,13 @@ function matches(doc, q) {
   );
 }
 
+/** Every word of a multi-word query is in the title or the authors, in any order (the real search does this). */
+function matchesWords(doc, q) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  const haystack = fold([doc.title, ...(doc.author_name ?? [])].join(' '));
+  return words.length > 1 && words.every((word) => haystack.includes(word));
+}
+
 function route(url) {
   const { pathname, searchParams } = url;
   if (pathname === '/search.json') {
@@ -182,7 +189,9 @@ function route(url) {
       ? searchDocs.filter((d) => seriesKeys.has(d.key))
       : q.startsWith('subject:') || q.startsWith('series:') || q.startsWith('title:')
         ? []
-        : searchDocs.filter((d) => matches(d, q));
+        : searchDocs
+            .filter((d) => matches(d, q))
+            .concat(searchDocs.filter((d) => !matches(d, q) && matchesWords(d, q)));
     return { numFound: docs.length, start: 0, docs };
   }
   let m;
