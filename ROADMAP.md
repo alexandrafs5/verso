@@ -119,7 +119,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 
 ### M11. Goodreads import and export
 
-- [ ] **M11.1** `GoodreadsCsvParser` and `ShelfMapper` with unit tests on real-format fixture CSVs.
+- [x] **M11.1** `GoodreadsCsvParser` and `ShelfMapper` with unit tests on real-format fixture CSVs.
 - [ ] **M11.2** ImportJob/ImportItem tables; upload + shelf detection + mapping endpoints.
 - [ ] **M11.3** `import.goodreads` job (batches, throttling, resumable, NEEDS_REVIEW) + IMPORT_FINISHED notification.
 - [ ] **M11.4** S15 screens: instructions, mapping, live progress, summary and review list.

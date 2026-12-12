@@ -1,6 +1,6 @@
 # SPEC 53 — Goodreads CSV parser and shelf mapper (M11.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 19 (library tables and reading lifecycle), SPEC 23 (tags)
 > **Date:** 2026-12-12
 > **Objective:** Add two pure domain classes in a new `imports` module, `GoodreadsCsvParser` (CSV text to typed rows) and `ShelfMapper` (shelves to a status and tags), with unit tests on real-format fixture CSVs.
@@ -37,7 +37,7 @@ No Prisma model, no migration, no shared schema change. Types live next to the c
 ```ts
 // goodreads-csv-parser.ts
 export type GoodreadsRow = {
-  line: number; // 1-based position among data rows
+  line: number; // 1-based position among non-blank data rows (blank lines are not counted, it is not the file line number)
   title: string;
   author: string;
   isbn10: string | null; // ="0316769487" unwrapped; null when empty
@@ -75,6 +75,8 @@ Rules for `GoodreadsCsvParser.parse(text)`:
 - `Date Read` and `Date Added` come as `YYYY/MM/DD`. The parser outputs `YYYY-MM-DD`. A value that is not a real calendar date gives `null`, with no error.
 - A row with an empty `Title` goes to `errors` as `MISSING_TITLE`. A `My Rating` that is not an integer 0 to 5 goes to `errors` as `INVALID_RATING`. Neither stops the parse. A bad row is not in `rows`.
 - A fully empty line (including a trailing one) is skipped and does not count as a data row.
+- An empty `My Rating` cell, or a missing column, gives rating `0`. `GoodreadsFormatError` is exported from `goodreads-csv-parser.ts` and carries `missingColumns: string[]`.
+- `ShelfMapper` methods are instance methods. `shelfKey` is an exported function of `shelf-mapper.ts`.
 
 Rules for `ShelfMapper`:
 
@@ -104,25 +106,25 @@ Each step leaves the system green and is committed on its own.
 
 ## Acceptance criteria
 
-- [ ] `parse` of `goodreads-export.csv` returns 10 rows and 0 errors, in file order, with `line` 1 to 10.
-- [ ] A review cell with a quoted comma, a line break and `""` is returned exactly, with the line break kept.
-- [ ] `="0316769487"` gives `0316769487`; `=""` gives `null`; the same for `ISBN13`.
-- [ ] `2023/05/09` gives `2023-05-09`; `2023/02/30` and an empty cell give `null`.
-- [ ] A file with a BOM and CRLF parses the same as one with LF and no BOM.
-- [ ] A file with columns in another order, or with extra columns, parses the same.
-- [ ] A header without `Exclusive Shelf` throws `GoodreadsFormatError` naming that column.
-- [ ] `goodreads-minimal.csv` parses; optional values are `null`, `0` or `[]`.
-- [ ] A row with an empty `Title` is in `errors` as `MISSING_TITLE`; a rating of `7` as `INVALID_RATING`; the other rows still parse.
-- [ ] `Bookshelves` `"fantasy, favorites,Fantasy"` gives `['fantasy', 'favorites']`.
-- [ ] `defaultMapping` maps `read`, `currently-reading`, `to-read` to their statuses and `dnf`, `Abandoned`, `Did Not Finish` to `ABANDONED`. Every other shelf is `TAG`.
-- [ ] `resolve` of a row with exclusive shelf `read` and custom shelf `dnf` gives `ABANDONED` and no `dnf` tag.
-- [ ] `resolve` of a row with custom shelves mapped to `READING` and `ABANDONED` gives `ABANDONED`.
-- [ ] `resolve` of a row with custom exclusive shelf `owned` and a `dateRead` gives `READ` and tag `owned`; without `dateRead` it gives `WANT_TO_READ`.
-- [ ] After the user changes a `TAG` shelf to `STATUS ABANDONED`, `resolve` uses it. After a `STATUS` shelf is changed to `TAG`, it becomes a tag.
-- [ ] `ratingToScore(0)` is `null`, `ratingToScore(4)` is `80`, `ratingToScore(6)` and `ratingToScore(2.5)` throw `RangeError`.
-- [ ] The two classes import nothing from `@nestjs/*` or `@prisma/*`.
-- [ ] No new dependency is added to any `package.json`.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] `parse` of `goodreads-export.csv` returns 10 rows and 0 errors, in file order, with `line` 1 to 10.
+- [x] A review cell with a quoted comma, a line break and `""` is returned exactly, with the line break kept.
+- [x] `="0316769487"` gives `0316769487`; `=""` gives `null`; the same for `ISBN13`.
+- [x] `2023/05/09` gives `2023-05-09`; `2023/02/30` and an empty cell give `null`.
+- [x] A file with a BOM and CRLF parses the same as one with LF and no BOM.
+- [x] A file with columns in another order, or with extra columns, parses the same.
+- [x] A header without `Exclusive Shelf` throws `GoodreadsFormatError` naming that column.
+- [x] `goodreads-minimal.csv` parses; optional values are `null`, `0` or `[]`.
+- [x] A row with an empty `Title` is in `errors` as `MISSING_TITLE`; a rating of `7` as `INVALID_RATING`; the other rows still parse.
+- [x] `Bookshelves` `"fantasy, favorites,Fantasy"` gives `['fantasy', 'favorites']`.
+- [x] `defaultMapping` maps `read`, `currently-reading`, `to-read` to their statuses and `dnf`, `Abandoned`, `Did Not Finish` to `ABANDONED`. Every other shelf is `TAG`.
+- [x] `resolve` of a row with exclusive shelf `read` and custom shelf `dnf` gives `ABANDONED` and no `dnf` tag.
+- [x] `resolve` of a row with custom shelves mapped to `READING` and `ABANDONED` gives `ABANDONED`.
+- [x] `resolve` of a row with custom exclusive shelf `owned` and a `dateRead` gives `READ` and tag `owned`; without `dateRead` it gives `WANT_TO_READ`.
+- [x] After the user changes a `TAG` shelf to `STATUS ABANDONED`, `resolve` uses it. After a `STATUS` shelf is changed to `TAG`, it becomes a tag.
+- [x] `ratingToScore(0)` is `null`, `ratingToScore(4)` is `80`, `ratingToScore(6)` and `ratingToScore(2.5)` throw `RangeError`.
+- [x] The two classes import nothing from `@nestjs/*` or `@prisma/*`.
+- [x] No new dependency is added to any `package.json`.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states
 
@@ -146,6 +148,10 @@ N/A: no screen or component changes.
 - **Yes:** a custom shelf mapped to a status overrides the exclusive shelf, with a fixed priority. Real exports often have a book on `read` with a `dnf` shelf. **No:** only `ABANDONED` may override; the user can map any shelf to any status in S15, so one rule covers all.
 - **Yes:** the fallback for an unknown exclusive shelf is `READ` if `dateRead` else `WANT_TO_READ`. **No:** `NEEDS_REVIEW` at this layer; the mapper always returns a status, M11.3 decides review cases by match quality.
 - **Yes:** no e2e file in this task. The task adds no endpoint, screen or side effect that a browser or `page.request` can reach, so a test would only re-run the unit tests. The 10-row fixture is shaped for the M11.4 e2e journey (ARCHITECTURE §10) that will upload it. Rule: tasks with no UI run no e2e (task-run skill). Reported in the final report. **No:** a placeholder e2e spec.
+
+## Hand test
+
+One manual check no automation covers: parse your own real Goodreads export (never commit it) and confirm the row count matches Goodreads. Done by the human in M11.4, when the upload screen exists.
 
 ## Risks
 
