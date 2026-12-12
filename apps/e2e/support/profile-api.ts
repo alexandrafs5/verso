@@ -41,3 +41,16 @@ export async function followUser(
     relationship: string;
   };
 }
+
+type UserSearch = {
+  items: { id: string; username: string; name: string; profileVisibility: string }[];
+  nextCursor: string | null;
+  total: number;
+};
+
+/** The user search as the signed-in user sees it. */
+export async function searchUsers(request: APIRequestContext, q: string): Promise<UserSearch> {
+  const res = await request.get(`/api/v1/search/users?q=${encodeURIComponent(q)}`);
+  if (!res.ok()) throw new Error(`GET search/users failed: ${res.status()}`);
+  return (await res.json()) as UserSearch;
+}
