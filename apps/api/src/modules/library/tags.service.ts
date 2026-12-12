@@ -11,6 +11,7 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import { ApiException } from '../../common/api-exception.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import type { AuthUser } from '../auth/index.js';
 import { LibraryRepository } from './library.repository.js';
@@ -51,6 +52,38 @@ export class TagsService {
       if (isUniqueViolation(error)) throw nameTaken();
       throw error;
     }
+  }
+
+  /**
+   * The ids of the user's tags with these names (case ignored), creating the missing ones with
+   * `color`. At the tag limit the missing names are left out and `truncated` is true (SPEC 55).
+   * Call it inside a transaction.
+   */
+  async findOrCreateByNames(
+    tx: PrismaTransaction,
+    userId: string,
+    names: readonly string[],
+    color: Tag['color'],
+  ): Promise<{ ids: string[]; truncated: boolean }> {
+    await this.repo.lockForCreate(tx, userId);
+    const existing = await this.repo.findAllIn(tx, userId);
+    const byName = new Map(existing.map((tag) => [tag.name.toLowerCase(), tag.id]));
+    const ids: string[] = [];
+    let truncated = false;
+    for (const name of names) {
+      let id = byName.get(name.toLowerCase());
+      if (id === undefined) {
+        if (byName.size >= TAGS_PER_USER_MAX) {
+          truncated = true;
+          continue;
+        }
+        id = uuidv7();
+        await this.repo.create(tx, { id, userId, name, color });
+        byName.set(name.toLowerCase(), id);
+      }
+      ids.push(id);
+    }
+    return { ids, truncated };
   }
 
   /** Renames or recolors. A change of case alone is allowed: the row keeps its own name. */

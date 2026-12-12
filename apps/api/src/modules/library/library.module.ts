@@ -15,6 +15,7 @@ import { GoalsService } from './goals.service.js';
 import { HomeController } from './home.controller.js';
 import { HomeService } from './home.service.js';
 import { LibraryAnnotationsService } from './library-annotations.service.js';
+import { LibraryImportService } from './library-import.service.js';
 import { LibraryListRepository } from './library-list.repository.js';
 import { LibraryListService } from './library-list.service.js';
 import { LibraryReadingsService } from './library-readings.service.js';
@@ -61,12 +62,13 @@ import { TagsService } from './tags.service.js';
     LibraryAnnotationsService,
     LibraryReadingsService,
     LibraryReviewsService,
+    LibraryImportService,
     LibraryRepository,
     LibraryListService,
     LibraryListRepository,
     TagsService,
     TagsRepository,
   ],
-  exports: [LibraryService],
+  exports: [LibraryService, LibraryImportService],
 })
 export class LibraryModule {}
