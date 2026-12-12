@@ -34,15 +34,15 @@ Invoking `/task-run` is the human's approval to commit, push the task branch and
 
 **Branch.** Follow spec-impl Phase 3 naming (`feat/<task-id>-short-name`), cut from `develop`. The dirty-tree check allows exactly two dirty paths: the new spec file and `specs/.spec-config.yml`. Any other dirty file is a stop condition.
 
-**Playwright in every task.** Every task ships browser tests in `apps/e2e` (see `apps/e2e/README.md` and read two existing specs first for patterns). If `apps/e2e` is missing on `develop`, stop: the e2e suite must be merged first.
+**Playwright when there is UI.** A task with no UI change (no change in `apps/web`, `packages/i18n` or `packages/shared` copy, and no API behavior a screen or `page.request` can reach: pure domain classes, unit-tested helpers, docs, internal wiring) ships no e2e and runs no e2e, not even the full suite. Say so in the spec's decisions (`No e2e: no UI`), set the `e2e` plan step to `N/A`, and list it in the final report. Every other task ships browser tests in `apps/e2e` (see `apps/e2e/README.md` and read two existing specs first for patterns). If `apps/e2e` is missing on `develop`, stop: the e2e suite must be merged first.
 - Spec phase: the implementation plan has a last step `e2e`, and the acceptance criteria list the e2e files that must pass. Cover every user-visible criterion: happy path, empty and error states, another user or an anonymous visitor where access matters, and Spanish copy if the task adds strings. New screens also get an axe scan in `tests/a11y.spec.ts` (light and dark) and, if the layout differs, a `*.mobile.spec.ts` case.
-- Backend-only task: still add e2e through the UI where it shows, else through `page.request` (happy path plus unauthorized and forbidden).
+- Backend task with an endpoint or visible effect: add e2e through the UI where it shows, else through `page.request` (happy path plus unauthorized and forbidden). Backend with nothing reachable: no e2e (see above).
 - Catalog data the test needs goes into `support/fake-open-library.mjs`. Tests never reach the real network. Reuse `support/users.ts` and `support/library-api.ts`; add helpers there, not inline.
 - Run the new files with `pnpm --filter @verso/e2e exec playwright test <files>`. While implementing, run only the new and affected files. Do not run the whole suite here: it runs once, in Close.
 - A red test is a finding, not noise. Decide: test wrong, fix the test. App wrong and inside the spec, fix the app. App wrong and outside the spec, mark the test `test.fail()` with a comment and list it in the report. Never skip a test, loosen an assertion or add a retry to get green.
 - If the UI change breaks an existing e2e test, update that test in the same step.
 
-**Close.** Run task-close with one addition: `pnpm test:e2e` (full) must pass. Run it exactly once, after `pnpm test`, the review agents and any fixes from their findings, and before the commit and PR, so it tests the final code. If it fails, fix, then rerun only the failed files. Open the PR with `--base develop`. Do not merge.
+**Close.** Run task-close with one addition, only for tasks that ship or touch e2e (UI or reachable API change): `pnpm test:e2e` (full) must pass. Reason for the full run: UI and shared changes can break other screens. Tasks with no UI skip it. Run it exactly once, after `pnpm test`, the review agents and any fixes from their findings, and before the commit and PR, so it tests the final code. If it fails, fix, then rerun only the failed files. Open the PR with `--base develop`. Do not merge.
 
 **No Python.** Python is not installed on this machine. Never call `python` or `python3`. For scripted edits use the Edit tool, or `node` with a `.cjs` file.
 
