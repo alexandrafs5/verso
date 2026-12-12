@@ -8,15 +8,20 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  type ImportItemsQuery,
+  importItemsQuerySchema,
+  type ImportItemsResponse,
   type ImportJobDto,
   type ImportMappingBody,
   importIdParamSchema,
   importMappingBodySchema,
+  type LatestImportResponse,
 } from '@verso/shared';
 import type { Request } from 'express';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
@@ -45,6 +50,21 @@ export class ImportsController {
     @Body(new ZodValidationPipe(importMappingBodySchema)) body: ImportMappingBody,
   ): Promise<ImportJobDto> {
     return this.imports.confirmMapping(user.id, id, body);
+  }
+
+  /** Declared before `:id`, which would otherwise take "latest". */
+  @Get('latest')
+  latest(@CurrentUser() user: AuthUser): Promise<LatestImportResponse> {
+    return this.imports.latest(user.id);
+  }
+
+  @Get(':id/items')
+  items(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(importIdParamSchema)) id: string,
+    @Query(new ZodValidationPipe(importItemsQuerySchema)) query: ImportItemsQuery,
+  ): Promise<ImportItemsResponse> {
+    return this.imports.reviewItems(user.id, id, query);
   }
 
   @Get(':id')

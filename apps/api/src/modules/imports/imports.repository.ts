@@ -33,6 +33,8 @@ export type RowResult = {
   message: string | null;
 };
 
+export type ReviewItemRow = PendingItem & { message: string | null };
+
 const JOB_SELECT = {
   id: true,
   status: true,
@@ -91,6 +93,25 @@ export class ImportsRepository {
       this.prisma.importItem.count({ where: { importJobId, status: 'SKIPPED' } }),
     ]);
     return { total, skipped };
+  }
+
+  /** The user's newest job, whatever its status. */
+  findLatest(userId: string): Promise<ImportJobRow | null> {
+    return this.prisma.importJob.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: JOB_SELECT,
+    });
+  }
+
+  /** `NEEDS_REVIEW` items after row `afterRow`, by row. The caller checks who owns the job. */
+  findReviewItems(importJobId: string, afterRow: number, take: number): Promise<ReviewItemRow[]> {
+    return this.prisma.importItem.findMany({
+      where: { importJobId, status: 'NEEDS_REVIEW', rowIndex: { gt: afterRow } },
+      orderBy: { rowIndex: 'asc' },
+      take,
+      select: { id: true, rowIndex: true, raw: true, message: true },
+    });
   }
 
   /** True when this call moved the job from `AWAITING_MAPPING` to `QUEUED` (the loser of a race gets false). */

@@ -299,4 +299,65 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
       expectProblem(await getJob(undefined, job.id), 401, 'UNAUTHENTICATED');
     });
   });
+
+  describe('GET /v1/imports/latest', () => {
+    const latest = (cookie?: string) => {
+      const req = request(t.server).get('/api/v1/imports/latest');
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('is null with no job, else the newest one of the session user', async () => {
+      expect((await latest(alice.cookie)).body).toEqual({ job: null });
+      const first = await uploaded(alice.cookie);
+      await t.prisma.importJob.update({ where: { id: first.id }, data: { status: 'COMPLETED' } });
+      const second = await uploaded(alice.cookie);
+      expect((await latest(alice.cookie)).body.job).toMatchObject({
+        id: second.id,
+        reviewExpired: false,
+      });
+      expect((await latest(bob.cookie)).body).toEqual({ job: null });
+    });
+
+    it('says a finished job with no items has expired', async () => {
+      const job = await uploaded(alice.cookie);
+      await t.prisma.importItem.deleteMany({ where: { importJobId: job.id } });
+      await t.prisma.importJob.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
+      expect((await latest(alice.cookie)).body.job).toMatchObject({ reviewExpired: true });
+    });
+
+    it('needs a session', async () => {
+      expect((await latest()).status).toBe(401);
+    });
+  });
+
+  describe('GET /v1/imports/{id}/items', () => {
+    const items = (cookie: string | undefined, id: string, query = 'status=NEEDS_REVIEW') => {
+      const req = request(t.server).get(`/api/v1/imports/${id}/items?${query}`);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('pages the review rows of the job in row order', async () => {
+      const job = await uploaded(alice.cookie);
+      await t.prisma.importItem.updateMany({
+        where: { importJobId: job.id, rowIndex: { in: [1, 3, 5] } },
+        data: { status: 'NEEDS_REVIEW', message: 'NO_MATCH' },
+      });
+      const first = (await items(alice.cookie, job.id, 'status=NEEDS_REVIEW&limit=2')).body;
+      expect(first.items).toHaveLength(2);
+      expect(first.items[0]).toMatchObject({ title: 'The Salt Orchard', reason: 'NO_MATCH' });
+      expect(first.nextCursor).toBe('3');
+      const rest = (
+        await items(alice.cookie, job.id, `status=NEEDS_REVIEW&limit=2&cursor=${first.nextCursor}`)
+      ).body;
+      expect(rest.items).toHaveLength(1);
+      expect(rest.nextCursor).toBeNull();
+    });
+
+    it('hides the job from others, needs a session and takes only NEEDS_REVIEW', async () => {
+      const job = await uploaded(alice.cookie);
+      expectProblem(await items(bob.cookie, job.id), 404, 'IMPORT_NOT_FOUND');
+      expect((await items(undefined, job.id)).status).toBe(401);
+      expect((await items(alice.cookie, job.id, 'status=IMPORTED')).status).toBe(400);
+    });
+  });
 });
