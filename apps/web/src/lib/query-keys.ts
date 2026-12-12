@@ -1,5 +1,9 @@
 export const queryKeys = {
   health: ['health'] as const,
+  /** Every admin query (SPEC 51). */
+  adminAll: ['admin'] as const,
+  adminManualBooks: (status: string) => ['admin', 'manual-books', status] as const,
+  adminManualBook: (id: string) => ['admin', 'manual-book', id] as const,
   me: ['me'] as const,
   usernameAvailability: (username: string) => ['username-availability', username] as const,
   searchBooks: (q: string, genre?: string) => ['search', 'books', q, genre ?? null] as const,

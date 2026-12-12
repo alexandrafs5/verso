@@ -1320,5 +1320,86 @@
       "importFinished": "Terminó la importación de Goodreads",
       "manualBookApproved": "Tu libro “{title}” fue aprobado"
     }
+  },
+  "admin": {
+    "title": "Libros manuales",
+    "intro": "Los libros que los lectores añadieron a mano esperan aquí su revisión.",
+    "queueLabel": "Libros manuales pendientes",
+    "loading": "Cargando la cola",
+    "emptyTitle": "No hay libros pendientes de revisión",
+    "emptyBody": "Un libro aparece aquí cuando un lector lo añade a mano.",
+    "errorTitle": "No se pudo cargar la cola",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "addedBy": "Añadido por {name}",
+    "unknownReader": "una cuenta eliminada",
+    "userCount": "{count, plural, one {# lector lo tiene} other {# lectores lo tienen}}",
+    "coverAlt": "Portada de {title}",
+    "review": "Revisar",
+    "reviewBook": "Revisar «{title}»",
+    "detail": {
+      "title": "Revisar un libro manual",
+      "back": "Libros manuales",
+      "loading": "Cargando el libro",
+      "errorTitle": "No se pudo cargar el libro",
+      "notFoundTitle": "Libro no encontrado",
+      "notFoundBody": "Ya se revisó o ya no existe.",
+      "backToQueue": "Volver a la cola",
+      "rejected": "Rechazado",
+      "none": "Sin indicar",
+      "authors": "Autores",
+      "year": "Año",
+      "isbn": "ISBN",
+      "publisher": "Editorial",
+      "pages": "Páginas",
+      "language": "Idioma",
+      "genres": "Géneros",
+      "series": "Saga",
+      "seriesValue": "{name}, n.º {position}",
+      "seriesNoPosition": "{name}",
+      "description": "Sinopsis",
+      "addedBy": "Añadido por",
+      "holders": "Lectores que lo tienen"
+    },
+    "actions": {
+      "heading": "Decisión",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "merge": "Fusionar con el libro elegido"
+    },
+    "merge": {
+      "heading": "Fusionar con un libro existente",
+      "help": "Busca el libro que este duplica. Los datos de todos los lectores pasan a él.",
+      "searchLabel": "Buscar un libro",
+      "resultsLabel": "Resultados de la búsqueda",
+      "tooShort": "Escribe al menos 3 caracteres para buscar.",
+      "searching": "Buscando",
+      "noResults": "No se encontraron libros.",
+      "resultsCount": "{count, plural, one {# resultado} other {# resultados}}",
+      "searchError": "La búsqueda falló. Inténtalo de nuevo.",
+      "selected": "Elegido: {title}",
+      "none": "Ningún libro elegido."
+    },
+    "confirm": {
+      "cancel": "Cancelar",
+      "approveTitle": "¿Aprobar «{title}»?",
+      "approveBody": "Pasa a ser público. Cualquier lector puede encontrarlo y añadirlo.",
+      "approveConfirm": "Aprobar",
+      "rejectTitle": "¿Rechazar «{title}»?",
+      "rejectBody": "Sigue siendo privado. El lector que lo añadió lo conserva.",
+      "rejectConfirm": "Rechazar",
+      "mergeTitle": "¿Fusionar «{title}»?",
+      "mergeBody": "Con «{target}». {count, plural, =0 {Ningún lector tiene aún este libro.} one {Los datos de # lector pasan a él.} other {Los datos de # lectores pasan a él.}} No se puede deshacer.",
+      "mergeConfirm": "Fusionar"
+    },
+    "toast": {
+      "approved": "Libro aprobado.",
+      "rejected": "Libro rechazado.",
+      "merged": "Libro fusionado."
+    },
+    "errors": {
+      "actionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
+      "alreadyReviewed": "Alguien ya revisó este libro.",
+      "targetInvalid": "Ese libro no puede ser el destino. Elige otro."
+    }
   }
 }

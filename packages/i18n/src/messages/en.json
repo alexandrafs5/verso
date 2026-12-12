@@ -1320,5 +1320,86 @@
       "importFinished": "Your Goodreads import finished",
       "manualBookApproved": "Your book “{title}” was approved"
     }
+  },
+  "admin": {
+    "title": "Manual books",
+    "intro": "Books readers added by hand wait here for review.",
+    "queueLabel": "Pending manual books",
+    "loading": "Loading the queue",
+    "emptyTitle": "No books pending review",
+    "emptyBody": "A book shows up here when a reader adds one by hand.",
+    "errorTitle": "Could not load the queue",
+    "errorBody": "Check your connection and try again.",
+    "addedBy": "Added by {name}",
+    "unknownReader": "a deleted account",
+    "userCount": "{count, plural, one {# reader has it} other {# readers have it}}",
+    "coverAlt": "Cover of {title}",
+    "review": "Review",
+    "reviewBook": "Review “{title}”",
+    "detail": {
+      "title": "Review a manual book",
+      "back": "Manual books",
+      "loading": "Loading the book",
+      "errorTitle": "Could not load the book",
+      "notFoundTitle": "Book not found",
+      "notFoundBody": "It was already reviewed or no longer exists.",
+      "backToQueue": "Back to the queue",
+      "rejected": "Rejected",
+      "none": "Not given",
+      "authors": "Authors",
+      "year": "Year",
+      "isbn": "ISBN",
+      "publisher": "Publisher",
+      "pages": "Pages",
+      "language": "Language",
+      "genres": "Genres",
+      "series": "Series",
+      "seriesValue": "{name}, no. {position}",
+      "seriesNoPosition": "{name}",
+      "description": "Synopsis",
+      "addedBy": "Added by",
+      "holders": "Readers who have it"
+    },
+    "actions": {
+      "heading": "Decision",
+      "approve": "Approve",
+      "reject": "Reject",
+      "merge": "Merge into selected book"
+    },
+    "merge": {
+      "heading": "Merge into an existing book",
+      "help": "Search for the book this one duplicates. Every reader's data moves to it.",
+      "searchLabel": "Search for a book",
+      "resultsLabel": "Search results",
+      "tooShort": "Type at least 3 characters to search.",
+      "searching": "Searching",
+      "noResults": "No books found.",
+      "resultsCount": "{count, plural, one {# result} other {# results}}",
+      "searchError": "The search failed. Try again.",
+      "selected": "Selected: {title}",
+      "none": "No book selected."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "approveTitle": "Approve “{title}”?",
+      "approveBody": "It becomes public. Every reader can find it and add it.",
+      "approveConfirm": "Approve",
+      "rejectTitle": "Reject “{title}”?",
+      "rejectBody": "It stays private. The reader who added it keeps it.",
+      "rejectConfirm": "Reject",
+      "mergeTitle": "Merge “{title}”?",
+      "mergeBody": "Into “{target}”. {count, plural, =0 {No reader has this book yet.} one {The data of # reader moves to it.} other {The data of # readers moves to it.}} This cannot be undone.",
+      "mergeConfirm": "Merge"
+    },
+    "toast": {
+      "approved": "Book approved.",
+      "rejected": "Book rejected.",
+      "merged": "Book merged."
+    },
+    "errors": {
+      "actionFailed": "Could not finish the action. Try again.",
+      "alreadyReviewed": "Someone already reviewed this book.",
+      "targetInvalid": "That book cannot be the target. Choose another."
+    }
   }
 }

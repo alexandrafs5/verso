@@ -138,7 +138,7 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (push, notifications, imports, exports, admin) do not exist yet.
+This is the target layout. Folders of later milestones (push, imports, exports) do not exist yet.
 
 ```
 apps/api/src/
@@ -414,7 +414,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `notifications` | In-app notifications, unread count, push subscriptions, dispatch to push | infra/push, infra/jobs |
 | `imports` | Goodreads upload, shelf detection, mapping, background processing, review queue | catalog, library, infra/jobs |
 | `exports` | Library export as CSV or JSON (streamed, synchronous at this scale) | library, annotations, reviews |
-| `admin` | Manual books queue: approve, reject, merge | catalog |
+| `admin` | Manual books queue: approve, reject, merge (SPEC 51) | catalog (`CatalogService`), auth guards |
 | `cron` | `POST /internal/cron/tick`, protected by `CRON_SECRET`; enqueues due jobs | infra/jobs |
 | `maintenance` | `maintenance.cleanup` task and worker: expired `ExternalCache`, old notifications, storage keep-alive | notifications (service), infra/jobs, infra/catalog, infra/storage |
 | `health` | `GET /health` (also the wake-up target) | — |
@@ -430,6 +430,8 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 **A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. It also reads `ProfileFavorite` for the header (SPEC 42). `GET /v1/search/users` (SPEC 44) reads `User` through the same repository, so it adds no exception. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the tab queries leave out hidden and archived books and the highlight filter repeats the visibility chain, because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
 
 **A fifth read exception (SPEC 48).** `NotificationsRepository` (`modules/notifications`) reads the actor's `User` row (`id`, `username`, `name`, `image`) through the Prisma relation for `GET /v1/notifications`, so the list needs one query. It never writes it, and every query is scoped to the recipient.
+
+**A sixth exception, the only one that writes (SPEC 51).** `AdminManualBooksRepository` (`modules/admin`) runs the manual book merge in one `$transaction` over `Work`, `UserBook`, `Reading`, `Annotation`, `Review`, `UserBookTag` and `ProfileFavorite`, because one transaction cannot span several modules' services. The merge plan (`domain/merge-plan.ts`) is pure and decides each user's outcome; the repository only applies it. Approve and reject are single conditional updates of `Work` (`WHERE reviewStatus = 'PENDING'`), which is also what serializes two admin actions at once. An Open Library target is saved first through `CatalogService.saveForLibrary`, outside the transaction.
 
 **A fourth read exception (SPEC 45).** `ReviewsRepository` (`modules/reviews`) reads `User` and `UserBook` beside `Review` for `GET /v1/works/{ref}/reviews`, because the access filter and the page run in one query. It never writes, and every query is filtered by the work. `ReviewsService` resolves the ref through `CatalogService.findWorkForLibrary` and re-checks each row with `ProfileAccessPolicy.canShowOnWorkPage`.
 
@@ -480,7 +482,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), the admin queue and the manual book approval notification (M10.2, M10.3), import and export (M11), account deletion (M12.2).
+**Not built yet:** push (F1.5), the manual book approval notification (M10.3), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -593,7 +595,7 @@ Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions
 | POST | `/v1/imports/{id}/items/{itemId}/resolve` | Pick the right work or keep as manual |
 | GET | `/v1/me/export?format=csv\|json` | Download library export |
 
-**Admin**: `GET /v1/admin/manual-books?status=PENDING` · `POST /v1/admin/manual-books/{id}/approve` · `/reject` · `/merge` (`{ targetWorkRef, targetEditionRef? }`; moves every user's UserBook, readings and annotations to the target in one transaction).
+**Admin** (SPEC 51, `SessionGuard` + `AdminGuard`: 401 without a session, 403 for a normal user): `GET /v1/admin/manual-books?status=PENDING|REJECTED` (default `PENDING`; 200 `{ items }`, oldest first, at most 100, each `{ workRef, title, authors, coverUrl, creator, createdAt, userCount }`; 400 for any other status) · `GET /v1/admin/manual-books/{workId}` (detail; 404 `CATALOG_NOT_FOUND` unless a manual work in review) · `POST .../{workId}/approve` (204; `catalogStatus` PUBLIC, `reviewStatus` APPROVED) · `POST .../{workId}/reject` (204; `reviewStatus` REJECTED, stays private) · `POST .../{workId}/merge` `{ targetWorkRef, targetEditionRef? }` (200 `{ targetWorkRef, movedUsers }`). Only a `PENDING` book can be decided: otherwise 409 `REVIEW_NOT_PENDING`. A merge target must be a public work other than the source (an `ol:` ref is saved first): otherwise 409 `MERGE_TARGET_INVALID`. A user who held the source moves it to the target; a user who held both keeps the target `UserBook` and gains the source readings (renumbered, one open reading kept), annotations, review (only if the target has none), missing tags and favorite. The three POSTs count against `writes`.
 
 **Internal**: `POST /internal/cron/tick` (header `x-cron-secret`) · `GET /health`.
 
