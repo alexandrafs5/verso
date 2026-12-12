@@ -1,3 +1,4 @@
+import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import {
   csvFixture,
@@ -23,7 +24,7 @@ type LibraryItem = {
   tags: { name: string; color: string }[];
 };
 
-const library = async (request: import('@playwright/test').APIRequestContext) => {
+const library = async (request: APIRequestContext) => {
   const res = await request.get('/api/v1/library?limit=50');
   return ((await res.json()) as { items: LibraryItem[] }).items;
 };
