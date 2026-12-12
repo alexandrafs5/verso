@@ -63,6 +63,16 @@ export function manualBookApprovedDraft(e: {
   };
 }
 
+/** A Goodreads import of `userId` finished (SPEC 55). The row links to the summary through `importId`. */
+export function importFinishedDraft(e: { userId: string; importJobId: string }): NotificationDraft {
+  return {
+    userId: e.userId,
+    type: 'IMPORT_FINISHED',
+    actorId: null,
+    data: { importId: e.importJobId },
+  };
+}
+
 /** No notification for yourself. */
 function notSelf(draft: NotificationDraft): NotificationDraft | null {
   return draft.actorId !== null && draft.actorId === draft.userId ? null : draft;

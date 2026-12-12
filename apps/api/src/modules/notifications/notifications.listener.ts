@@ -12,6 +12,7 @@ import {
   type FollowRequestDeclined,
   type FollowRequested,
 } from '../../common/events/follow-events.js';
+import { IMPORT_FINISHED, type ImportFinished } from '../../common/events/import-events.js';
 import {
   MANUAL_BOOK_APPROVED,
   type ManualBookApproved,
@@ -19,6 +20,7 @@ import {
 import {
   followAcceptedDraft,
   followRequestDraft,
+  importFinishedDraft,
   manualBookApprovedDraft,
   newFollowerDraft,
 } from './domain/notification-drafts.js';
@@ -58,5 +60,10 @@ export class NotificationsListener {
   @OnEvent(MANUAL_BOOK_APPROVED)
   onManualBookApproved(event: ManualBookApproved): Promise<void> {
     return this.notifications.notify(manualBookApprovedDraft(event));
+  }
+
+  @OnEvent(IMPORT_FINISHED)
+  onImportFinished(event: ImportFinished): Promise<void> {
+    return this.notifications.notify(importFinishedDraft(event));
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   followAcceptedDraft,
   followRequestDraft,
+  importFinishedDraft,
   manualBookApprovedDraft,
   newFollowerDraft,
 } from './notification-drafts.js';
@@ -51,5 +52,14 @@ describe('notification drafts', () => {
 
   it('writes nothing when the creator is gone', () => {
     expect(manualBookApprovedDraft({ workId: 'w1', title: 'T', creatorId: null })).toBeNull();
+  });
+
+  it('tells the owner of a finished import, with no actor', () => {
+    expect(importFinishedDraft({ userId: 'u', importJobId: 'j1' })).toEqual({
+      userId: 'u',
+      type: 'IMPORT_FINISHED',
+      actorId: null,
+      data: { importId: 'j1' },
+    });
   });
 });
