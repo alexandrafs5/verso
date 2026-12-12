@@ -19,6 +19,8 @@ import { setupApp } from '../../setup-app.js';
 import {
   FOLLOW_ACCEPTED,
   FOLLOW_REMOVED,
+  FOLLOW_REQUEST_DECLINED,
+  type FollowRequestDeclined,
   type FollowAccepted,
   type FollowRemoved,
 } from '../../common/events/follow-events.js';
@@ -43,6 +45,7 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
   const mailbox = new InMemoryEmailProvider();
   const accepted: FollowAccepted[] = [];
   const removed: FollowRemoved[] = [];
+  const declined: FollowRequestDeclined[] = [];
 
   const cookieOf = (res: request.Response): string =>
     ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
@@ -98,6 +101,7 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
     const events = app.get(EventEmitter2);
     events.on(FOLLOW_ACCEPTED, (payload: FollowAccepted) => accepted.push(payload));
     events.on(FOLLOW_REMOVED, (payload: FollowRemoved) => removed.push(payload));
+    events.on(FOLLOW_REQUEST_DECLINED, (payload: FollowRequestDeclined) => declined.push(payload));
     await clean();
   });
 
@@ -312,7 +316,7 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
     });
 
-    it('declines: deletes the request, no follow, no event, a repeat is 404', async () => {
+    it('declines: deletes the request, no follow, one decline event, a repeat is 404', async () => {
       const owner = await reader({ profileVisibility: 'PRIVATE' });
       const fan = await reader();
       const id = await ask(fan, owner);
@@ -324,6 +328,9 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
         404,
         'NOT_FOUND',
       );
+      expect(declined.filter((e) => e.requesterId === fan.id)).toEqual([
+        { requesterId: fan.id, targetId: owner.id },
+      ]);
     });
 
     it('404s on a request of another owner and leaves it untouched', async () => {
