@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import type { ReviewStatusName } from './domain/review-transition.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 
 const rowInclude = {
@@ -35,6 +36,29 @@ export class AdminManualBooksRepository {
       include: rowInclude,
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: limit,
+    });
+  }
+
+  /**
+   * Moves a PENDING manual book to a new review status in one conditional update, so two admin
+   * actions at once cannot both win. Returns false when the work was not PENDING.
+   */
+  async decide(
+    workId: string,
+    data: { reviewStatus: 'APPROVED' | 'REJECTED'; catalogStatus?: 'PUBLIC' },
+  ): Promise<boolean> {
+    const { count } = await this.prisma.work.updateMany({
+      where: { id: workId, source: 'MANUAL', reviewStatus: 'PENDING' },
+      data,
+    });
+    return count === 1;
+  }
+
+  /** A manual book in any review state. */
+  findAnyManual(workId: string): Promise<{ id: string; reviewStatus: ReviewStatusName } | null> {
+    return this.prisma.work.findFirst({
+      where: { id: workId, source: 'MANUAL' },
+      select: { id: true, reviewStatus: true },
     });
   }
 

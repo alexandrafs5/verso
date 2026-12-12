@@ -1,4 +1,14 @@
-import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   type AdminManualBookDetail,
   type AdminManualBookList,
@@ -26,5 +36,17 @@ export class AdminManualBooksController {
   @Get(':workId')
   detail(@Param('workId') workId: string): Promise<AdminManualBookDetail> {
     return this.books.detail(workId);
+  }
+
+  @Post(':workId/approve')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  approve(@Param('workId') workId: string): Promise<void> {
+    return this.books.approve(workId);
+  }
+
+  @Post(':workId/reject')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  reject(@Param('workId') workId: string): Promise<void> {
+    return this.books.reject(workId);
   }
 }
