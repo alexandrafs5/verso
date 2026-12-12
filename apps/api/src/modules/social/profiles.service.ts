@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   BOOK_STATUSES,
   ErrorCode,
+  type FollowListResponse,
   type LibraryCounts,
   type ProfileBook,
   type ProfileHeader,
@@ -15,13 +16,22 @@ import {
 import { ApiException } from '../../common/api-exception.js';
 import { localToday } from '../reading/domain/local-date.js';
 import { ProfileAccessPolicy, type ViewerId } from './domain/profile-access-policy.js';
+import {
+  decodeFollowListCursor,
+  encodeFollowListCursor,
+  type FollowListPosition,
+} from './domain/follow-list-cursor.js';
 import { VisibilityResolver } from './domain/visibility-resolver.js';
 import {
   decodeProfileCursor,
   encodeProfileCursor,
   type ProfilePosition,
 } from './domain/profile-cursor.js';
-import { type ProfileBookRow, ProfilesRepository } from './profiles.repository.js';
+import {
+  type FollowListRow,
+  type ProfileBookRow,
+  ProfilesRepository,
+} from './profiles.repository.js';
 
 const toBook = (row: ProfileBookRow): ProfileBook => ({
   workRef: row.work.id,
@@ -44,6 +54,28 @@ function paged<Row>(rows: Row[], limit: number, position: (row: Row) => ProfileP
   return {
     page,
     nextCursor: rows.length > limit && last ? encodeProfileCursor(position(last)) : null,
+  };
+}
+
+function followPositionOf(cursor: string | undefined): FollowListPosition | null {
+  if (cursor === undefined) return null;
+  const position = decodeFollowListCursor(cursor);
+  if (!position) throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_CURSOR);
+  return position;
+}
+
+function followPage(rows: FollowListRow[], limit: number): FollowListResponse {
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ user }) => ({
+      id: user.id,
+      username: user.username ?? '',
+      name: user.name,
+      image: user.image,
+    })),
+    nextCursor:
+      rows.length > limit && last ? encodeFollowListCursor({ at: last.at, id: last.user.id }) : null,
   };
 }
 
@@ -172,6 +204,39 @@ export class ProfilesService {
       })),
       nextCursor,
     };
+  }
+
+  /** Who follows the profile (SPEC 43). Needs a session and the same access as the content. */
+  async followers(
+    viewerId: ViewerId,
+    username: string,
+    query: ProfileListQuery,
+  ): Promise<FollowListResponse> {
+    const owner = await this.openList(viewerId, username);
+    const after = followPositionOf(query.cursor);
+    return followPage(
+      await this.repo.listFollowers(owner.id, { after, limit: query.limit }),
+      query.limit,
+    );
+  }
+
+  /** Whom the profile follows (SPEC 43). Same access as `followers`. */
+  async following(
+    viewerId: ViewerId,
+    username: string,
+    query: ProfileListQuery,
+  ): Promise<FollowListResponse> {
+    const owner = await this.openList(viewerId, username);
+    const after = followPositionOf(query.cursor);
+    return followPage(
+      await this.repo.listFollowing(owner.id, { after, limit: query.limit }),
+      query.limit,
+    );
+  }
+
+  private async openList(viewerId: ViewerId, username: string) {
+    if (viewerId === null) throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED);
+    return this.openProfile(viewerId, username);
   }
 
   /** The owner of a profile the viewer may read, for a tab. 403 for a closed one. */

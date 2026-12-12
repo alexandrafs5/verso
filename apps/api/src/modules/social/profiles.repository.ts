@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { BookStatus, Visibility } from '@verso/shared';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import type { FollowListPosition } from './domain/follow-list-cursor.js';
 import type { ProfilePosition } from './domain/profile-cursor.js';
 
 const ownerSelect = {
@@ -69,6 +70,28 @@ export type ProfileHighlightRow = Prisma.AnnotationGetPayload<{ select: typeof h
 export type ProfileBookRow = Prisma.UserBookGetPayload<{ select: typeof bookSelect }>;
 export type ProfileLibraryRow = Prisma.UserBookGetPayload<{ select: typeof librarySelect }>;
 
+/** Only finished accounts are listed and counted (SPEC 43). */
+const onboarded = { onboardingCompletedAt: { not: null } } satisfies Prisma.UserWhereInput;
+
+const listUserSelect = { id: true, username: true, name: true, image: true } as const;
+
+export type FollowListPage = { after: FollowListPosition | null; limit: number };
+export type FollowListRow = {
+  at: Date;
+  user: { id: string; username: string | null; name: string; image: string | null };
+};
+
+/** Keyset condition for `createdAt desc, <key> desc`. */
+const after = (position: FollowListPosition | null, key: 'followerId' | 'followingId') =>
+  position
+    ? {
+        OR: [
+          { createdAt: { lt: position.at } },
+          { createdAt: position.at, [key]: { lt: position.id } },
+        ],
+      }
+    : {};
+
 /** The books that may show on a profile: neither hidden nor archived. */
 const shownBooks = {
   hiddenFromProfile: false,
@@ -102,10 +125,32 @@ export class ProfilesRepository {
 
   async followCounts(userId: string): Promise<{ followers: number; following: number }> {
     const [followers, following] = await Promise.all([
-      this.prisma.follow.count({ where: { followingId: userId } }),
-      this.prisma.follow.count({ where: { followerId: userId } }),
+      this.prisma.follow.count({ where: { followingId: userId, follower: onboarded } }),
+      this.prisma.follow.count({ where: { followerId: userId, following: onboarded } }),
     ]);
     return { followers, following };
+  }
+
+  /** Who follows `userId`, newest first. `limit + 1` rows tell the caller another page exists. */
+  async listFollowers(userId: string, page: FollowListPage): Promise<FollowListRow[]> {
+    const rows = await this.prisma.follow.findMany({
+      where: { followingId: userId, follower: onboarded, ...after(page.after, 'followerId') },
+      orderBy: [{ createdAt: 'desc' }, { followerId: 'desc' }],
+      take: page.limit + 1,
+      select: { createdAt: true, follower: { select: listUserSelect } },
+    });
+    return rows.map(({ createdAt, follower }) => ({ at: createdAt, user: follower }));
+  }
+
+  /** Whom `userId` follows, newest first. */
+  async listFollowing(userId: string, page: FollowListPage): Promise<FollowListRow[]> {
+    const rows = await this.prisma.follow.findMany({
+      where: { followerId: userId, following: onboarded, ...after(page.after, 'followingId') },
+      orderBy: [{ createdAt: 'desc' }, { followingId: 'desc' }],
+      take: page.limit + 1,
+      select: { createdAt: true, following: { select: listUserSelect } },
+    });
+    return rows.map(({ createdAt, following }) => ({ at: createdAt, user: following }));
   }
 
   /**

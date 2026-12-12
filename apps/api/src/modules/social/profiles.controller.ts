@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common';
 import {
+  type FollowListResponse,
   type ProfileHeader,
   type ProfileHighlightsResponse,
   type ProfileLibraryQuery,
@@ -26,6 +27,24 @@ export class ProfilesController {
     @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
   ): Promise<ProfileHeader> {
     return this.profiles.header(user?.id ?? null, username);
+  }
+
+  @Get('followers')
+  followers(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
+    @Query(new ZodValidationPipe(profileListQuerySchema)) query: ProfileListQuery,
+  ): Promise<FollowListResponse> {
+    return this.profiles.followers(user?.id ?? null, username, query);
+  }
+
+  @Get('following')
+  following(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('username', new ZodValidationPipe(usernameParamSchema)) username: string,
+    @Query(new ZodValidationPipe(profileListQuerySchema)) query: ProfileListQuery,
+  ): Promise<FollowListResponse> {
+    return this.profiles.following(user?.id ?? null, username, query);
   }
 
   @Get('library')

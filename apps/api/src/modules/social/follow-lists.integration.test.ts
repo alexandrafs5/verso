@@ -1,0 +1,195 @@
+import 'reflect-metadata';
+import { type INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { followListResponseSchema, problemSchema, profileHeaderSchema } from '@verso/shared';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../../app.module.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.provider.js';
+import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { setupApp } from '../../setup-app.js';
+
+process.env['BETTER_AUTH_SECRET'] ??= 'test-secret-test-secret-test-secret';
+process.env['BETTER_AUTH_URL'] ??= 'http://localhost:3000';
+process.env['WEB_ORIGIN'] ??= 'http://localhost:3000';
+process.env['AUTH_RATE_LIMIT_ENABLED'] = 'false';
+
+const ORIGIN = 'http://localhost:3000';
+const EMAIL_DOMAIN = '@follow-lists-test.local';
+const PASSWORD = 'correct horse battery';
+const TAG = `fl${Date.now().toString(36)}`;
+
+let counter = 0;
+const unique = (): string => `${TAG}_${counter++}`;
+
+describe('follow lists, requests and remove follower (HTTP, real Postgres)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let server: Parameters<typeof request>[0];
+  const mailbox = new InMemoryEmailProvider();
+
+  const cookieOf = (res: request.Response): string =>
+    ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? [])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+  type Reader = { cookie: string; id: string; username: string };
+
+  const reader = async (data: Prisma.UserUpdateInput = {}): Promise<Reader> => {
+    const username = unique();
+    const email = `${username}${EMAIL_DOMAIN}`;
+    await request(server)
+      .post('/api/auth/sign-up/email')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD, name: 'Test Reader' });
+    await vi.waitFor(() => expect(mailbox.lastTo(email)).toBeDefined());
+    const link = new URL(
+      /https?:\/\/\S+/.exec(mailbox.lastTo(email)?.text as string)?.[0] as string,
+    );
+    await request(server).get(link.pathname + link.search);
+    const user = await prisma.user.update({
+      where: { email },
+      data: { username, onboardingCompletedAt: new Date(), ...data },
+    });
+    const signIn = await request(server)
+      .post('/api/auth/sign-in/email')
+      .set('Origin', ORIGIN)
+      .send({ email, password: PASSWORD });
+    return { cookie: cookieOf(signIn), id: user.id, username };
+  };
+
+  const expectProblem = (res: request.Response, status: number, code: string) => {
+    expect(res.status).toBe(status);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(problemSchema.parse(res.body).code).toBe(code);
+  };
+
+  const clean = async () => {
+    await prisma.user.deleteMany({ where: { email: { endsWith: EMAIL_DOMAIN } } });
+  };
+
+  beforeAll(async () => {
+    app = await NestFactory.create(AppModule, {
+      bufferLogs: true,
+      logger: false,
+      bodyParser: false,
+    });
+    setupApp(app);
+    await app.init();
+    server = app.getHttpServer() as Parameters<typeof request>[0];
+    prisma = app.get(PrismaService);
+    app.get<EmailProvider>(EMAIL_PROVIDER).send = (message) => mailbox.send(message);
+    await clean();
+  });
+
+  afterAll(async () => {
+    await clean();
+    await app.close();
+  });
+
+  const get = (path: string, viewer: { cookie: string } | null) => {
+    const req = request(server).get(`/api/${path}`).set('Origin', ORIGIN);
+    return viewer ? req.set('Cookie', viewer.cookie) : req;
+  };
+
+  const followedBy = async (follower: Reader, target: Reader, at: string) =>
+    prisma.follow.create({
+      data: { followerId: follower.id, followingId: target.id, createdAt: new Date(at) },
+    });
+
+  describe('GET followers and following', () => {
+    it('401s without a session and 404s for unknown or unfinished accounts', async () => {
+      const owner = await reader();
+      const unfinished = await reader({ onboardingCompletedAt: null });
+      const me = await reader();
+      for (const kind of ['followers', 'following']) {
+        expectProblem(await get(`v1/users/${owner.username}/${kind}`, null), 401, 'UNAUTHENTICATED');
+        expectProblem(await get(`v1/users/${TAG}_nobody/${kind}`, me), 404, 'NOT_FOUND');
+        expectProblem(await get(`v1/users/${unfinished.username}/${kind}`, me), 404, 'NOT_FOUND');
+      }
+    });
+
+    it('lists newest first, pages without repeats and shows the same rows as the count', async () => {
+      const owner = await reader();
+      const fans = [await reader(), await reader(), await reader()];
+      await followedBy(fans[0]!, owner, '2026-01-01T10:00:00Z');
+      await followedBy(fans[1]!, owner, '2026-01-02T10:00:00Z');
+      await followedBy(fans[2]!, owner, '2026-01-03T10:00:00Z');
+      const viewer = await reader();
+
+      const first = await get(`v1/users/${owner.username}/followers?limit=2`, viewer).expect(200);
+      const page = followListResponseSchema.parse(first.body);
+      expect(page.items.map((i) => i.id)).toEqual([fans[2]!.id, fans[1]!.id]);
+      expect(page.nextCursor).not.toBeNull();
+
+      const second = await get(
+        `v1/users/${owner.username}/followers?limit=2&cursor=${page.nextCursor}`,
+        viewer,
+      ).expect(200);
+      const rest = followListResponseSchema.parse(second.body);
+      expect(rest.items.map((i) => i.id)).toEqual([fans[0]!.id]);
+      expect(rest.nextCursor).toBeNull();
+
+      const header = profileHeaderSchema.parse(
+        (await get(`v1/users/${owner.username}`, viewer).expect(200)).body,
+      );
+      expect(header.followerCount).toBe(3);
+    });
+
+    it('lists whom a profile follows', async () => {
+      const owner = await reader();
+      const a = await reader();
+      const b = await reader();
+      await followedBy(owner, a, '2026-02-01T10:00:00Z');
+      await followedBy(owner, b, '2026-02-02T10:00:00Z');
+      const res = await get(`v1/users/${owner.username}/following`, owner).expect(200);
+      const list = followListResponseSchema.parse(res.body);
+      expect(list.items.map((i) => i.username)).toEqual([b.username, a.username]);
+      expect(list.items[0]).toEqual(
+        expect.objectContaining({ id: b.id, name: 'Test Reader', image: null }),
+      );
+    });
+
+    it('does not list an account that has not finished onboarding', async () => {
+      const owner = await reader();
+      const ghost = await reader({ onboardingCompletedAt: null });
+      const fan = await reader();
+      await followedBy(ghost, owner, '2026-03-01T10:00:00Z');
+      await followedBy(fan, owner, '2026-03-02T10:00:00Z');
+      const res = await get(`v1/users/${owner.username}/followers`, fan).expect(200);
+      expect(followListResponseSchema.parse(res.body).items.map((i) => i.id)).toEqual([fan.id]);
+      const header = profileHeaderSchema.parse(
+        (await get(`v1/users/${owner.username}`, fan).expect(200)).body,
+      );
+      expect(header.followerCount).toBe(1);
+    });
+
+    it('403s on a private profile for a stranger and a requester, 200 for the owner and a follower', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const follower = await reader();
+      const requester = await reader();
+      const stranger = await reader();
+      await followedBy(follower, owner, '2026-04-01T10:00:00Z');
+      await prisma.followRequest.create({
+        data: { id: `${TAG}_req`, requesterId: requester.id, targetId: owner.id },
+      });
+      for (const kind of ['followers', 'following']) {
+        const path = `v1/users/${owner.username}/${kind}`;
+        expectProblem(await get(path, stranger), 403, 'FORBIDDEN');
+        expectProblem(await get(path, requester), 403, 'FORBIDDEN');
+        await get(path, follower).expect(200);
+        await get(path, owner).expect(200);
+      }
+    });
+
+    it('400s on a malformed cursor and on a limit out of range', async () => {
+      const owner = await reader();
+      const path = `v1/users/${owner.username}/followers`;
+      expectProblem(await get(`${path}?cursor=garbage`, owner), 400, 'INVALID_CURSOR');
+      expectProblem(await get(`${path}?limit=0`, owner), 400, 'VALIDATION_ERROR');
+      expectProblem(await get(`${path}?limit=61`, owner), 400, 'VALIDATION_ERROR');
+    });
+  });
+});

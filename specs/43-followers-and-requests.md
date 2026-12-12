@@ -63,7 +63,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 ### Lists
 
 - Both routes need a session. Access is `ProfileAccessPolicy.canViewProfileContent`: the owner, anyone on a public profile, approved followers on a private one. Otherwise 403 `FORBIDDEN`. Unknown username or onboarding account is 404 `NOT_FOUND`. No session is 401.
-- Newest first by `Follow.createdAt`, then user id. `?limit=` is 1–60, default 24. The cursor holds the last position and is opaque; a malformed cursor is 400 `VALIDATION_ERROR`. It lives in `domain/follow-list-cursor.ts` (user ids are not UUIDs, so `profile-cursor` is not reused).
+- Newest first by `Follow.createdAt`, then user id. `?limit=` is 1–60, default 24. The cursor holds the last position and is opaque; a malformed cursor is 400 `INVALID_CURSOR`, as in SPEC 41. It lives in `domain/follow-list-cursor.ts` (user ids are not UUIDs, so `profile-cursor` is not reused).
 - Users still onboarding are not listed.
 - The count in the profile header (SPEC 41) is the count of the same rows.
 
@@ -101,7 +101,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 1. Shared: list, request and item schemas, `FollowListQuery`, tests.
 2. Domain: `follow-list-cursor.ts` with unit tests.
-3. API reads: `FollowRepository` and service methods for the two lists and the requests list, `FollowListsController`, integration tests (public, private with and without access, own, paging, malformed cursor, unknown, unauthorized).
+3. API reads: the two lists in `ProfilesRepository`, `ProfilesService` and `ProfilesController` (they share the access check of SPEC 41), the requests list in `FollowRepository` and `FollowService`, integration tests (public, private with and without access, own, paging, malformed cursor, unknown, unauthorized).
 4. API writes: accept, decline, remove follower, events `follow.accepted` and `follow.removed`, integration tests (owner, other user's request 404, repeat 404, existing follow, remove no-op, self, unauthorized).
 5. Switch to public: event `profile.visibility-changed`, emitted by `UsersService.updateSettings`, listener in `social`, integration tests (accepts all, events, idempotent, public→private keeps follows, unchanged value emits nothing).
 6. Web foundation: i18n keys EN and ES, API hooks, clickable counts, `?list=` URL state, modal shell with the list and paging.
