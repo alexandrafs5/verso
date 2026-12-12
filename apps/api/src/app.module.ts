@@ -14,6 +14,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CronModule } from './modules/cron/cron.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ProfilesModule } from './modules/social/profiles.module.js';
 import { StatsModule } from './modules/stats/stats.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -50,6 +51,7 @@ import { UsersModule } from './modules/users/users.module.js';
     LibraryModule,
     StatsModule,
     ProfilesModule,
+    NotificationsModule,
     CronModule,
     HealthModule,
   ],
