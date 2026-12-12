@@ -13,6 +13,7 @@ import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { Input } from '@/components/ui/input';
+import { languageName } from '@/features/works/edition-utils';
 import { cn } from '@/lib/utils';
 import type { ManualBookField, ManualBookFormValues } from './manual-book-form';
 
@@ -232,7 +233,6 @@ export function LanguageField({
 }) {
   const t = useTranslations('manualBook');
   const locale = useLocale();
-  const names = new Intl.DisplayNames([locale], { type: 'language' });
   return (
     <FieldShell id="manual-language" label={t('fields.language')} error={error}>
       <select
@@ -244,7 +244,7 @@ export function LanguageField({
         <option value="">{t('languageNone')}</option>
         {LANGUAGES.map((code) => (
           <option key={code} value={code}>
-            {names.of(code) ?? code}
+            {languageName(code, locale)}
           </option>
         ))}
       </select>
