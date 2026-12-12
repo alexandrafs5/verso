@@ -60,14 +60,21 @@ export class FollowService {
   async requests(user: AuthUser): Promise<FollowRequestsResponse> {
     const rows = await this.repo.listRequests(user.id);
     return {
-      items: rows.map((row) => ({
-        id: row.requester.id,
-        username: row.requester.username ?? '',
-        name: row.requester.name,
-        image: row.requester.image,
-        requestId: row.id,
-        createdAt: row.createdAt.toISOString(),
-      })),
+      // An onboarded account always has a username; a row without one has no profile to link to.
+      items: rows.flatMap((row) =>
+        row.requester.username === null
+          ? []
+          : [
+              {
+                id: row.requester.id,
+                username: row.requester.username,
+                name: row.requester.name,
+                image: row.requester.image,
+                requestId: row.id,
+                createdAt: row.createdAt.toISOString(),
+              },
+            ],
+      ),
     };
   }
 

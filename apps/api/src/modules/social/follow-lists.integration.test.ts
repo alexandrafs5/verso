@@ -287,12 +287,13 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
     });
 
-    it('accepts without a second row when the follow already exists', async () => {
+    it('accepts without a second row when the follow already exists, and still emits once', async () => {
       const owner = await reader({ profileVisibility: 'PRIVATE' });
       const fan = await reader();
       await followedBy(fan, owner, '2026-05-01T10:00:00Z');
       const id = await ask(fan, owner);
       await send('post', `v1/me/follow-requests/${id}/accept`, owner).expect(204);
+      expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
       expect(
         await prisma.follow.count({ where: { followerId: fan.id, followingId: owner.id } }),
       ).toBe(1);
@@ -339,6 +340,52 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       }
       expect(await prisma.followRequest.count({ where: { id } })).toBe(1);
       expect(await prisma.follow.count({ where: { followerId: fan.id } })).toBe(0);
+    });
+  });
+
+  describe('rate limit and leftovers', () => {
+    it('counts accept, decline and remove follower in the writes bucket', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const a = await reader();
+      const b = await reader();
+      const acceptRes = await send(
+        'post',
+        `v1/me/follow-requests/${await ask(a, owner)}/accept`,
+        owner,
+      ).expect(204);
+      const declineRes = await send(
+        'post',
+        `v1/me/follow-requests/${await ask(b, owner)}/decline`,
+        owner,
+      ).expect(204);
+      const removeRes = await send('delete', `v1/me/followers/${a.id}`, owner).expect(204);
+      for (const res of [acceptRes, declineRes, removeRes]) {
+        expect(res.headers['x-ratelimit-limit-writes']).toBeDefined();
+      }
+    });
+
+    it('leaves out a requester who has not finished onboarding, and still lets the owner answer', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const ghost = await reader({ onboardingCompletedAt: null });
+      const id = await ask(ghost, owner);
+      const list = followRequestsResponseSchema.parse(
+        (await send('get', 'v1/me/follow-requests', owner).expect(200)).body,
+      );
+      expect(list.items).toEqual([]);
+      await send('post', `v1/me/follow-requests/${id}/decline`, owner).expect(204);
+    });
+
+    it('lets the owner accept a request that is still pending on a public profile', async () => {
+      // What is left if the switch listener failed after the settings write committed.
+      const owner = await reader();
+      const fan = await reader();
+      const id = await ask(fan, owner);
+      const list = followRequestsResponseSchema.parse(
+        (await send('get', 'v1/me/follow-requests', owner).expect(200)).body,
+      );
+      expect(list.items.map((i) => i.requestId)).toEqual([id]);
+      await send('post', `v1/me/follow-requests/${id}/accept`, owner).expect(204);
+      expect(await relationshipOf(fan, owner)).toBe('FOLLOWING');
     });
   });
 
@@ -414,12 +461,13 @@ describe('follow lists, requests and remove follower (HTTP, real Postgres)', () 
       expect(mine.map((e) => e.followerId).sort()).toEqual([a.id, b.id].sort());
     });
 
-    it('keeps an existing follow and does not duplicate it', async () => {
+    it('keeps an existing follow, does not duplicate it, and still emits for the request', async () => {
       const owner = await reader({ profileVisibility: 'PRIVATE' });
       const fan = await reader();
       await followedBy(fan, owner, '2026-07-01T10:00:00Z');
       await ask(fan, owner);
       await patch(owner, 'PUBLIC').expect(200);
+      expect(accepted.filter((e) => e.followerId === fan.id)).toHaveLength(1);
       expect(await prisma.follow.count({ where: { followingId: owner.id } })).toBe(1);
     });
 

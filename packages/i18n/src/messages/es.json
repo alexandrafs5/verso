@@ -1129,8 +1129,6 @@
     "list": {
       "followersTitle": "Seguidores",
       "followingTitle": "Seguidos",
-      "openFollowers": "Ver seguidores",
-      "openFollowing": "Ver a quién sigue {name}",
       "loading": "Cargando lista",
       "errorHeading": "No pudimos cargar esta lista",
       "errorBody": "Revisa tu conexión e inténtalo de nuevo.",

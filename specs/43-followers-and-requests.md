@@ -73,17 +73,19 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 - `POST .../{id}/accept` creates the `Follow` and deletes the request in one transaction, then emits `follow.accepted`. `POST .../{id}/decline` deletes the request and emits nothing.
 - A request that does not exist, or whose `targetId` is not the caller, is 404 `NOT_FOUND`. Accept and decline are not repeatable: a second call is 404.
 - If the `Follow` row already exists (the requester followed meanwhile), accept deletes the request and creates nothing.
-- Both writes count against the `writes` rate limit bucket. No session is 401.
+- Accept, decline and remove follower all count against the `writes` rate limit bucket. No session is 401.
+- `follow.accepted` is emitted for every request that is accepted, also when the `Follow` already existed (the request still became a follow from the owner's point of view). Decline emits nothing.
+- The requests list leaves out requesters who have not finished onboarding. Accept and decline work on any pending request of the caller.
 
 ### Remove follower (owner only)
 
-- `DELETE /v1/me/followers/{userId}` deletes the `Follow` where `followingId` is the caller and `followerId` is `userId`, then emits `follow.removed` if a row was deleted. With no such follower it is the same 204. Removing yourself is 400 `CANNOT_FOLLOW_SELF`. It does not block: the same user can follow or request again.
+- `DELETE /v1/me/followers/{userId}` deletes the `Follow` where `followingId` is the caller and `followerId` is `userId`, then emits `follow.removed` only if a row was deleted. With no such follower it is the same 204 and nothing is emitted. The route is owner-only by construction: it always acts on the caller's own followers, so another user's id can only remove a follow of the caller's, never of someone else. Removing yourself is 400 `CANNOT_FOLLOW_SELF`. It does not block: the same user can follow or request again.
 - Counts: the removed user's `Following` count and the caller's `Followers` count drop by one.
 
 ### Switch to public
 
 - `UsersService.updateSettings` reads the previous `profileVisibility`. After the write commits, if the value changed, it emits `profile.visibility-changed` with `from` and `to`. The `social` listener asks `FollowPolicy.acceptsPendingRequests(from, to)`, so `users` knows nothing of requests.
-- The `social` listener accepts every pending request of that user in one transaction: create a `Follow` for each (skip existing), delete all the requests, then emit one `follow.accepted` per accepted request. The listener is idempotent.
+- The `social` listener accepts every pending request of that user in one transaction: create a `Follow` for each (skip existing), delete all the requests, then emit one `follow.accepted` per request that was pending, also for a requester who already followed. The listener is idempotent.
 - Switching to `PRIVATE` removes no `Follow` and no request.
 - A profile that is already `PUBLIC` and still holds a pending request (listener failed) keeps it. The requests block still shows it and the owner can accept it.
 
@@ -91,8 +93,8 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 - On `/u/{username}` the "N followers" and "N following" in the header are buttons. A click opens the modal and sets `?list=followers` or `?list=following`. Closing removes the param. Back, forward and reload keep the modal state. An unknown `list` value is ignored.
 - A viewer without content access (private profile) sees the counts as plain text, as in SPEC 42.
-- **Modal.** Title "Followers" or "Following", close button, a list of rows: avatar, name, @username, each a link to `/u/{username}` that closes the modal. "Load more" below. Full screen on a phone, a dialog on desktop. Focus is trapped, Esc closes, focus returns to the button.
-- **Own Followers list.** At the top a "Requests" block, shown only when there are pending requests: each row has "Accept" and "Decline". Below, the followers, each with "Remove" and a confirmation "Remove {name}? They can follow you again." with "Remove" and "Cancel". Accept moves the row into the followers list and bumps the counts. Decline removes the row. Remove removes the row. A failure shows a toast and keeps the row. Buttons show a pending state while the call runs.
+- **Modal.** Title "Followers" or "Following", close button, a list of rows: avatar, name, @username, each a link to `/u/{username}` that closes the modal. "Load more" below. Full screen on a phone, a dialog on desktop. Focus is trapped, Esc closes, focus returns to the button. It reuses the shared `Dialog` of `components/ui` (no new dependency), and the Remove confirmation is inline in the row, not a second dialog. Buttons keep the 44 px touch target on a phone.
+- **Own Followers list.** At the top a "Requests" block, shown only when there are pending requests: each row has "Accept" and "Decline". Below, the followers, each with "Remove" and a confirmation "Remove {name}? They can follow you again." with "Remove" and "Cancel". Accept moves the row into the followers list and bumps the counts. Decline removes the row. Remove removes the row. A failure shows a toast and keeps the row. A 404 (the request was answered elsewhere) is a failure like any other: the toast shows and the lists refetch, which drops the stale row. Buttons show a pending state while the call runs.
 - **Own Following list and others' lists:** rows only, no actions.
 - **Loading:** row skeletons. **Empty:** "No followers yet" or "Not following anyone yet". **Error:** message and Retry, for the list and for the requests block separately.
 - The header counts update from the writes (invalidate the profile header query).
@@ -102,7 +104,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 1. Shared: list, request and item schemas, `FollowListQuery`, tests.
 2. Domain: `follow-list-cursor.ts` with unit tests.
 3. API reads: the two lists in `ProfilesRepository`, `ProfilesService` and `ProfilesController` (they share the access check of SPEC 41), the requests list in `FollowRepository` and `FollowService`, integration tests (public, private with and without access, own, paging, malformed cursor, unknown, unauthorized).
-4. API writes: accept, decline, remove follower, events `follow.accepted` and `follow.removed`, integration tests (owner, other user's request 404, repeat 404, existing follow, remove no-op, self, unauthorized).
+4. API writes: accept, decline, remove follower, events `follow.accepted` and `follow.removed`, integration tests (owner, other user's request 404, repeat 404, existing follow emits once, remove no-op emits nothing, a remove by another user leaves the follow alone, self, unauthorized).
 5. Switch to public: event `profile.visibility-changed`, emitted by `UsersService.updateSettings`, listener in `social`, integration tests (accepts all, events, idempotent, public→private keeps follows, unchanged value emits nothing).
 6. Web foundation: i18n keys EN and ES, API hooks, clickable counts, `?list=` URL state, modal shell with the list and paging.
 7. Web owner actions: requests block, Accept, Decline, Remove with confirmation, header invalidation.
@@ -116,6 +118,8 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 - [ ] Both lists answer 404 for an unknown username and 401 without a session.
 - [ ] A malformed cursor is 400.
 - [ ] `GET /v1/me/follow-requests` lists only the caller's pending requests.
+- [ ] Accept also emits `follow.accepted` when the `Follow` already existed, and bulk accept does the same.
+- [ ] Accept, decline and remove follower are rate limited in the `writes` bucket.
 - [ ] Accept creates the `Follow`, deletes the request and emits `follow.accepted` once; the requester's relationship is `FOLLOWING`.
 - [ ] Decline deletes the request and the requester's relationship is `NONE`.
 - [ ] Accept and decline answer 404 for a missing request, a repeat call and another user's request, and change nothing.
@@ -170,7 +174,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 | Risk | Mitigation |
 | --- | --- |
-| The listener fails after the visibility write commits, leaving pending requests on a public profile | The listener is idempotent and logged. The requests block still shows them and Accept works. |
+| The listener fails after the visibility write commits, leaving pending requests on a public profile | The listener is idempotent and logged. The requests block still shows them and Accept works (an integration test covers it). |
 | Accept and the requester's own follow race | `Follow` has a composite PK. Accept skips an existing row and still deletes the request. |
 | A large follower list | Cursor paging with `limit` up to 60 and the `Follow(followingId)` index. |
 

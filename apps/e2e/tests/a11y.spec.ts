@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { answerRequest } from '../support/follows';
+import { mutate } from '../support/http';
+import { followUser } from '../support/profile-api';
+import { createOnboardedUser, newUser } from '../support/users';
 import {
   addAnnotation,
   addBook,
@@ -141,10 +145,6 @@ for (const scheme of ['light', 'dark'] as const) {
       browser,
     }) => {
       const context = await browser.newContext();
-      const { newUser, createOnboardedUser } = await import('../support/users');
-      const { mutate } = await import('../support/http');
-      const { followUser } = await import('../support/profile-api');
-      const { answerRequest } = await import('../support/follows');
       const fan = newUser('a11y_fan');
       const asked = newUser('a11y_ask');
       await createOnboardedUser(context.request, fan);

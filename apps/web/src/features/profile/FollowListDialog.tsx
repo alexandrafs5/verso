@@ -132,7 +132,7 @@ export function FollowListDialog({
             </li>
           ))}
         </ul>
-        {list.isError ? (
+        {list.isFetchNextPageError ? (
           <p role="alert" className="mt-3 text-center text-sm text-danger">
             {t('loadMoreError')}
           </p>
@@ -158,7 +158,7 @@ export function FollowListDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         closeLabel={tCommon('close')}
-        className={cn('max-w-[520px] content-start', FULL_SCREEN_ON_MOBILE)}
+        className={cn('max-w-lg content-start', FULL_SCREEN_ON_MOBILE)}
         onCloseAutoFocus={(event) => {
           if (opener?.isConnected) {
             event.preventDefault();

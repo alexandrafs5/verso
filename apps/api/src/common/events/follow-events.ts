@@ -12,10 +12,7 @@ export type FollowRequested = { requesterId: string; targetId: string };
  * Call it after the write has committed. A listener error is logged by the event bus and never
  * fails the write.
  */
-export async function emitFollowCreated(
-  events: EventEmitter2,
-  payload: FollowCreated,
-): Promise<void> {
+export async function emitFollowCreated(events: EventEmitter2, payload: FollowCreated): Promise<void> {
   await events.emitAsync(FOLLOW_CREATED, payload);
 }
 

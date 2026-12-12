@@ -1129,8 +1129,6 @@
     "list": {
       "followersTitle": "Followers",
       "followingTitle": "Following",
-      "openFollowers": "View followers",
-      "openFollowing": "View who {name} follows",
       "loading": "Loading list",
       "errorHeading": "We could not load this list",
       "errorBody": "Check your connection and try again.",

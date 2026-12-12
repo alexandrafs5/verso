@@ -68,12 +68,12 @@ function followPage(rows: FollowListRow[], limit: number): FollowListResponse {
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: page.map(({ user }) => ({
-      id: user.id,
-      username: user.username ?? '',
-      name: user.name,
-      image: user.image,
-    })),
+    // An onboarded account always has a username; a row without one has no profile to link to.
+    items: page.flatMap(({ user }) =>
+      user.username === null
+        ? []
+        : [{ id: user.id, username: user.username, name: user.name, image: user.image }],
+    ),
     nextCursor:
       rows.length > limit && last
         ? encodeFollowListCursor({ at: last.at, id: last.user.id })
