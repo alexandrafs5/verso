@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { BookStatus, Visibility } from '@verso/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { FollowListPosition } from './domain/follow-list-cursor.js';
 import type { ProfilePosition } from './domain/profile-cursor.js';
+import { escapeLike } from './domain/user-search-cursor.js';
 
 const ownerSelect = {
   id: true,
@@ -92,6 +93,14 @@ const after = (position: FollowListPosition | null, key: 'followerId' | 'followi
       }
     : {};
 
+export type UserSearchRow = {
+  id: string;
+  username: string;
+  name: string;
+  image: string | null;
+  profileVisibility: Visibility;
+};
+
 /** The books that may show on a profile: neither hidden nor archived. */
 const shownBooks = {
   hiddenFromProfile: false,
@@ -129,6 +138,46 @@ export class ProfilesRepository {
       this.prisma.follow.count({ where: { followerId: userId, following: onboarded } }),
     ]);
     return { followers, following };
+  }
+
+  /**
+   * User search (SPEC 44). Matches the username or the name, or a later word of the name, by prefix
+   * and ignoring case. Leaves out the caller and accounts without a username or onboarding. Ranked:
+   * exact username, username prefix, name match; then username and id. `limit + 1` rows tell the
+   * caller another page exists. The text is escaped and bound, never concatenated.
+   */
+  async searchUsers(
+    callerId: string,
+    q: string,
+    offset: number,
+    limit: number,
+  ): Promise<{ rows: UserSearchRow[]; total: number }> {
+    const prefix = `${escapeLike(q)}%`;
+    const word = `% ${escapeLike(q)}%`;
+    const matches = Prisma.sql`
+      FROM "User" u
+      WHERE u."id" <> ${callerId}
+        AND u."username" IS NOT NULL
+        AND u."onboardingCompletedAt" IS NOT NULL
+        AND (
+          u."username"::text ILIKE ${prefix} ESCAPE '\\'
+          OR u."name" ILIKE ${prefix} ESCAPE '\\'
+          OR u."name" ILIKE ${word} ESCAPE '\\'
+        )`;
+    const [rows, counted] = await Promise.all([
+      this.prisma.$queryRaw<UserSearchRow[]>`
+        SELECT u."id", u."username"::text AS "username", u."name", u."image",
+               u."profileVisibility"::text AS "profileVisibility"
+        ${matches}
+        ORDER BY
+          CASE WHEN lower(u."username"::text) = lower(${q}) THEN 0
+               WHEN u."username"::text ILIKE ${prefix} ESCAPE '\\' THEN 1
+               ELSE 2 END,
+          lower(u."username"::text), u."id"
+        LIMIT ${limit + 1} OFFSET ${offset}`,
+      this.prisma.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS "total" ${matches}`,
+    ]);
+    return { rows, total: counted[0]?.total ?? 0 };
   }
 
   /** Who follows `userId`, newest first. `limit + 1` rows tell the caller another page exists. */

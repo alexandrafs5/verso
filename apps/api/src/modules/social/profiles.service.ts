@@ -12,6 +12,8 @@ import {
   type ProfileListQuery,
   type ProfileRelationship,
   type ProfileReviewsResponse,
+  type SearchUsersQuery,
+  type UserSearchResponse,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import { localToday } from '../reading/domain/local-date.js';
@@ -21,6 +23,7 @@ import {
   encodeFollowListCursor,
   type FollowListPosition,
 } from './domain/follow-list-cursor.js';
+import { decodeUserSearchCursor, encodeUserSearchCursor } from './domain/user-search-cursor.js';
 import { VisibilityResolver } from './domain/visibility-resolver.js';
 import {
   decodeProfileCursor,
@@ -205,6 +208,28 @@ export class ProfilesService {
           })),
       })),
       nextCursor,
+    };
+  }
+
+  /**
+   * User search (SPEC 44). Open to every signed-in user: it returns only name, username, image and
+   * the visibility flag, never anything of the profile content.
+   */
+  async searchUsers(callerId: string, query: SearchUsersQuery): Promise<UserSearchResponse> {
+    let offset = 0;
+    if (query.cursor !== undefined) {
+      const decoded = decodeUserSearchCursor(query.cursor);
+      if (decoded === null) {
+        throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_CURSOR);
+      }
+      offset = decoded;
+    }
+    const { rows, total } = await this.repo.searchUsers(callerId, query.q, offset, query.limit);
+    const hasMore = rows.length > query.limit;
+    return {
+      items: rows.slice(0, query.limit),
+      nextCursor: hasMore ? encodeUserSearchCursor(offset + query.limit) : null,
+      total,
     };
   }
 
