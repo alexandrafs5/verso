@@ -180,7 +180,7 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
         Promise.all([
           t.prisma.userBook.count({ where: { userId: alice.id } }),
           t.prisma.notification.count({ where: { userId: alice.id } }),
-          t.prisma.work.count(),
+          t.prisma.tag.count({ where: { userId: alice.id } }),
         ]);
       const before = await counts();
       const job = await uploaded(alice.cookie);
