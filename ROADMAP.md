@@ -122,7 +122,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 - [x] **M11.1** `GoodreadsCsvParser` and `ShelfMapper` with unit tests on real-format fixture CSVs.
 - [x] **M11.2** ImportJob/ImportItem tables; upload + shelf detection + mapping endpoints.
 - [x] **M11.3** `import.goodreads` job (batches, throttling, resumable, NEEDS_REVIEW) + IMPORT_FINISHED notification.
-- [ ] **M11.4** S15 screens: instructions, mapping, live progress, summary and review list.
+- [ ] **M11.4** S15 screens: instructions, mapping, live progress, summary and review list. Also: cleanup of finished import items older than 30 days in `maintenance.cleanup` (moved from M11.3, SPEC 55).
 - [ ] **M11.5** Export CSV/JSON (Settings → Data).
 
 ### M12. Landing, polish and launch

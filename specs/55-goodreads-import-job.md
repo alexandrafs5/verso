@@ -49,6 +49,7 @@ No new tables or enums. Item `message` codes written by this spec (strings, not 
 export type MatchCandidate = { olWorkKey: string; title: string; authors: string[] };
 // strict rule, see Rules
 BookMatcher.pick(row: { title: string; author: string }, candidates: MatchCandidate[]): MatchCandidate | null;
+searchQuery(row: { title: string; author: string }): string; // title without its (Series, #n) tail, then the author
 
 // apps/api/src/modules/imports/domain/import-row-planner.ts
 export type ImportPlan = {
@@ -115,7 +116,7 @@ Each step leaves the system green and is committed on its own.
 
 Job run (fixture `goodreads-export.csv`, 10 rows, fake provider with matches for most rows):
 
-- [ ] After `PUT mapping`, the job reaches `COMPLETED`; `processedRows` equals the number of non-skipped rows, `importedCount + needsReviewCount + skipped items` equals `totalRows`.
+- [ ] After `PUT mapping`, the job reaches `COMPLETED`; `processedRows` equals `totalRows`, and `importedCount + needsReviewCount + ALREADY_IN_LIBRARY items` equals `totalRows`.
 - [ ] A row with an ISBN13 hit becomes a `UserBook` with the shelf status, no title search is made for it.
 - [ ] A row with no ISBN and a strict title and author match is imported through the search.
 - [ ] A row whose top search result has another author, or a different title, is `NEEDS_REVIEW` with `NO_MATCH` and creates no `UserBook` and no catalog row.
@@ -158,7 +159,7 @@ N/A: no screen or component changes. S15 is built in M11.4.
 ### Tests that must pass
 
 - Unit: `book-matcher.test.ts`, `import-row-planner.test.ts`, `import-events` and notification draft tests.
-- Integration: `import-runner.integration.test.ts`, `imports-tick-task.integration.test.ts`, `library-import.service.integration.test.ts`, updated `imports.integration.test.ts` (enqueue), `notifications.integration.test.ts` (new type), Prisma schema test.
+- Integration: `import-runner.integration.test.ts`, `imports.tick-task.integration.test.ts`, `imports.enqueue.integration.test.ts`, `library-import.service.integration.test.ts`, `notifications.integration.test.ts` (new type), Prisma schema test.
 - e2e: `apps/e2e/tests/imports-job.spec.ts` through `page.request`: upload the 10-row fixture, confirm the mapping, poll `GET /v1/imports/{id}` until `COMPLETED`, check the library list for imported books and statuses, check `GET /v1/notifications` has `IMPORT_FINISHED`, check a no-match row is not in the library, check another user sees none of it, check a second user cannot read the job (404). No a11y, mobile or Spanish case: no UI and no new strings.
 
 ## Decisions
