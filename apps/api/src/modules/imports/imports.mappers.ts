@@ -1,9 +1,15 @@
-import { type DetectedShelf, type ImportJobDto, detectedShelfSchema } from '@verso/shared';
+import {
+  type DetectedShelf,
+  type ImportJobDto,
+  detectedShelfSchema,
+  shelfTargetSchema,
+} from '@verso/shared';
 import { z } from 'zod';
 import { ShelfDetector } from './domain/shelf-detector.js';
 import type { ShelfMapping } from './domain/shelf-mapper.js';
 import type { ImportJobRow } from './imports.repository.js';
 
+const shelfMappingSchema = z.record(z.string(), shelfTargetSchema);
 const detectedShelvesSchema = z.array(detectedShelfSchema);
 const detector = new ShelfDetector();
 
@@ -14,7 +20,7 @@ export const readDetectedShelves = (row: ImportJobRow): DetectedShelf[] =>
 export function effectiveMapping(row: ImportJobRow, shelves: DetectedShelf[]): ShelfMapping {
   return row.shelfMapping === null
     ? detector.defaultMapping(shelves)
-    : (row.shelfMapping as ShelfMapping);
+    : shelfMappingSchema.parse(row.shelfMapping);
 }
 
 export function toImportJobDto(row: ImportJobRow, skippedCount: number): ImportJobDto {

@@ -1,6 +1,6 @@
 # SPEC 54 — Import tables, upload, shelf detection and mapping endpoints (M11.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 53 (parser and mapper), SPEC 48 (`IMPORT_FINISHED` type, unused until M11.3)
 > **Date:** 2026-12-12
 > **Objective:** A signed-in user can upload a Goodreads CSV, see its detected shelves with the default mapping, confirm or change the mapping, and read the job status, with every row stored as an `ImportItem`.
@@ -110,6 +110,7 @@ Rules:
 
 - `ShelfDetector.detect(rows)` returns one `DetectedShelf` per distinct `shelfKey` found in `exclusiveShelf` and `shelves`, in first-seen order. `count` is the number of rows that carry the key (once per row). The `target` of each shelf in the job DTO is the stored `shelfMapping` when set. Before that it is the default, recomputed from the detected shelf names with `ShelfMapper.defaultMapping`, so the rows are not read again.
 - `validateMapping(detected, mapping)` passes only when the mapping has exactly the detected keys: no missing key and no unknown key. Each target must match `ShelfTargetDto`.
+- A file that is not a Goodreads CSV (binary, wrong header) is rejected by the SPEC 53 required-column check: 400 `IMPORT_FILE_INVALID`. A UTF-8 BOM is handled by the parser (SPEC 53).
 - Upload limits: file at most 5 MB, at most 5000 parsed rows, at least 1 parsed row.
 - A parse error row (`MISSING_TITLE`, `INVALID_RATING`) becomes an item with `status SKIPPED`, `raw = { line, code }`, `message = code`. It is not counted in `totalRows`.
 
@@ -119,7 +120,7 @@ Rules:
 2. **Prisma.** Models, enums, migration `*_import_tables`. Schema integration test (cascade from user and job, unique `importJobId + rowIndex`) next to `notifications` schema tests.
 3. **Domain.** `shelf-detector.ts` and `import-mapping.ts` (`validateMapping`) with unit tests over the SPEC 53 `goodreads-export.csv` fixture.
 4. **Repository and service.** `imports.repository.ts` (Prisma only: create job with items in one transaction, delete an `AWAITING_MAPPING` job, find by id and user, set mapping and `QUEUED` with a status guard, count items by status) and `imports.service.ts` (parse, limits, one-open-job rule, DTO mapping).
-5. **Controller and module.** `imports.controller.ts` with `FileInterceptor('file', { storage: memoryStorage, limits: { fileSize: 5 MB } })`, `SessionGuard` and `UserThrottlerGuard`, `ZodValidationPipe` on the id param and the mapping body. `imports.module.ts` registered in the app module. Add `multer` and `@types/multer`. Integration tests (see criteria).
+5. **Controller and module.** `imports.controller.ts` with `CsvUploadInterceptor` (multer directly, memory storage, field `file`, 5 MB limit; `LIMIT_FILE_SIZE` becomes 413 `IMPORT_FILE_TOO_LARGE`, any other upload error 400 `IMPORT_FILE_INVALID`, so both answer problem+json), `SessionGuard` and `UserThrottlerGuard`, `ZodValidationPipe` on the id param and the mapping body. `imports.module.ts` registered in the app module. Add `multer` and `@types/multer`. Integration tests (see criteria).
 6. **Docs.** ARCHITECTURE, ROADMAP tick, spec status.
 7. **e2e.** `apps/e2e/tests/imports-api.spec.ts`, helper `apps/e2e/support/imports-api.ts`, fixture `apps/e2e/fixtures/goodreads-export.csv` (copy of the SPEC 53 fixture). Run only the new files.
 
@@ -129,38 +130,40 @@ Each step leaves the system green and is committed on its own.
 
 Upload (`POST /v1/imports/goodreads`):
 
-- [ ] 201 with an `ImportJobDto`: status `AWAITING_MAPPING`, `totalRows` 10 for `goodreads-export.csv`, counters 0, `skippedCount` 0.
-- [ ] The job has one `PENDING` item per parsed row, `rowIndex` 1 to 10, `raw` holding the typed row.
-- [ ] `shelves` lists every distinct shelf of the file with `name`, `count`, `exclusive`, and `target` equal to the SPEC 53 default (`read` is `STATUS READ`, `dnf` is `STATUS ABANDONED`, a custom shelf is `TAG`).
-- [ ] A file with a row that has no title and a row with rating `7` stores those rows as `SKIPPED` items with `message` `MISSING_TITLE` / `INVALID_RATING`, `skippedCount` 2, and `totalRows` counts only the good rows.
-- [ ] A CSV without `Exclusive Shelf` returns 400 `IMPORT_FILE_INVALID` naming the missing column, and stores nothing.
-- [ ] A file with no parsed rows, or a non-CSV binary file, returns 400 `IMPORT_FILE_INVALID`, and stores nothing.
-- [ ] A file over 5 MB returns 413 `IMPORT_FILE_TOO_LARGE`; a file with more than 5000 rows returns 400 `IMPORT_TOO_MANY_ROWS`. Nothing is stored.
-- [ ] A request with no `file` field returns 400 `IMPORT_FILE_INVALID`.
-- [ ] A second upload while the user's job is `AWAITING_MAPPING` replaces it: the old job and its items are gone, the new one exists.
-- [ ] A second upload while the user's job is `QUEUED` or `RUNNING` returns 409 `IMPORT_IN_PROGRESS` and changes nothing. A `COMPLETED` or `FAILED` job does not block.
-- [ ] Without a session: 401, and nothing stored.
+- [x] 201 with an `ImportJobDto`: status `AWAITING_MAPPING`, `totalRows` 10 for `goodreads-export.csv`, counters 0, `skippedCount` 0.
+- [x] The job has one `PENDING` item per parsed row, `rowIndex` 1 to 10, `raw` holding the typed row.
+- [x] `shelves` lists every distinct shelf of the file with `name`, `count`, `exclusive`, and `target` equal to the SPEC 53 default (`read` is `STATUS READ`, `dnf` is `STATUS ABANDONED`, a custom shelf is `TAG`).
+- [x] A file with a row that has no title and a row with rating `7` stores those rows as `SKIPPED` items with `message` `MISSING_TITLE` / `INVALID_RATING`, `skippedCount` 2, and `totalRows` counts only the good rows.
+- [x] A CSV without `Exclusive Shelf` returns 400 `IMPORT_FILE_INVALID` naming the missing column, and stores nothing.
+- [x] A file with no parsed rows, or a non-CSV binary file, returns 400 `IMPORT_FILE_INVALID`, and stores nothing.
+- [x] A file over 5 MB returns 413 `IMPORT_FILE_TOO_LARGE`; a file with more than 5000 rows returns 400 `IMPORT_TOO_MANY_ROWS`. Nothing is stored.
+- [x] A request with no `file` field returns 400 `IMPORT_FILE_INVALID`.
+- [x] A second upload while the user's job is `AWAITING_MAPPING` replaces it: the old job and its items are gone, the new one exists.
+- [x] A second upload while the user's job is `QUEUED` or `RUNNING` returns 409 `IMPORT_IN_PROGRESS` and changes nothing. A `COMPLETED` or `FAILED` job does not block.
+- [x] Without a session: 401, and nothing stored.
 
 Mapping (`PUT /v1/imports/{id}/mapping`):
 
-- [ ] A mapping with exactly the detected keys returns 200 with the job `QUEUED`, and `shelves[].target` shows the saved mapping (a changed shelf shows the new target).
-- [ ] A missing key, an unknown key, or an invalid target returns 400 `IMPORT_MAPPING_INVALID` (or the Zod validation error for a malformed body), and the job stays `AWAITING_MAPPING`.
-- [ ] A second PUT on a `QUEUED` job returns 409 `IMPORT_NOT_AWAITING_MAPPING` and keeps the first mapping.
-- [ ] Two parallel PUTs: exactly one gets 200, the other 409.
-- [ ] Another user's job returns 404 `IMPORT_NOT_FOUND`, and the job is unchanged. An id that does not exist returns the same 404. A non-UUID id returns 400.
-- [ ] Without a session: 401.
+- [x] A mapping with exactly the detected keys returns 200 with the job `QUEUED`, and `shelves[].target` shows the saved mapping (a changed shelf shows the new target).
+- [x] A missing key, an unknown key, or an invalid target returns 400 `IMPORT_MAPPING_INVALID` (or the Zod validation error for a malformed body), and the job stays `AWAITING_MAPPING`.
+- [x] A second PUT on a `QUEUED` job returns 409 `IMPORT_NOT_AWAITING_MAPPING` and keeps the first mapping.
+- [x] Two parallel PUTs: exactly one gets 200, the other 409.
+- [x] Another user's job returns 404 `IMPORT_NOT_FOUND`, and the job is unchanged. An id that does not exist returns the same 404. A non-UUID id returns 400.
+- [x] Without a session: 401.
 
 Status (`GET /v1/imports/{id}`):
 
-- [ ] The owner gets the same `ImportJobDto` as after upload or PUT.
-- [ ] Another user, or an unknown id: 404 `IMPORT_NOT_FOUND`. Without a session: 401.
+- [x] The owner gets the same `ImportJobDto` as after upload or PUT.
+- [x] Another user, or an unknown id: 404 `IMPORT_NOT_FOUND`. Without a session: 401.
 
 General:
 
-- [ ] Deleting the user deletes their jobs and items.
-- [ ] `POST` and `PUT` count against the `writes` rate-limit bucket.
-- [ ] No library, catalog, reading or notification row is created by any of these calls.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] Deleting the user deletes their jobs and items.
+- [x] `POST` and `PUT` count against the `writes` rate-limit bucket: the controller uses `UserThrottlerGuard` with no named bucket, like every other mutating controller; the 429 behavior is covered by `rate-limit.integration.test.ts`, not repeated here.
+- [x] Two parallel uploads by one user leave exactly one job.
+- [x] An unknown id is 404 `IMPORT_NOT_FOUND`; a non-UUID id is 400 `VALIDATION_ERROR`. `GET` has no rate-limit bucket.
+- [x] No library, catalog, reading or notification row is created by any of these calls.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
 
 ### UI states
 
@@ -192,7 +195,7 @@ N/A: no screen or component changes. S15 is built in M11.4.
 | --- | --- |
 | Large upload held in memory | Hard 5 MB limit in `multer`, checked before parsing; 413 on overflow |
 | Two requests race on `PUT mapping` | The update is guarded by `status = AWAITING_MAPPING`; the loser gets 409; tested |
-| Upload and replace race | Delete of the old job and create of the new one run in one transaction; a unique open job is enforced by checking inside that transaction |
+| Upload and replace race | Delete of the old job and create of the new one run in one transaction taken under a per-user `pg_advisory_xact_lock`, so two parallel uploads leave one job; tested |
 | A CSV with a formula-looking cell stored in `raw` | `raw` is JSON and never rendered or exported as a spreadsheet by this spec |
 
 ## What is **not** in this spec
