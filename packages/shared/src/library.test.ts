@@ -9,6 +9,9 @@ import {
   updateLibraryBodySchema,
   archivedQuerySchema,
   archivedResponseSchema,
+  hiddenItemSchema,
+  hiddenQuerySchema,
+  hiddenResponseSchema,
 } from './library.js';
 
 describe('bookStatusSchema', () => {
@@ -183,7 +186,7 @@ describe('addToLibraryBodySchema', () => {
   });
 
   it('rejects a missing status or a bad ref', () => {
-    expect(addToLibraryBodySchema.safeParse({ workRef: 'ol:OL1W' }).success).toBe(false);
+    expect(addToLibraryBodySchema.safeParse({ workRef: 'nope' }).success).toBe(false);
     expect(parse({ workRef: 'OL1W' }).success).toBe(false);
     expect(parse({ editionRef: 'ol:OL1W' }).success).toBe(false);
   });
@@ -223,5 +226,24 @@ describe('updateLibraryBodySchema rating (SPEC 28)', () => {
     for (const rating of [-1, 101, 1.5, '80']) {
       expect(updateLibraryBodySchema.safeParse({ rating }).success).toBe(false);
     }
+  });
+});
+
+describe('hidden list schemas (SPEC 44)', () => {
+  it('pages like the archived list', () => {
+    expect(hiddenQuerySchema.parse({})).toEqual({ limit: 24 });
+    expect(hiddenQuerySchema.safeParse({ limit: '61' }).success).toBe(false);
+  });
+
+  it('accepts a page of items', () => {
+    const item = {
+      userBookId: '00000000-0000-4000-8000-000000000001',
+      workRef: '00000000-0000-4000-8000-000000000002',
+      title: 'Dracula',
+      authors: ['Bram Stoker'],
+      coverUrl: null,
+    };
+    expect(hiddenResponseSchema.safeParse({ items: [item], nextCursor: null }).success).toBe(true);
+    expect(hiddenItemSchema.safeParse({ ...item, workRef: 'nope' }).success).toBe(false);
   });
 });
