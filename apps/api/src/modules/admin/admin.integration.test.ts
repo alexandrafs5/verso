@@ -4,7 +4,8 @@ import {
   problemSchema,
 } from '@verso/shared';
 import type request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { type AdminTestApp, bootAdminApp } from './admin.test-support.js';
 
 const TAG = `adm${Date.now().toString(36)}`;
@@ -254,6 +255,100 @@ describe('Admin manual books: approve and reject (HTTP, real Postgres)', () => {
       404,
       'CATALOG_NOT_FOUND',
     );
+  });
+
+  const notificationsOf = async (who: { cookie: string }) =>
+    (
+      (await t.get('/notifications', who.cookie)).body as {
+        items: Array<{ type: string; actor: unknown; data: unknown; readAt: string | null }>;
+      }
+    ).items.filter((n) => n.type === 'MANUAL_BOOK_APPROVED');
+
+  it('approve tells the creator once, with the work id and title, and nobody else', async () => {
+    const workRef = await createBook('Notify me');
+    const before = (await notificationsOf(creator)).length;
+    const othersBefore = (await notificationsOf(other)).length;
+
+    expect((await t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie)).status).toBe(204);
+    const mine = (await notificationsOf(creator)).filter(
+      (n) => (n.data as { workId: string }).workId === workRef,
+    );
+    expect((await notificationsOf(creator)).length).toBe(before + 1);
+    expect(mine).toEqual([
+      expect.objectContaining({
+        actor: null,
+        data: { workId: workRef, title: `${TAG2} Notify me` },
+        readAt: null,
+      }),
+    ]);
+    expect(await notificationsOf(other)).toHaveLength(othersBefore);
+    const count = await t.get('/notifications/unread-count', creator.cookie);
+    expect((count.body as { count: number }).count).toBeGreaterThanOrEqual(1);
+
+    await t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie);
+    expect(await notificationsOf(creator)).toHaveLength(before + 1);
+  });
+
+  it('reject writes no notification', async () => {
+    const before = (await notificationsOf(creator)).length;
+    const workRef = await createBook('No notice');
+    await t.post(`/admin/manual-books/${workRef}/reject`, admin.cookie);
+    expect(await notificationsOf(creator)).toHaveLength(before);
+  });
+
+  it('approve works when the creator is gone and writes nothing', async () => {
+    const gone = await t.createSession();
+    const res = await t.post('/books/manual', gone.cookie, {
+      title: `${TAG2} Orphan`,
+      authors: [`${TAG2} Ana`],
+    });
+    const workRef = (res.body as { workRef: string }).workRef;
+    await t.prisma.work.update({ where: { id: workRef }, data: { createdById: null } });
+    const before = await t.prisma.notification.count({ where: { type: 'MANUAL_BOOK_APPROVED' } });
+
+    expect((await t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie)).status).toBe(204);
+    expect(await t.prisma.notification.count({ where: { type: 'MANUAL_BOOK_APPROVED' } })).toBe(
+      before,
+    );
+  });
+
+  it('notifies an admin who approves their own book', async () => {
+    const res = await t.post('/books/manual', admin.cookie, {
+      title: `${TAG2} Mine`,
+      authors: [`${TAG2} Ana`],
+    });
+    const workRef = (res.body as { workRef: string }).workRef;
+    await t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie);
+    expect(await notificationsOf(admin)).toHaveLength(1);
+  });
+
+  it('keeps the approve when the notification cannot be written', async () => {
+    const workRef = await createBook('Listener fails');
+    const spy = vi
+      .spyOn(t.app.get(NotificationsService), 'notify')
+      .mockRejectedValueOnce(new Error('boom'));
+    try {
+      expect((await t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie)).status).toBe(
+        204,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    const work = await t.prisma.work.findUniqueOrThrow({ where: { id: workRef } });
+    expect(work).toMatchObject({ catalogStatus: 'PUBLIC', reviewStatus: 'APPROVED' });
+  });
+
+  it('writes one notification when approve and reject race', async () => {
+    const workRef = await createBook('Race notice');
+    const before = (await notificationsOf(creator)).length;
+    const results = await Promise.all([
+      t.post(`/admin/manual-books/${workRef}/approve`, admin.cookie),
+      t.post(`/admin/manual-books/${workRef}/reject`, admin.cookie),
+    ]);
+    const approved = await t.prisma.work.findUniqueOrThrow({ where: { id: workRef } });
+    const expected = approved.reviewStatus === 'APPROVED' ? 1 : 0;
+    expect(results.map((r) => r.status).sort()).toEqual([204, 409]);
+    expect(await notificationsOf(creator)).toHaveLength(before + expected);
   });
 
   it('lets only one of two simultaneous actions win', async () => {

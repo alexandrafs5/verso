@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   followAcceptedDraft,
   followRequestDraft,
+  manualBookApprovedDraft,
   newFollowerDraft,
 } from './notification-drafts.js';
 
@@ -37,5 +38,18 @@ describe('notification drafts', () => {
     expect(followRequestDraft({ requesterId: 'a', targetId: 'a', requestId: 'r' })).toBeNull();
     expect(newFollowerDraft({ followerId: 'a', followingId: 'a' })).toBeNull();
     expect(followAcceptedDraft({ followerId: 'a', followingId: 'a' })).toBeNull();
+  });
+
+  it('addresses an approved manual book to its creator, with no actor', () => {
+    expect(manualBookApprovedDraft({ workId: 'w1', title: 'My Book', creatorId: 'c' })).toEqual({
+      userId: 'c',
+      type: 'MANUAL_BOOK_APPROVED',
+      actorId: null,
+      data: { workId: 'w1', title: 'My Book' },
+    });
+  });
+
+  it('writes nothing when the creator is gone', () => {
+    expect(manualBookApprovedDraft({ workId: 'w1', title: 'T', creatorId: null })).toBeNull();
   });
 });

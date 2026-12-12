@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   type AdminManualBookDetail,
   type AdminManualBookList,
@@ -8,6 +9,7 @@ import {
   ErrorCode,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import { emitManualBookApproved } from '../../common/events/manual-book-events.js';
 import { nextReviewStatus, type ReviewAction } from './domain/review-transition.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import type { AuthUser } from '../auth/index.js';
@@ -26,6 +28,7 @@ export class AdminManualBooksService {
   constructor(
     @Inject(AdminManualBooksRepository) private readonly repo: AdminManualBooksRepository,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(EventEmitter2) private readonly events: EventEmitter2,
   ) {}
 
   async list(status: AdminManualBookStatus): Promise<AdminManualBookList> {
@@ -39,18 +42,24 @@ export class AdminManualBooksService {
     return toDetail(row);
   }
 
-  /** Makes the book public. Nothing else changes: the notification is M10.3. */
+  /** Makes the book public, then tells its creator (SPEC 52). */
   async approve(workId: string): Promise<void> {
-    const next = await this.transition(workId, 'approve');
+    const { next, row } = await this.transition(workId, 'approve');
     if (next !== 'APPROVED') throw notPending();
-    await this.finish(
+    this.finish(
       await this.repo.decide(workId, { reviewStatus: 'APPROVED', catalogStatus: 'PUBLIC' }),
     );
+    // After the commit: a listener error never turns the approve into a failure.
+    await emitManualBookApproved(this.events, {
+      workId,
+      title: row.title,
+      creatorId: row.createdById,
+    });
   }
 
   /** The book stays private; its creator and holders keep it. */
   async reject(workId: string): Promise<void> {
-    const next = await this.transition(workId, 'reject');
+    const { next } = await this.transition(workId, 'reject');
     if (next !== 'REJECTED') throw notPending();
     await this.finish(await this.repo.decide(workId, { reviewStatus: 'REJECTED' }));
   }
@@ -61,7 +70,7 @@ export class AdminManualBooksService {
    * own writes; if the merge then fails, the saved work stays, a normal public work.
    */
   async merge(admin: AuthUser, workId: string, body: AdminMergeBody): Promise<AdminMergeResult> {
-    const next = await this.transition(workId, 'merge');
+    const { next } = await this.transition(workId, 'merge');
     if (next !== 'MERGED') throw notPending();
 
     const target = await this.resolveTarget(admin, workId, body.targetWorkRef);
@@ -103,7 +112,7 @@ export class AdminManualBooksService {
     if (!row) throw notFound();
     const next = nextReviewStatus(row.reviewStatus, action);
     if (!next) throw notPending();
-    return next;
+    return { next, row };
   }
 
   /** The conditional update lost a race when it changed nothing. */
