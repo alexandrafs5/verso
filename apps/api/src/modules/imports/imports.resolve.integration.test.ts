@@ -119,6 +119,19 @@ describe('Resolving import review rows (HTTP, real Postgres)', () => {
     expect(book?.edition?.isbn13).toBeNull();
   });
 
+  it('still creates the manual book when the ISBN is not valid', async () => {
+    const { jobId, itemId } = await reviewJob(alice.cookie);
+    const { raw } = await itemOf(itemId);
+    await t.prisma.importItem.update({
+      where: { id: itemId },
+      data: { raw: { ...(raw as object), isbn13: '9780000000000', isbn10: null } },
+    });
+    const res = await resolve(alice.cookie, jobId, itemId, { action: 'MANUAL' });
+    expect(res.status).toBe(200);
+    const [book] = await booksOf(alice.id);
+    expect(book?.edition?.isbn13).toBeNull();
+  });
+
   it('adds the picked work with the row data, once even in parallel', async () => {
     const workRef = await manualBook(alice.cookie, 'Picked work');
     const { jobId, itemId } = await reviewJob(alice.cookie);

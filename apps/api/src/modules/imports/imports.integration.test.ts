@@ -365,7 +365,11 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
   it('cleanup deletes only the items of jobs finished before the cutoff', async () => {
     const cutoff = new Date('2026-11-12T00:00:00.000Z');
     const service = t.app.get(ImportsService);
-    const finishedAt = async (cookie: string, status: 'COMPLETED' | 'RUNNING', date: string) => {
+    const finishedAt = async (
+      cookie: string,
+      status: 'COMPLETED' | 'RUNNING' | 'FAILED',
+      date: string,
+    ) => {
       const job = await uploaded(cookie);
       await t.prisma.importJob.update({
         where: { id: job.id },
@@ -377,12 +381,15 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
     const recent = await finishedAt(alice.cookie, 'COMPLETED', '2026-11-13T00:00:00.000Z');
     const running = await finishedAt(bob.cookie, 'RUNNING', '');
 
+    const failed = await finishedAt(alice.cookie, 'FAILED', '2026-11-11T00:00:00.000Z');
+
     await service.deleteItemsFinishedBefore(cutoff);
 
     const count = (importJobId: string) => t.prisma.importItem.count({ where: { importJobId } });
     expect(await count(old)).toBe(0);
     expect(await count(recent)).toBe(10);
     expect(await count(running)).toBe(10);
+    expect(await count(failed)).toBe(0);
     expect((await getJob(alice.cookie, old)).body).toMatchObject({
       reviewExpired: true,
       totalRows: 10,

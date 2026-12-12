@@ -2,7 +2,7 @@
 
 import { pickCoverTone, type WorkSummary } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { type RefObject, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -31,9 +31,17 @@ type FindBookDialogProps = {
   pending: boolean;
   onClose: () => void;
   onPick: (workRef: string) => void;
+  /** Where the focus goes on close: there is no `DialogTrigger`. */
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 };
 
-export function FindBookDialog({ title, pending, onClose, onPick }: FindBookDialogProps) {
+export function FindBookDialog({
+  title,
+  pending,
+  onClose,
+  onPick,
+  returnFocusRef,
+}: FindBookDialogProps) {
   const t = useTranslations('importPage.find');
   const tCommon = useTranslations('common');
   const tAdmin = useTranslations('admin');
@@ -43,7 +51,11 @@ export function FindBookDialog({ title, pending, onClose, onPick }: FindBookDial
   const [selected, setSelected] = useState<WorkSummary | null>(null);
   const debounced = useDebouncedValue(text, SEARCH_DEBOUNCE_MS);
   const query = useSearchBooks({ q: debounced, minLength: MIN_QUERY, keepPrevious: true });
-  const works = flattenSearchPages(query.data?.pages).items;
+  // The folded matches too (SPEC 17): an unmatched book is often the obscure one.
+  const found = flattenSearchPages(query.data?.pages);
+  const works = [...found.items, ...found.moreMatches];
+  // A choice that left the results cannot be sent.
+  const picked = works.find((work) => work.ref === selected?.ref);
   const typed = text.trim().length >= MIN_QUERY;
 
   let status = '';
@@ -52,7 +64,14 @@ export function FindBookDialog({ title, pending, onClose, onPick }: FindBookDial
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent closeLabel={t('close')} className="max-w-[560px]">
+      <DialogContent
+        closeLabel={t('close')}
+        className="max-w-[560px]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('help')}</DialogDescription>
@@ -105,7 +124,7 @@ export function FindBookDialog({ title, pending, onClose, onPick }: FindBookDial
                     type="radio"
                     name={groupName}
                     className="size-4 shrink-0 accent-(--accent)"
-                    checked={selected?.ref === work.ref}
+                    checked={picked?.ref === work.ref}
                     onChange={() => setSelected(work)}
                   />
                   <BookCover
@@ -132,10 +151,10 @@ export function FindBookDialog({ title, pending, onClose, onPick }: FindBookDial
         ) : null}
         <DialogFooter>
           <Button
-            disabled={!selected}
+            disabled={!picked}
             aria-disabled={pending}
             onClick={() => {
-              if (selected && !pending) onPick(selected.ref);
+              if (picked && !pending) onPick(picked.ref);
             }}
           >
             {pending ? t('adding') : t('add')}

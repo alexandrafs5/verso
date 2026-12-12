@@ -16,7 +16,7 @@ import {
   type ResolveImportItemBody,
   resolveImportItemResponseSchema,
 } from '@verso/shared';
-import { api } from '@/lib/api-client';
+import { api, ApiError } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 
 export const IMPORTS_PATH = '/api/v1/imports';
@@ -56,6 +56,13 @@ export function useSaveMapping(jobId: string) {
     mutationFn: (body: ImportMappingBody) =>
       api.put(`${IMPORTS_PATH}/${jobId}/mapping`, importJobSchema, body),
     onSuccess: (job) => storeJob(queryClient, job),
+    // Started or replaced in another tab: show the job as it is now.
+    onError: (error) => {
+      const code = error instanceof ApiError ? error.code : null;
+      if (code === 'IMPORT_NOT_AWAITING_MAPPING' || code === 'IMPORT_NOT_FOUND') {
+        return queryClient.invalidateQueries({ queryKey: queryKeys.importLatest });
+      }
+    },
   });
 }
 

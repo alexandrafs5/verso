@@ -69,9 +69,14 @@ test.describe('Goodreads import screens (M11.4)', () => {
     await expect(review.getByRole('listitem')).toHaveCount(2);
     await expect(figures(page)).toContainText('7');
 
-    // Pick the right book for another.
-    await page.getByRole('button', { name: 'Find the right book: The Unwritten Tome' }).click();
+    // Pick the right book for another. Closing the dialog gives the focus back.
+    const find = page.getByRole('button', { name: 'Find the right book: The Unwritten Tome' });
     const dialog = page.getByRole('dialog');
+    await find.click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(find).toBeFocused();
+    await find.click();
     await dialog.getByRole('searchbox', { name: 'Search for a book' }).fill('Pedro Paramo');
     await dialog
       .getByRole('radio', { name: /Pedro Páramo/ })

@@ -73,13 +73,17 @@ export class ImportResolver {
         review: plan.review,
         tags: plan.tags,
       });
+      // Inside the try: a claimed row never stays out of the list with its counters unmoved.
+      await this.repo.finishReviewItem(
+        importJobId,
+        itemId,
+        result.outcome === 'ADDED' ? result.userBookId : null,
+      );
     } catch (error) {
       await this.repo.releaseReviewItem(importJobId, itemId);
       throw error;
     }
 
-    const userBookId = result.outcome === 'ADDED' ? result.userBookId : null;
-    await this.repo.finishReviewItem(importJobId, itemId, userBookId);
     const updated = await this.repo.find(userId, importJobId);
     if (!updated) throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.IMPORT_NOT_FOUND);
     return {

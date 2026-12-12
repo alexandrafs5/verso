@@ -91,6 +91,7 @@ function ReviewRow({ jobId, item, onResolved }: ReviewRowProps) {
   const tCommon = useTranslations('common');
   const resolve = useResolveItem(jobId);
   const [finding, setFinding] = useState(false);
+  const findButton = useRef<HTMLButtonElement>(null);
   const pending = resolve.isPending;
 
   // `mutateAsync`: the row is gone once the list reloads, and the callbacks of `mutate` with it.
@@ -131,18 +132,24 @@ function ReviewRow({ jobId, item, onResolved }: ReviewRowProps) {
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
+        {/* aria-disabled keeps keyboard focus while the request runs and when it fails. */}
         <Button
+          ref={findButton}
           size="sm"
-          disabled={pending}
+          className="aria-disabled:opacity-50"
+          aria-disabled={pending}
           aria-label={t('findNamed', { title: item.title })}
-          onClick={() => setFinding(true)}
+          onClick={() => {
+            if (!pending) setFinding(true);
+          }}
         >
           {t('find')}
         </Button>
         <Button
           size="sm"
           variant="secondary"
-          disabled={pending}
+          className="aria-disabled:opacity-50"
+          aria-disabled={pending}
           aria-label={t('keepNamed', { title: item.title })}
           onClick={() => void run({ action: 'MANUAL' })}
         >
@@ -155,6 +162,7 @@ function ReviewRow({ jobId, item, onResolved }: ReviewRowProps) {
           pending={pending}
           onClose={() => setFinding(false)}
           onPick={(workRef) => void run({ action: 'PICK', workRef })}
+          returnFocusRef={findButton}
         />
       ) : null}
     </li>

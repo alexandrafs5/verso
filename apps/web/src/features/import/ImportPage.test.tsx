@@ -167,6 +167,55 @@ describe('ImportPage', () => {
     expect(screen.getByText('Book 1')).toBeInTheDocument();
   });
 
+  it('gives the focus back when the dialog closes, and offers the folded matches', async () => {
+    const work = (ref: string, title: string) => ({
+      ref,
+      title,
+      authors: [],
+      coverUrl: null,
+      firstPublishYear: null,
+      editionCount: 1,
+      libraryStatus: null,
+    });
+    mockApi({
+      'GET /api/v1/imports/latest': latest(job({ status: 'COMPLETED', needsReviewCount: 1 })),
+      [`GET /api/v1/imports/${JOB}/items`]: () => json({ items: [row(1)], nextCursor: null }),
+      'GET /api/v1/search/books': () =>
+        json({
+          items: [work('ol:OL1W', 'Popular')],
+          moreMatches: [work('ol:OL2W', 'Obscure')],
+          nextCursor: null,
+        }),
+    });
+    const ui = userEvent.setup();
+    open();
+    const find = await screen.findByRole('button', { name: 'Find the right book: Book 1' });
+
+    await ui.click(find);
+    expect(await screen.findByRole('radio', { name: /Obscure/ })).toBeInTheDocument();
+    await ui.keyboard('{Escape}');
+
+    await waitFor(() => expect(find).toHaveFocus());
+  });
+
+  it('shows the running job when the mapping was already confirmed elsewhere', async () => {
+    let current = job();
+    mockApi({
+      'GET /api/v1/imports/latest': () => json({ job: current }),
+      [`PUT /api/v1/imports/${JOB}/mapping`]: () => {
+        current = job({ status: 'RUNNING' });
+        return problem(409, 'IMPORT_NOT_AWAITING_MAPPING');
+      },
+    });
+    const ui = userEvent.setup();
+    open();
+    await heading(t.headings.mapping);
+
+    await ui.click(screen.getByRole('button', { name: t.mapping.start }));
+
+    expect(await heading(t.headings.progress)).toBeInTheDocument();
+  });
+
   it('says when everything matched, and when the list expired', async () => {
     mockApi({
       'GET /api/v1/imports/latest': latest(job({ status: 'COMPLETED' })),
