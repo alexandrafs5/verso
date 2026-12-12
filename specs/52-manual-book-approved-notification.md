@@ -1,6 +1,6 @@
 # SPEC 52 — MANUAL_BOOK_APPROVED notification (M10.3)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 48 (notifications), SPEC 50 (manual books), SPEC 51 (admin queue)
 > **Date:** 2026-12-12
 > **Objective:** When an admin approves a manual book, the user who created it gets one in-app `MANUAL_BOOK_APPROVED` notification that links to the now public work page.
