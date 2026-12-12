@@ -3,7 +3,7 @@ import { importJobSchema, type ImportJobDto } from '@verso/shared';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ORIGIN, type AdminTestApp, bootAdminApp } from '../admin/admin.test-support.js';
-import { InMemoryJobQueue } from '../../infra/jobs/in-memory-job-queue.js';
+import type { InMemoryJobQueue } from '../../infra/jobs/in-memory-job-queue.js';
 import { JOB_QUEUE } from '../../infra/jobs/job-queue.js';
 import { IMPORT_GOODREADS_JOB } from './import-runner.js';
 import { importJobKey } from './imports.tick-task.js';
