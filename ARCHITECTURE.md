@@ -480,7 +480,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** push (F1.5), the admin queue and the manual book approval notification (M10.2, M10.3), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -521,8 +521,8 @@ Conventions:
 | GET | `/v1/authors/{ref}` | Author page with works |
 | GET | `/v1/series/{id}` | Series page. `id` is a UUID (local series) or `ol:<name>` (derived from Open Library subjects) |
 | GET | `/v1/isbn/{isbn}` | Barcode scan → work ref |
-| POST | `/v1/books/manual` | Create manual book (private, review PENDING) |
-| POST | `/v1/books/manual/cover-upload-url` | Signed upload URL |
+| POST | `/v1/books/manual` | Create a manual book (SPEC 50, `ManualBookService` in the `catalog` module). Body `{ title, authors[1-10], pageCount?, isbn?, publisher?, year?, language?, description?, genres? (slugs of the fixed list, max 5), series? { name, position? }, coverPath? }`. One transaction creates a `Work` (`source` MANUAL, `catalogStatus` PRIVATE, `reviewStatus` PENDING, `createdById` the caller), one `Edition` (`format` OTHER), a new `Author` row per name and a new `Series` row for a series name (no matching by name). A valid ISBN-10 is stored with its ISBN-13. 201 `{ workRef, editionRef }` (bare UUIDs). 400 `VALIDATION_ERROR` or `INVALID_ISBN`; 403 `FORBIDDEN` for a `coverPath` that is not under `covers/{callerId}/`; 409 `MANUAL_ISBN_TAKEN`; 401 without a session. The creator reads and adds it (`canView`); everyone else gets 404 `CATALOG_NOT_FOUND`, and search never lists it. `writes` bucket |
+| POST | `/v1/books/manual/cover-upload-url` | Signed cover upload (SPEC 50). Body `{ contentType (image/jpeg, image/png or image/webp), size (up to 2 MiB) }`. 200 `{ path, uploadUrl, token }` with `path` `covers/{userId}/{uuid}.{jpg|png|webp}`; 503 `STORAGE_UNAVAILABLE` when storage is not configured. `writes` bucket |
 
 **Library, reading, annotations, reviews**
 
