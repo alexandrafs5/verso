@@ -1,6 +1,6 @@
 # SPEC 51 — Admin queue for manual books: approve, reject, merge (M10.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 06 (guards), SPEC 14, SPEC 20, SPEC 50
 > **Date:** 2026-12-12
 > **Objective:** Let the admin list pending manual books, then approve (make public), reject (stay private) or merge one into an existing work, with merge moving every user's library data to the target in one transaction.
@@ -128,56 +128,56 @@ Each step leaves the system green and is committed on its own.
 
 API:
 
-- [ ] Every admin endpoint is 401 without a session and 403 for a `USER`.
-- [ ] `GET /v1/admin/manual-books` lists `PENDING` manual works oldest first with cover, title, authors, creator, date and `userCount`; `?status=REJECTED` lists rejected ones; any other status is 400.
-- [ ] `GET /v1/admin/manual-books/{id}` returns the detail; a public, Open Library or merged work is 404 `CATALOG_NOT_FOUND`.
-- [ ] Approve sets `catalogStatus = PUBLIC` and `reviewStatus = APPROVED`; any user can then read `GET /v1/works/{id}`; the work leaves the `PENDING` list.
-- [ ] Reject sets `reviewStatus = REJECTED`; the work stays 404 for every user except its creator and holders; the creator keeps it in their library.
-- [ ] Approve, reject or merge on a work that is not `PENDING` is 409 `REVIEW_NOT_PENDING`.
-- [ ] Merge sets `reviewStatus = MERGED` and `mergedIntoId` and answers `{ targetWorkRef, movedUsers }`.
-- [ ] After merge, no `UserBook`, `Review` or `ProfileFavorite` row points at the source work.
-- [ ] A user who did not hold the target now holds it, with the same status, rating, readings, annotations, review and tags, on the target edition.
-- [ ] A user who held both keeps the target `UserBook` unchanged and gains the source readings renumbered after the target's, the source annotations and notes, and the source tags they lacked; the source review is kept only when the target has none.
-- [ ] If both `UserBook`s had an `IN_PROGRESS` reading, exactly one stays `IN_PROGRESS` (the target's) and the source one is `ABANDONED`.
-- [ ] A favorite on both works leaves one favorite (the target).
-- [ ] An Open Library `ol:` target is saved by the merge; if the transaction fails afterwards, no user data has moved and the source stays `PENDING`.
-- [ ] Target equal to the source, private, pending or merged is 409 `MERGE_TARGET_INVALID`; a `targetEditionRef` of another work is 409 `EDITION_NOT_IN_WORK`; nothing changes in any failure.
-- [ ] Merge, approve and reject count against the `writes` rate-limit bucket.
+- [x] Every admin endpoint is 401 without a session and 403 for a `USER`.
+- [x] `GET /v1/admin/manual-books` lists `PENDING` manual works oldest first with cover, title, authors, creator, date and `userCount`; `?status=REJECTED` lists rejected ones; any other status is 400.
+- [x] `GET /v1/admin/manual-books/{id}` returns the detail; a public, Open Library or merged work is 404 `CATALOG_NOT_FOUND`.
+- [x] Approve sets `catalogStatus = PUBLIC` and `reviewStatus = APPROVED`; any user can then read `GET /v1/works/{id}`; the work leaves the `PENDING` list.
+- [x] Reject sets `reviewStatus = REJECTED`; the work stays 404 for every user except its creator and holders; the creator keeps it in their library.
+- [x] Approve, reject or merge on a work that is not `PENDING` is 409 `REVIEW_NOT_PENDING`.
+- [x] Merge sets `reviewStatus = MERGED` and `mergedIntoId` and answers `{ targetWorkRef, movedUsers }`.
+- [x] After merge, no `UserBook`, `Review` or `ProfileFavorite` row points at the source work.
+- [x] A user who did not hold the target now holds it, with the same status, rating, readings, annotations, review and tags, on the target edition.
+- [x] A user who held both keeps the target `UserBook` unchanged and gains the source readings renumbered after the target's, the source annotations and notes, and the source tags they lacked; the source review is kept only when the target has none.
+- [x] If both `UserBook`s had an `IN_PROGRESS` reading, exactly one stays `IN_PROGRESS` (the target's) and the source one is `ABANDONED`.
+- [x] A favorite on both works leaves one favorite (the target).
+- [x] An Open Library `ol:` target is saved by the merge; if the transaction fails afterwards, no user data has moved and the source stays `PENDING`.
+- [x] Target equal to the source, private, pending or merged is 409 `MERGE_TARGET_INVALID`; a `targetEditionRef` of another work is 409 `EDITION_NOT_IN_WORK`; nothing changes in any failure.
+- [x] Merge, approve and reject count against the `writes` rate-limit bucket.
 
 Web:
 
-- [ ] The avatar menu Admin link reaches the list for an admin; a normal user opening `/admin` or a detail route sees the not-found page.
-- [ ] The list shows one row per pending book with the five data points and links to the detail.
-- [ ] Approve asks for confirmation, then the book leaves the list and a toast confirms.
-- [ ] Reject asks for confirmation, then the book leaves the list and a toast confirms.
-- [ ] Merge stays disabled until a target is chosen; the dialog names the book, the target and the user count; after it the book leaves the list.
-- [ ] A failed action keeps the page and shows an error with a retry; a 409 shows that the book was already reviewed and offers the list.
-- [ ] The buttons are disabled while a request runs, so a double click sends one request.
-- [ ] Spanish copy for every new string; no hardcoded user-facing text; no emojis; icons have text labels.
-- [ ] Keyboard: list rows, search, results, buttons and dialogs reachable; dialogs trap focus and close with Escape; results are announced (`aria-live`); covers have alt text.
-- [ ] axe finds no violations on the list and the detail in light and dark.
+- [x] The avatar menu Admin link reaches the list for an admin; a normal user opening `/admin` or a detail route sees the not-found page.
+- [x] The list shows one row per pending book with the five data points and links to the detail.
+- [x] Approve asks for confirmation, then the book leaves the list and a toast confirms.
+- [x] Reject asks for confirmation, then the book leaves the list and a toast confirms.
+- [x] Merge stays disabled until a target is chosen; the dialog names the book, the target and the user count; after it the book leaves the list.
+- [x] A failed action keeps the page and shows an error with a retry; a 409 shows that the book was already reviewed and offers the list.
+- [x] The buttons are disabled while a request runs, so a double click sends one request.
+- [x] Spanish copy for every new string; no hardcoded user-facing text; no emojis; icons have text labels.
+- [x] Keyboard: list rows, search, results, buttons and dialogs reachable; dialogs trap focus and close with Escape; results are announced (`aria-live`); covers have alt text.
+- [x] axe finds no violations on the list and the detail in light and dark.
 
 ### UI states: Admin list (`/admin`)
 
-- [ ] **Normal:** rows with cover, title, authors, creator, date and user count.
-- [ ] **Loading:** skeleton rows, no layout jump.
-- [ ] **Empty:** "No books pending review".
-- [ ] **Error:** message with a retry.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only.
-- [ ] **Mobile:** rows stack, no horizontal scroll.
-- [ ] **Desktop:** table-like rows.
+- [x] **Normal:** rows with cover, title, authors, creator, date and user count.
+- [x] **Loading:** skeleton rows, no layout jump.
+- [x] **Empty:** "No books pending review".
+- [x] **Error:** message with a retry.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only.
+- [x] **Mobile:** rows stack, no horizontal scroll.
+- [x] **Desktop:** table-like rows.
 
 ### UI states: Admin detail (`/admin/manual-books/[workId]`)
 
-- [ ] **Normal:** book data, merge search, three actions.
-- [ ] **Loading:** skeleton for the data; the search shows its own pending state.
-- [ ] **Empty:** merge search with no results shows the existing "no results" copy and keeps Merge disabled.
-- [ ] **Error:** load failure with a retry; 404 shows not found with a link to the list.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only.
-- [ ] **Mobile:** data above, merge panel below, dialogs fit.
-- [ ] **Desktop:** two columns.
+- [x] **Normal:** book data, merge search, three actions.
+- [x] **Loading:** skeleton for the data; the search shows its own pending state.
+- [x] **Empty:** merge search with no results shows the existing "no results" copy and keeps Merge disabled.
+- [x] **Error:** load failure with a retry; 404 shows not found with a link to the list.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only.
+- [x] **Mobile:** data above, merge panel below, dialogs fit.
+- [x] **Desktop:** two columns.
 
 ### Tests that must pass
 

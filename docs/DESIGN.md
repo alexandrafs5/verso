@@ -392,6 +392,7 @@ Ratings convert from 5 stars to 0–100; read dates and read counts are imported
 - List of pending manual books: cover, title, author, creator, date, count of users who have it.
 - Detail: the book's data side by side with a search to find an existing work; actions **Approve** (becomes public), **Reject** (stays private), **Merge** into the selected work/edition (all users' readings move to it).
 - Empty: "No books pending review".
+- **Built (SPEC 51).** The list is `/admin` and the detail is `/admin/manual-books/{id}`. A normal reader opening either gets the not-found page. The list has a row per pending book (cover, title, authors, "Added by …", date, "N readers have it") with a Review link; loading rows are skeletons and a failed load has a retry. The detail has the book data on the left (two columns from tablet width) and the merge search and the three decisions on the right. The merge search needs 3 characters, lists results as radio choices, and keeps **Merge into selected book** disabled until one is chosen. **Approve**, **Reject** and **Merge** each ask in a dialog; the merge dialog names the target and the number of readers and says it cannot be undone. After a decision the page returns to the list with a toast; a book someone already reviewed shows that and returns to the list. A rejected book can be listed by the API but is not shown in the UI.
 
 ## Mobile as a PWA \[F1.5\]
 

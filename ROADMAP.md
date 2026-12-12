@@ -114,7 +114,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 ### M10. Manual books and admin
 
 - [x] **M10.1** S14 create manual book (cover upload or generated preview); private + review PENDING.
-- [ ] **M10.2** S16 admin queue: approve, reject, merge (single transaction moving all users' data) with integration tests.
+- [x] **M10.2** S16 admin queue: approve, reject, merge (single transaction moving all users' data) with integration tests.
 - [ ] **M10.3** MANUAL_BOOK_APPROVED notification.
 
 ### M11. Goodreads import and export
