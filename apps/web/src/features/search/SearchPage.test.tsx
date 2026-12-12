@@ -5,9 +5,9 @@ import { json, problem, renderWithProviders } from '../onboarding/test-utils';
 import { RECENT_SEARCHES_KEY, resetRecentSearchesMemory } from './recent-searches';
 import { SearchPage } from './SearchPage';
 
-const nav = vi.hoisted(() => ({ push: vi.fn(), search: '' }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), search: '' }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: nav.push }),
+  useRouter: () => ({ push: nav.push, replace: nav.replace }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -24,14 +24,24 @@ function work(ref: string, title: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-function stubFetch(handler: (url: string) => Response | Promise<Response>) {
+const noUsers = () => json({ items: [], nextCursor: null, total: 0 });
+
+/** Routes the user search to its own mock, so the book calls can be counted alone (SPEC 44). */
+function stubFetch(
+  handler: (url: string) => Response | Promise<Response>,
+  users: (url: string) => Response | Promise<Response> = noUsers,
+) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(handler(String(input))));
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  const usersMock = vi.fn((input: RequestInfo | URL) => Promise.resolve(users(String(input))));
+  vi.stubGlobal('fetch', (input: RequestInfo | URL) =>
+    String(input).startsWith('/api/v1/search/users') ? usersMock(input) : fetchMock(input),
+  );
+  return Object.assign(fetchMock, { users: usersMock });
 }
 
 beforeEach(() => {
   nav.push.mockReset();
+  nav.replace.mockReset();
   nav.search = '';
   window.localStorage.clear();
   resetRecentSearchesMemory();
@@ -68,7 +78,7 @@ describe('SearchPage', () => {
     expect(screen.getByRole('button', { name: 'Want to read: Pedro Páramo' })).toBeVisible();
     // The control sits beside the row link, never inside it.
     expect(document.querySelector('a button')).toBeNull();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Books2', 'Users (0)']);
   });
 
   it('adds from a row, then shows the status and links the saved work without a request', async () => {
@@ -343,5 +353,101 @@ describe('SearchPage', () => {
     renderWithProviders(<SearchPage />);
     await screen.findByRole('link', { name: /Dune/ });
     expect(screen.getByRole('status')).toHaveTextContent('1 result loaded');
+  });
+
+  describe('Users tab (SPEC 44)', () => {
+    const user = (n: number, extra: Record<string, unknown> = {}) => ({
+      id: `u${n}`,
+      username: `ali${n}`,
+      name: `Ali ${n}`,
+      image: null,
+      profileVisibility: 'PUBLIC',
+      ...extra,
+    });
+    const books = () =>
+      json({ items: [work('ol:OL1W', 'Pedro Páramo')], moreMatches: [], nextCursor: null });
+
+    it('shows the users count and switches tabs through the URL', async () => {
+      nav.search = 'q=ali';
+      stubFetch(books, () => json({ items: [user(1), user(2)], nextCursor: null, total: 7 }));
+      renderWithProviders(<SearchPage />);
+      const tab = await screen.findByRole('tab', { name: 'Users (7)' });
+      expect(screen.getByRole('tab', { name: /^Books/ })).toHaveAttribute('aria-selected', 'true');
+      await userEvent.click(tab);
+      expect(nav.replace).toHaveBeenCalledWith('/search?q=ali&tab=users');
+    });
+
+    it('lists users linking to their profiles, with the private badge and Load more', async () => {
+      nav.search = 'q=ali&tab=users';
+      const fetchMock = stubFetch(books, (url) =>
+        url.includes('cursor=')
+          ? json({ items: [user(3)], nextCursor: null, total: 3 })
+          : json({
+              items: [user(1), user(2, { profileVisibility: 'PRIVATE' })],
+              nextCursor: 'c1',
+              total: 3,
+            }),
+      );
+      renderWithProviders(<SearchPage />);
+      const link = await screen.findByRole('link', { name: /Ali 1/ });
+      expect(link).toHaveAttribute('href', '/u/ali1');
+      expect(screen.getByRole('tab', { name: 'Users (3)' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(screen.getByRole('link', { name: /Ali 2/ })).toHaveTextContent('Private');
+      await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(await screen.findByRole('link', { name: /Ali 3/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+      expect(String(fetchMock.users.mock.calls.at(-1)?.[0])).toContain('cursor=c1');
+    });
+
+    it('moves between the tabs with the arrow keys', async () => {
+      nav.search = 'q=ali';
+      stubFetch(books);
+      renderWithProviders(<SearchPage />);
+      const booksTab = await screen.findByRole('tab', { name: /^Books/ });
+      booksTab.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(nav.replace).toHaveBeenCalledWith('/search?q=ali&tab=users');
+    });
+
+    it('shows the empty and error states', async () => {
+      nav.search = 'q=zzz&tab=users';
+      stubFetch(books);
+      renderWithProviders(<SearchPage />);
+      expect(await screen.findByText('No users match ‘zzz’')).toBeInTheDocument();
+    });
+
+    it('shows an error with Retry', async () => {
+      nav.search = 'q=ali&tab=users';
+      let fail = true;
+      stubFetch(books, () =>
+        fail ? problem(500, 'INTERNAL') : json({ items: [user(1)], nextCursor: null, total: 1 }),
+      );
+      renderWithProviders(<SearchPage />);
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      fail = false;
+      await userEvent.click(retry);
+      expect(await screen.findByRole('link', { name: /Ali 1/ })).toBeInTheDocument();
+    });
+
+    it('asks for 2 characters and sends no users request for 1', async () => {
+      nav.search = 'q=a&tab=users';
+      const fetchMock = stubFetch(books);
+      renderWithProviders(<SearchPage />);
+      expect(
+        await screen.findByText('Type at least 2 characters to search users'),
+      ).toBeInTheDocument();
+      expect(fetchMock.users).not.toHaveBeenCalled();
+    });
+
+    it('shows no tabs for a genre search', async () => {
+      nav.search = 'genre=Fiction';
+      stubFetch(books);
+      renderWithProviders(<SearchPage />);
+      await screen.findByRole('link', { name: /Pedro Páramo/ });
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    });
   });
 });

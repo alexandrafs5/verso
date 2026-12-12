@@ -10,6 +10,10 @@ import { focusRing } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 import { searchHref } from './search-href';
 import { SearchResultsList } from './SearchResultsList';
+import { panelId, SearchTabs, type SearchTab, tabId } from './SearchTabs';
+import { UsersResultsList } from './UsersResultsList';
+import { flattenSearchPages, useSearchBooks } from './use-search-books';
+import { useSearchUsers } from './use-search-users';
 import { useRecentSearches } from './use-recent-searches';
 
 /** Text from the URL that is usable as a query, or null. */
@@ -33,6 +37,17 @@ export function SearchPage() {
   const q = genreInvalid ? null : validQuery(rawQ, SEARCH_QUERY_MAX);
   // A genre alone is a valid search; the prompt shows only when neither is usable.
   const hasSearch = q !== null || genre !== undefined;
+
+  // Tabs show for a text search only: a genre is books only (SPEC 44).
+  const showTabs = q !== null && genre === undefined;
+  const tab: SearchTab = showTabs && params.get('tab') === 'users' ? 'users' : 'books';
+  const booksQuery = useSearchBooks({ q: q ?? '', genre, minLength: 1 });
+  const usersQuery = useSearchUsers({ q: q ?? '' });
+  const { items: bookItems } = flattenSearchPages(booksQuery.data?.pages);
+  const booksCount = booksQuery.data
+    ? `${bookItems.length}${booksQuery.hasNextPage ? '+' : ''}`
+    : undefined;
+  const usersCount = usersQuery.data?.pages[0]?.total;
 
   const [text, setText] = useState(rawQ);
   // Keep the field in step with the URL (back button, quick-results Enter).
@@ -99,7 +114,30 @@ export function SearchPage() {
 
       <div className="mt-6">
         {hasSearch ? (
-          <SearchResultsList q={q ?? undefined} genre={genre} />
+          <div>
+            <SearchTabs
+              active={tab}
+              showUsers={showTabs}
+              booksCount={booksCount}
+              usersCount={usersCount}
+              onSelect={(next) =>
+                router.replace(
+                  searchHref(q ?? '', undefined, next === 'users' ? 'users' : undefined),
+                )
+              }
+            />
+            <div
+              role={showTabs ? 'tabpanel' : undefined}
+              id={showTabs ? panelId(tab) : undefined}
+              aria-labelledby={showTabs ? tabId(tab) : undefined}
+            >
+              {tab === 'users' && q !== null ? (
+                <UsersResultsList q={q} />
+              ) : (
+                <SearchResultsList q={q ?? undefined} genre={genre} />
+              )}
+            </div>
+          </div>
         ) : recents.length > 0 ? (
           <div className="mt-1">
             <p className="text-[13px] text-muted">{t('recent.heading')}</p>

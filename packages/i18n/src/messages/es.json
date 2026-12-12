@@ -155,7 +155,21 @@
       "errorHeading": "No pudimos cargar los resultados",
       "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
       "rateLimited": "Demasiadas búsquedas. Espera un momento e inténtalo de nuevo.",
-      "loadMoreError": "No pudimos cargar más resultados."
+      "loadMoreError": "No pudimos cargar más resultados.",
+      "tabsLabel": "Tipos de resultado",
+      "tabUsers": "Usuarios",
+      "tabUsersCount": "Usuarios ({count})"
+    },
+    "quickBooks": "Libros",
+    "quickUsers": "Usuarios",
+    "users": {
+      "private": "Privado",
+      "noMatch": "Ningún usuario coincide con ‘{query}’",
+      "noMatchHint": "Revisa la ortografía o prueba con un nombre de usuario.",
+      "tooShort": "Escribe al menos 2 caracteres para buscar usuarios",
+      "errorHeading": "No pudimos cargar los usuarios",
+      "resultsLoaded": "{count, plural, one {# usuario cargado} other {# usuarios cargados}}",
+      "listLabel": "Usuarios"
     }
   },
   "genres": {

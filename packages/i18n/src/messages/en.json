@@ -155,7 +155,21 @@
       "errorHeading": "We couldn’t load the results",
       "errorBody": "Check your connection and try again.",
       "rateLimited": "Too many searches. Wait a moment and try again.",
-      "loadMoreError": "We couldn’t load more results."
+      "loadMoreError": "We couldn’t load more results.",
+      "tabsLabel": "Result types",
+      "tabUsers": "Users",
+      "tabUsersCount": "Users ({count})"
+    },
+    "quickBooks": "Books",
+    "quickUsers": "Users",
+    "users": {
+      "private": "Private",
+      "noMatch": "No users match ‘{query}’",
+      "noMatchHint": "Check the spelling, or try a username.",
+      "tooShort": "Type at least 2 characters to search users",
+      "errorHeading": "We couldn’t load the users",
+      "resultsLoaded": "{count, plural, one {# user loaded} other {# users loaded}}",
+      "listLabel": "Users"
     }
   },
   "genres": {

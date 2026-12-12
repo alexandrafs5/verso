@@ -1,14 +1,18 @@
 'use client';
 
-import { type WorkSummary, pickCoverTone } from '@verso/shared';
+import { type UserSearchItem, type WorkSummary, pickCoverTone } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BookCover } from '@/components/verso';
 import { useAuthorLine } from '@/lib/use-author-line';
 import { cn } from '@/lib/utils';
+import { UserResultContent } from './UserResultRow';
 
 export type QuickOption =
-  { kind: 'recent'; text: string } | { kind: 'work'; work: WorkSummary } | { kind: 'all' };
+  | { kind: 'recent'; text: string }
+  | { kind: 'work'; work: WorkSummary }
+  | { kind: 'user'; user: UserSearchItem }
+  | { kind: 'all' };
 
 export type QuickStatus = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -17,7 +21,9 @@ type Props = {
   query: string;
   status: QuickStatus;
   works: WorkSummary[];
-  /** Index in the option list of the first work (always 0) and of the footer item. */
+  /** Up to 5 users, listed after the works (SPEC 44). Empty draws no group. */
+  users: UserSearchItem[];
+  /** Index in the option list of the footer item: after the works and the users. */
   footerIndex: number;
   activeIndex: number;
   optionId: (index: number) => string;
@@ -26,6 +32,7 @@ type Props = {
   busy: boolean;
 };
 
+const groupHeading = 'px-3 pt-2 pb-1 text-xs font-medium tracking-wide text-muted uppercase';
 const rowBase = 'flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left';
 
 export function QuickResults({
@@ -33,6 +40,7 @@ export function QuickResults({
   query,
   status,
   works,
+  users,
   footerIndex,
   activeIndex,
   optionId,
@@ -43,6 +51,7 @@ export function QuickResults({
   const authorLine = useAuthorLine();
   const t = useTranslations('search');
   const tp = useTranslations('search.page');
+  const groupId = `${listId}-users`;
 
   return (
     <div aria-busy={busy}>
@@ -79,6 +88,11 @@ export function QuickResults({
       ) : null}
 
       <div id={listId} role="listbox" aria-label={t('results')}>
+        {users.length > 0 && works.length > 0 ? (
+          <div role="presentation" className={groupHeading}>
+            {t('quickBooks')}
+          </div>
+        ) : null}
         {works.map((work, index) => {
           const authors = authorLine(work.authors.map((a) => a.name));
           return (
@@ -111,6 +125,34 @@ export function QuickResults({
             </div>
           );
         })}
+
+        {users.length > 0 ? (
+          <div role="group" aria-labelledby={groupId}>
+            <div
+              id={groupId}
+              role="presentation"
+              className={cn(groupHeading, works.length > 0 && 'border-t border-border')}
+            >
+              {t('quickUsers')}
+            </div>
+            {users.map((user, offset) => {
+              const index = works.length + offset;
+              return (
+                <div
+                  key={user.id}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => onActivate({ kind: 'user', user })}
+                  className={cn(rowBase, index === activeIndex ? 'bg-surface' : 'hover:bg-surface')}
+                >
+                  <UserResultContent user={user} />
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
 
         <div
           id={optionId(footerIndex)}
