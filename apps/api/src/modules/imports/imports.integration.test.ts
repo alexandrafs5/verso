@@ -228,7 +228,7 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
       const fresh = await uploaded(alice.cookie);
       const full = defaultMapping(fresh);
       const [firstKey] = Object.keys(full);
-      const { [firstKey!]: _dropped, ...missing } = full;
+      const missing = Object.fromEntries(Object.entries(full).filter(([key]) => key !== firstKey));
       expectProblem(
         await putMapping(alice.cookie, fresh.id, { mapping: missing }),
         400,
