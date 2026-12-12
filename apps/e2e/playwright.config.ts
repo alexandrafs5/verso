@@ -26,6 +26,9 @@ const apiEnv = {
   JOBS_ENABLED: 'true',
   OPEN_LIBRARY_BASE_URL: OL_URL,
   OPEN_LIBRARY_CONTACT: 'e2e@verso.local',
+  // Blank so the cleanup keep-alive never reaches a real Supabase from a local .env.
+  SUPABASE_URL: '',
+  SUPABASE_SERVICE_ROLE_KEY: '',
   BREVO_API_KEY: '',
   GOOGLE_CLIENT_ID: '',
   GOOGLE_CLIENT_SECRET: '',
