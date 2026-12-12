@@ -5,6 +5,9 @@ export const queryKeys = {
   searchBooks: (q: string, genre?: string) => ['search', 'books', q, genre ?? null] as const,
   searchUsers: (q: string) => ['search', 'users', q] as const,
   work: (ref: string) => ['catalog', 'work', ref] as const,
+  /** Every public review list of every work page (SPEC 45). */
+  workReviewsAll: ['work-reviews'] as const,
+  workReviews: (ref: string) => ['work-reviews', ref] as const,
   workEditions: (ref: string) => ['catalog', 'work', ref, 'editions'] as const,
   author: (ref: string) => ['catalog', 'author', ref] as const,
   series: (id: string) => ['catalog', 'series', id] as const,

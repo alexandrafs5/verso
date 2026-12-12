@@ -408,7 +408,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal), annotations, reviews |
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
 | `annotations` | Highlights, bookmarks, notes, visibility toggles (routes and `UserBook` lock live in `library`, SPEC 32) | reading (positions), social (visibility) |
-| `reviews` | The review of a library book: read, write, delete (routes and `UserBook` lock live in `library`, SPEC 34); work-page review list (M8.6) | social (access, M8.6) |
+| `reviews` | The review of a library book: read, write, delete (routes and `UserBook` lock live in `library`, SPEC 34); the public review list of a work page, `GET /v1/works/{ref}/reviews` (SPEC 45) | catalog (resolves the ref), social (`ProfileAccessPolicy`); reads user and library tables |
 | `stats` | Stats and calendar queries, their cache and its invalidation | users (the yearly goal); reads reading, library and catalog tables |
 | `social` | Public profiles, user search, follow, requests, followers lists, remove follower, privacy policies | notifications |
 | `notifications` | In-app notifications, unread count, push subscriptions, dispatch to push | infra/push, infra/jobs |
@@ -427,6 +427,8 @@ The catalog needs library data and the library needs the catalog (SPEC 20). `mod
 **A second read exception (SPEC 36).** `StatsRepository` (`modules/stats`) reads `ReadingSession`, `Reading`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Genre` and `WorkGenre` to aggregate stats. It never writes, and every query is scoped to the session user.
 
 **A third read exception (SPEC 41).** `ProfilesRepository` (`modules/social`) reads `User`, `Follow`, `FollowRequest`, `UserBook`, `Work`, `Edition`, `Author`, `WorkAuthor`, `Reading`, `Review`, `Annotation` and `Note` for the profile routes. It never writes, and every query is filtered by the profile owner. It also reads `ProfileFavorite` for the header (SPEC 42). `GET /v1/search/users` (SPEC 44) reads `User` through the same repository, so it adds no exception. Access is decided in `ProfilesService` through `ProfileAccessPolicy` and `VisibilityResolver`; the tab queries leave out hidden and archived books and the highlight filter repeats the visibility chain, because paging happens in the database. The routes live in `ProfilesModule`, apart from `SocialModule`, so modules that only need the policies get no routes.
+
+**A fourth read exception (SPEC 45).** `ReviewsRepository` (`modules/reviews`) reads `User` and `UserBook` beside `Review` for `GET /v1/works/{ref}/reviews`, because the access filter and the page run in one query. It never writes, and every query is filtered by the work. `ReviewsService` resolves the ref through `CatalogService.findWorkForLibrary` and re-checks each row with `ProfileAccessPolicy.canShowOnWorkPage`.
 
 ### Infrastructure interfaces
 
@@ -475,7 +477,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** work-page reviews (M8.6), notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
+**Not built yet:** notifications and the cron tick (M9), push (F1.5), manual books and admin (M10), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -512,7 +514,7 @@ Conventions:
 | GET | `/v1/search/users?q=&cursor=&limit=` | User search (SPEC 44, `social` module). `q` is trimmed, one leading `@` is removed, 2–200 characters, else 400 `VALIDATION_ERROR`. Matches by prefix, ignoring case, the username, the name or a later word of the name; `%`, `_` and `\` match themselves. Leaves out the caller, accounts without a username and accounts still onboarding. Order: exact username, username prefix, name match, then username and id. 200 `{ items, nextCursor, total }`, each item `{ id, username, name, image, profileVisibility }`; a private profile shows only the flag (the web draws the lock), never bio, email or counts. `limit` 1–60, default 24; the cursor is an opaque offset (400 `INVALID_CURSOR` when malformed). Counts against the `search` bucket; 401 without a session |
 | GET | `/v1/works/{ref}` | Work page data |
 | GET | `/v1/works/{ref}/editions?language=` | Edition selector |
-| GET | `/v1/works/{ref}/reviews?cursor=` | Public reviews from public profiles, newest first |
+| GET | `/v1/works/{ref}/reviews?cursor=&limit=` | Public reviews of a work (SPEC 45, `reviews` module), newest first. 200 `{ items, nextCursor }`, each item `{ id, author: { username, name, image }, rating, body, containsSpoilers, createdAt, updatedAt }`; `rating` is the author's 0–100 or null; `containsSpoilers` is true when a public review never answered. A review shows only when `ProfileAccessPolicy.canShowOnWorkPage` is true (review PUBLIC, book neither hidden nor archived, author profile PUBLIC); follower status gives no exception. `limit` 1–30, default 10; the cursor is opaque (400 `INVALID_CURSOR` when malformed). A work nobody saved answers an empty page and persists nothing; invalid ref 400 `INVALID_REF`, unknown or unviewable local work 404 `CATALOG_NOT_FOUND`; 401 without a session |
 | GET | `/v1/authors/{ref}` | Author page with works |
 | GET | `/v1/series/{id}` | Series page. `id` is a UUID (local series) or `ol:<name>` (derived from Open Library subjects) |
 | GET | `/v1/isbn/{isbn}` | Barcode scan → work ref |

@@ -218,7 +218,16 @@
     "rateLimited": "Too many requests. Wait a moment and try again.",
     "retry": "Try again",
     "goToMyBook": "Go to my book",
-    "moreAuthors": "and {count} more"
+    "moreAuthors": "and {count} more",
+    "reviews": {
+      "heading": "Reviews",
+      "loading": "Loading reviews",
+      "emptyHeading": "No reviews yet",
+      "emptyBody": "Public reviews from readers show here.",
+      "errorHeading": "We could not load the reviews",
+      "errorBody": "Check your connection and try again.",
+      "reviewBy": "Review by {name}"
+    }
   },
   "editions": {
     "title": "Choose an edition",

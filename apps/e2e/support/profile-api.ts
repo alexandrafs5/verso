@@ -25,10 +25,7 @@ export async function workIdOf(request: APIRequestContext, userBookId: string): 
 }
 
 /** Pins the works, in order, on the signed-in user's profile. */
-export async function setFavorites(
-  request: APIRequestContext,
-  workRefs: string[],
-): Promise<void> {
+export async function setFavorites(request: APIRequestContext, workRefs: string[]): Promise<void> {
   await mutate(request, 'PUT', '/api/v1/me/favorites', { workRefs });
 }
 
@@ -53,4 +50,12 @@ export async function searchUsers(request: APIRequestContext, q: string): Promis
   const res = await request.get(`/api/v1/search/users?q=${encodeURIComponent(q)}`);
   if (!res.ok()) throw new Error(`GET search/users failed: ${res.status()}`);
   return (await res.json()) as UserSearch;
+}
+
+/** Sets the profile visibility of the signed-in user. */
+export async function setProfileVisibility(
+  request: APIRequestContext,
+  profileVisibility: 'PUBLIC' | 'PRIVATE',
+): Promise<void> {
+  await mutate(request, 'PATCH', '/api/v1/me/settings', { profileVisibility });
 }
