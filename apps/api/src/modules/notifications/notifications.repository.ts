@@ -112,4 +112,12 @@ export class NotificationsRepository {
       data: { readAt: new Date() },
     });
   }
+
+  /** Deletes every notification created before `cutoff`, read or not, for all users. */
+  async deleteCreatedBefore(cutoff: Date): Promise<number> {
+    const { count } = await this.prisma.notification.deleteMany({
+      where: { createdAt: { lt: cutoff } },
+    });
+    return count;
+  }
 }
