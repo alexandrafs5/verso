@@ -126,8 +126,8 @@ All need a session (401 otherwise). Every query is scoped to the caller.
 
 ### Web
 
-- **Bell** (top bar, all widths). Unread badge in brass: the number up to 99, then "99+", hidden at 0. Accessible name "Notifications" plus the count when above 0. The count query refetches every 60 seconds while the tab is visible, on window focus and after any notification mutation.
-- **Dropdown** (from 768px up). Click on the bell opens the latest 10 (`limit=10`), unread rows marked with a brass dot. Header "Notifications" and "Mark all as read" (disabled at 0 unread). Footer link "See all" to `/notifications`. Reuses the `DropdownMenu` of `components/ui`. Below 768px the bell links to `/notifications`.
+- **Bell** (top bar, all widths). Unread badge in wine (`bg-accent`, `text-on-accent`: brass has no readable text color in both themes): the number up to 99, then "99+", hidden at 0. Accessible name "Notifications" plus the count when above 0. The count query refetches every 60 seconds while the tab is visible, on window focus and after any notification mutation.
+- **Dropdown** (from 768px up). Click on the bell opens the latest 10 (`limit=10`), unread rows marked with a brass dot. Header "Notifications" and "Mark all as read" (disabled at 0 unread). Footer link "See all" to `/notifications`. Uses a new `Popover` in `components/ui` (same `radix-ui` package), because a menu cannot hold the Accept and Decline buttons of a request row. Below 768px the bell links to `/notifications`.
 - **Page** `/notifications` under `(app)`. Back link per the shell rule. 20 rows, "Load more". Same row component as the dropdown, plus "Mark all as read".
 - **Row.** Avatar of the actor, a sentence, a relative time, a brass dot when unread. Clicking the row marks it read and opens its target. Opening the dropdown or the page marks nothing.
 
@@ -217,6 +217,8 @@ All need a session (401 otherwise). Every query is scoped to the caller.
 - **No:** polling in a hidden tab. It would keep the API awake for nothing.
 - **Yes:** a click marks read, opening marks nothing, so unread dots survive a look at the dropdown.
 - **Yes:** `IMPORT_FINISHED` links to `/settings/data` until S15 exists.
+- **Yes:** a `Popover`, not a `DropdownMenu`, for the panel. Menu items cannot contain buttons, and Accept and Decline are buttons. No new dependency.
+- **Yes:** a wine badge. Brass stays for the unread dots, which carry no text.
 - **Yes:** a fifth read-only exception for the actor join, recorded in the docs. The alternative, a copy of name and image in `data`, goes stale on rename.
 - **No:** push in this spec. It belongs to P5 and F1.5.
 

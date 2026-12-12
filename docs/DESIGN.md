@@ -354,6 +354,8 @@ The most important screen.
 - Types \[F3\]: likes and comments on your activity. Types \[F4\]: club invitations, new thread replies, vote opened/closed.
 - Empty: "You're all caught up".
 
+**Built in SPEC 48 (M9.2):** the bell in the top bar shows a wine badge with the unread count (nothing at 0, "99+" above 99), polled every 60 seconds while the tab is visible and refreshed when the tab returns and after any change. From 768px it opens a panel with the latest 10, a "Mark all as read" action and a "See all" link; below 768px it opens `/notifications`. The page lists every notification, 20 at a time with "Load more". A row shows the avatar, a sentence and a relative time, with a brass dot when unread; clicking it marks it read and opens the profile (the three social types), Settings, Data (import finished) or the work page (manual book approved). Opening the panel or the page marks nothing. A follow request row has "Accept" and "Decline"; answering removes the row, and a request someone already answered shows the error toast "We could not answer that request. Try again." and the row goes. Empty: "You're all caught up", "New activity shows here.". Error: "We couldn't load your notifications" with "Try again"; a failed count only hides the badge. The import and manual-book rows render today but no feature writes them until M11.3 and M10.3.
+
 ### S13. Settings
 
 A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It lists only the sections already built; `/settings` opens the first of them (Privacy until the others arrive):
