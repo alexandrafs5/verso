@@ -20,10 +20,16 @@ describe('loadJobsEnv', () => {
     expect(loadJobsEnv({ DIRECT_DATABASE_URL: DB, CRON_SECRET: '' }).cronSecret).toBeUndefined();
   });
 
-  it('rejects a CRON_SECRET shorter than 16 characters', () => {
-    expect(() => loadJobsEnv({ DIRECT_DATABASE_URL: DB, CRON_SECRET: 'short' })).toThrow(
-      /CRON_SECRET/,
+  it('accepts a short placeholder secret outside production', () => {
+    expect(loadJobsEnv({ DIRECT_DATABASE_URL: DB, CRON_SECRET: 'change-me' }).cronSecret).toBe(
+      'change-me',
     );
+  });
+
+  it('rejects a CRON_SECRET shorter than 16 characters in production', () => {
+    expect(() =>
+      loadJobsEnv({ NODE_ENV: 'production', DIRECT_DATABASE_URL: DB, CRON_SECRET: 'change-me' }),
+    ).toThrow(/CRON_SECRET/);
   });
 
   it('rejects an unknown JOBS_ENABLED value', () => {

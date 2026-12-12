@@ -6,10 +6,12 @@ import { OriginGuard } from './common/origin/origin.guard.js';
 import { ProblemJsonFilter } from './common/problem-json.filter.js';
 import { serializeRequest } from './common/redact-request.js';
 import { CatalogInfraModule } from './infra/catalog/catalog-infra.module.js';
+import { JobsModule } from './infra/jobs/jobs.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { StorageModule } from './infra/storage/storage.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CronModule } from './modules/cron/cron.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
 import { ProfilesModule } from './modules/social/profiles.module.js';
@@ -28,6 +30,7 @@ import { UsersModule } from './modules/users/users.module.js';
           paths: [
             'req.headers.cookie',
             'req.headers.authorization',
+            'req.headers["x-cron-secret"]',
             'res.headers["set-cookie"]',
             // The password-reset redirect carries the token: /reset-password?token=...
             'res.headers.location',
@@ -38,6 +41,7 @@ import { UsersModule } from './modules/users/users.module.js';
     }),
     EventEmitterModule.forRoot(),
     PrismaModule,
+    JobsModule,
     StorageModule,
     CatalogInfraModule,
     AuthModule,
@@ -46,6 +50,7 @@ import { UsersModule } from './modules/users/users.module.js';
     LibraryModule,
     StatsModule,
     ProfilesModule,
+    CronModule,
     HealthModule,
   ],
   providers: [

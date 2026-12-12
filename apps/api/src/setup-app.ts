@@ -22,5 +22,5 @@ export function setupApp(app: INestApplication): void {
   app.use(helmet());
   app.use(skipAuthPath(json()));
   app.use(skipAuthPath(urlencoded({ extended: true })));
-  app.setGlobalPrefix('api', { exclude: ['health'] });
+  app.setGlobalPrefix('api', { exclude: ['health', 'internal/cron/tick'] });
 }

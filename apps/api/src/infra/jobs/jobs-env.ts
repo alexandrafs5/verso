@@ -8,15 +8,16 @@ const jobsEnvSchema = z
     // 'false' swaps pg-boss for the in-memory fake (unit tests, unrelated integration tests).
     JOBS_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true')),
     // Shared secret for POST /internal/cron/tick. Unset: every tick is rejected.
-    CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
+    CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     DIRECT_DATABASE_URL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === 'production' && !env.CRON_SECRET) {
+    // Dev and test accept any placeholder (.env.example ships one); production needs a real secret.
+    if (env.NODE_ENV === 'production' && (!env.CRON_SECRET || env.CRON_SECRET.length < 16)) {
       ctx.addIssue({
         code: 'custom',
         path: ['CRON_SECRET'],
-        message: 'is required in production',
+        message: 'is required in production and must be at least 16 characters',
       });
     }
     if (env.JOBS_ENABLED === 'true' && !env.DIRECT_DATABASE_URL) {
