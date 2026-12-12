@@ -90,6 +90,21 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('manual book form and its success card', async ({ page, user }) => {
+      void user;
+      await page.goto('/books/new');
+      await expect(page.getByRole('heading', { name: 'Add a book manually' })).toBeVisible();
+      await scan(page);
+      await page.getByRole('button', { name: 'Save book' }).click();
+      await expect(page.getByText('Enter a title.')).toBeVisible();
+      await scan(page);
+      await page.getByRole('textbox', { name: 'Title' }).fill('Contrast Check');
+      await page.getByRole('textbox', { name: 'Author 1' }).fill('Someone');
+      await page.getByRole('button', { name: 'Save book' }).click();
+      await expect(page.getByRole('heading', { name: 'Book saved' })).toBeVisible();
+      await scan(page);
+    });
+
     test('work page with public reviews, one behind the spoiler gate', async ({
       page,
       user,

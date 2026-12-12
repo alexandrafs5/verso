@@ -373,7 +373,9 @@ A left sub-navigation, 200px wide (top tabs on mobile), without a Back link. It 
 
 - Form: title\*, author(s)\* (multiple), page count, ISBN, publisher, year, language, synopsis, genres, series + number, cover (upload, or keep the generated one with live preview).
 - Helper: "Without a page count, progress for this book will be in percentage only."
-- After saving: the book goes straight into the library with a status picker; a note says "Only you can see this book".
+- After saving: a success card offers the status picker to add the book to the library; a note says "Only you can see this book".
+- Built in M10.1 (SPEC 50), route `/books/new`, reached from the search "Add it manually" link. Desktop: the cover (generated preview that follows the title and first author, or the chosen image) on the left, fields on the right; phones: one column. Fields: title and authors (rows to add and remove, at least one) are required; page count, year (up to next year), ISBN (10 or 13, checked), publisher, language (list), synopsis, genres (toggle chips from the fixed genre list, up to 5), series name and number. The page-count helper shows only while the field is empty. Cover: JPEG, PNG or WebP up to 2 MB; another type or a bigger file shows an inline error and is not uploaded. If the upload fails, the form keeps its values and offers "Continue without cover". A taken ISBN shows an error on the field with a link "Search for this ISBN". A failed save keeps the values and shows an error; the button reads "Try again". The button is disabled while saving.
+- Success card: cover, title, authors, "Only you can see this book.", the add-to-library control (status picker), "Go to book" and "Add another book". The book stays private and pending review until the admin acts (S16, M10.2).
 
 ### S15. Import from Goodreads
 
