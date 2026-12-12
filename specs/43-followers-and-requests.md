@@ -1,6 +1,6 @@
 # SPEC 43 — Followers and following lists, remove follower and follow requests (M8.4)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 40, SPEC 41, SPEC 42
 > **Date:** 2026-12-11
 > **Objective:** Let a reader open the followers and following lists of a profile in a modal, remove a follower, accept or decline pending follow requests, and have a profile that turns public accept every pending request.
@@ -113,49 +113,49 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 ## Acceptance criteria
 
-- [ ] `GET followers` and `GET following` return rows newest first with `nextCursor`, and the next page continues without repeats.
-- [ ] A viewer who cannot see a private profile gets 403 on both lists; an approved follower and the owner get 200.
-- [ ] Both lists answer 404 for an unknown username and 401 without a session.
-- [ ] A malformed cursor is 400.
-- [ ] `GET /v1/me/follow-requests` lists only the caller's pending requests.
-- [ ] Accept also emits `follow.accepted` when the `Follow` already existed, and bulk accept does the same.
-- [ ] Accept, decline and remove follower are rate limited in the `writes` bucket.
-- [ ] Accept creates the `Follow`, deletes the request and emits `follow.accepted` once; the requester's relationship is `FOLLOWING`.
-- [ ] Decline deletes the request and the requester's relationship is `NONE`.
-- [ ] Accept and decline answer 404 for a missing request, a repeat call and another user's request, and change nothing.
-- [ ] `DELETE /v1/me/followers/{userId}` removes the follower, emits `follow.removed`, answers 204 also when there is no such follower, and 400 for the caller's own id.
-- [ ] A removed follower can request or follow again.
-- [ ] `PATCH /v1/me/settings` from `PRIVATE` to `PUBLIC` turns every pending request into a `Follow` and emits one `follow.accepted` each.
-- [ ] The same patch with an unchanged value, or `PUBLIC` to `PRIVATE`, accepts nothing and removes nothing.
-- [ ] Clicking the followers or following count opens the modal and sets `?list=`; reload and back keep it.
-- [ ] The own Followers list shows the "Requests" block only when there are requests, and "Accept", "Decline" and "Remove" work and update the counts.
-- [ ] Another reader's list and the own Following list show no action buttons.
-- [ ] The counts of a viewer without access are not buttons.
-- [ ] Remove asks for confirmation and "Cancel" changes nothing.
-- [ ] No user-facing string is hardcoded; every new key exists in EN and ES.
-- [ ] `apps/e2e/tests/followers.spec.ts` passes: open and close with URL state, paging, private profile without and with access, accept, decline, remove, remove then follow again, switch to public accepts pending (through the settings route), empty and error states, Spanish copy.
-- [ ] `a11y.spec.ts` has the modal in light and dark, and a mobile case checks no horizontal scroll.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
+- [x] `GET followers` and `GET following` return rows newest first with `nextCursor`, and the next page continues without repeats.
+- [x] A viewer who cannot see a private profile gets 403 on both lists; an approved follower and the owner get 200.
+- [x] Both lists answer 404 for an unknown username and 401 without a session.
+- [x] A malformed cursor is 400.
+- [x] `GET /v1/me/follow-requests` lists only the caller's pending requests.
+- [x] Accept also emits `follow.accepted` when the `Follow` already existed, and bulk accept does the same.
+- [x] Accept, decline and remove follower are rate limited in the `writes` bucket.
+- [x] Accept creates the `Follow`, deletes the request and emits `follow.accepted` once; the requester's relationship is `FOLLOWING`.
+- [x] Decline deletes the request and the requester's relationship is `NONE`.
+- [x] Accept and decline answer 404 for a missing request, a repeat call and another user's request, and change nothing.
+- [x] `DELETE /v1/me/followers/{userId}` removes the follower, emits `follow.removed`, answers 204 also when there is no such follower, and 400 for the caller's own id.
+- [x] A removed follower can request or follow again.
+- [x] `PATCH /v1/me/settings` from `PRIVATE` to `PUBLIC` turns every pending request into a `Follow` and emits one `follow.accepted` each.
+- [x] The same patch with an unchanged value, or `PUBLIC` to `PRIVATE`, accepts nothing and removes nothing.
+- [x] Clicking the followers or following count opens the modal and sets `?list=`; reload and back keep it.
+- [x] The own Followers list shows the "Requests" block only when there are requests, and "Accept", "Decline" and "Remove" work and update the counts.
+- [x] Another reader's list and the own Following list show no action buttons.
+- [x] The counts of a viewer without access are not buttons.
+- [x] Remove asks for confirmation and "Cancel" changes nothing.
+- [x] No user-facing string is hardcoded; every new key exists in EN and ES.
+- [x] `apps/e2e/tests/followers.spec.ts` passes: open and close with URL state, paging, private profile without and with access, accept, decline, remove, remove then follow again, switch to public accepts pending (through the settings route), empty and error states, Spanish copy.
+- [x] `a11y.spec.ts` has the modal in light and dark, and a mobile case checks no horizontal scroll.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
 ### UI states: Followers and Following modal
 
-- [ ] **Normal:** rows with avatar, name and username; own Followers shows requests and Remove.
-- [ ] **Loading:** row skeletons, no layout jump.
-- [ ] **Empty:** "No followers yet" or "Not following anyone yet".
-- [ ] **Error:** message and Retry for the list and for the requests block.
-- [ ] **Light theme:** all states legible and on tokens.
-- [ ] **Dark theme:** all states legible and on tokens.
-- [ ] **Mobile:** full screen, no horizontal scroll.
-- [ ] **Desktop:** a dialog with focus trap and Esc to close.
+- [x] **Normal:** rows with avatar, name and username; own Followers shows requests and Remove.
+- [x] **Loading:** row skeletons, no layout jump.
+- [x] **Empty:** "No followers yet" or "Not following anyone yet".
+- [x] **Error:** message and Retry for the list and for the requests block.
+- [x] **Light theme:** all states legible and on tokens.
+- [x] **Dark theme:** all states legible and on tokens.
+- [x] **Mobile:** full screen, no horizontal scroll.
+- [x] **Desktop:** a dialog with focus trap and Esc to close.
 
 ### UI states: Profile header counts
 
-- [ ] **Normal:** two buttons "N followers" and "N following".
-- [ ] **Loading:** covered by the header skeleton of SPEC 42.
-- [ ] **Empty:** counts of 0 are still buttons and open an empty list.
-- [ ] **Error:** covered by the header error of SPEC 42.
-- [ ] **Light theme / Dark theme:** legible, visible focus ring, on tokens.
-- [ ] **Mobile / Desktop:** no horizontal scroll; the touch target is at least 44 px.
+- [x] **Normal:** two buttons "N followers" and "N following".
+- [x] **Loading:** covered by the header skeleton of SPEC 42.
+- [x] **Empty:** counts of 0 are still buttons and open an empty list.
+- [x] **Error:** covered by the header error of SPEC 42.
+- [x] **Light theme / Dark theme:** legible, visible focus ring, on tokens.
+- [x] **Mobile / Desktop:** no horizontal scroll; the touch target is at least 44 px.
 
 ## Decisions
 
