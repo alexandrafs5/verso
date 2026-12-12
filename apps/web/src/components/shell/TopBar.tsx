@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowLeftIcon, BellIcon, SearchIcon } from '@/components/ui/icons';
+import { ArrowLeftIcon, SearchIcon } from '@/components/ui/icons';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { TopBarSearch } from '@/features/search/TopBarSearch';
 import { cn } from '@/lib/utils';
 import { AvatarMenu } from './AvatarMenu';
@@ -81,9 +82,7 @@ export function TopBar({ user, onSignOut }: TopBarProps) {
             <SearchIcon width={20} height={20} />
           </Link>
           <TopBarSearch className="hidden md:block" />
-          <button type="button" aria-label={t('notifications')} className={iconButton}>
-            <BellIcon width={20} height={20} />
-          </button>
+          <NotificationBell />
           <div className="hidden md:block">
             <AvatarMenu user={user} onSignOut={onSignOut} />
           </div>

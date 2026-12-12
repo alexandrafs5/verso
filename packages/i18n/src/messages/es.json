@@ -1226,5 +1226,36 @@
     "emptyBody": "Oculta un libro desde su menú en la página del libro.",
     "hiddenErrorHeading": "No pudimos cargar tus libros ocultos",
     "hiddenErrorBody": "Revisa tu conexión e inténtalo de nuevo."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "listLabel": "Notificaciones",
+    "bellUnread": "Notificaciones, {count} sin leer",
+    "badgeOverflow": "99+",
+    "markAllRead": "Marcar todo como leído",
+    "seeAll": "Ver todo",
+    "unread": "Sin leer",
+    "someone": "Alguien",
+    "loading": "Cargando notificaciones",
+    "emptyHeading": "Estás al día",
+    "emptyBody": "La actividad nueva aparece aquí.",
+    "errorHeading": "No pudimos cargar tus notificaciones",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más",
+    "loadMoreError": "No pudimos cargar más.",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "acceptLabel": "Aceptar la solicitud de {name}",
+    "declineLabel": "Rechazar la solicitud de {name}",
+    "actionError": "No pudimos responder esa solicitud. Inténtalo de nuevo.",
+    "markError": "No pudimos marcar las notificaciones como leídas. Inténtalo de nuevo.",
+    "sentence": {
+      "followRequest": "{name} solicitó seguirte",
+      "newFollower": "{name} empezó a seguirte",
+      "followAccepted": "{name} aceptó tu solicitud de seguimiento",
+      "importFinished": "Terminó la importación de Goodreads",
+      "manualBookApproved": "Tu libro “{title}” fue aprobado"
+    }
   }
 }
