@@ -56,7 +56,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 - `follow.accepted` `{ followerId, followingId }`: a request became a `Follow`, one event per request, also on bulk accept.
 - `follow.removed` `{ followerId, followingId }`: the owner removed a follower.
-- `profile.visibility-changed` `{ userId, from, to }`: emitted by `UsersService.updateSettings` only when the value changed. The `social` listener calls the accept-all.
+- `profile.visibility-changed` `{ userId, from, to }`: emitted by `UsersService.updateSettings` only when the value changed. The `social` listener applies `FollowPolicy.acceptsPendingRequests` and calls the accept-all.
 
 ## Behavior
 
@@ -82,7 +82,7 @@ Events, emitted after the write commits (`apps/api/src/common/events/follow-even
 
 ### Switch to public
 
-- `UsersService.updateSettings` reads the previous `profileVisibility`. After the write commits, if `FollowPolicy.acceptsPendingRequests(from, to)` is true, it emits `profile.visibility-changed`.
+- `UsersService.updateSettings` reads the previous `profileVisibility`. After the write commits, if the value changed, it emits `profile.visibility-changed` with `from` and `to`. The `social` listener asks `FollowPolicy.acceptsPendingRequests(from, to)`, so `users` knows nothing of requests.
 - The `social` listener accepts every pending request of that user in one transaction: create a `Follow` for each (skip existing), delete all the requests, then emit one `follow.accepted` per accepted request. The listener is idempotent.
 - Switching to `PRIVATE` removes no `Follow` and no request.
 - A profile that is already `PUBLIC` and still holds a pending request (listener failed) keeps it. The requests block still shows it and the owner can accept it.
