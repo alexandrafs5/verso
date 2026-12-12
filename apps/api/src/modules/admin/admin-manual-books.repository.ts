@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { moveHoldersToTarget } from './admin-manual-books.merge.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { ReviewStatusName } from './domain/review-transition.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -52,6 +53,34 @@ export class AdminManualBooksRepository {
       data,
     });
     return count === 1;
+  }
+
+  /** The catalog status of a saved work. */
+  async findCatalogStatus(workId: string): Promise<'PUBLIC' | 'PRIVATE' | null> {
+    const row = await this.prisma.work.findUnique({
+      where: { id: workId },
+      select: { catalogStatus: true },
+    });
+    return row?.catalogStatus ?? null;
+  }
+
+  /**
+   * Marks the source MERGED (a conditional update, so it also serializes concurrent admin actions)
+   * and moves every holder's data to the target, all in one transaction. Returns the number of
+   * users moved, or null when the source was not PENDING any more.
+   */
+  merge(
+    sourceWorkId: string,
+    target: { workId: string; editionId: string },
+  ): Promise<number | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.work.updateMany({
+        where: { id: sourceWorkId, source: 'MANUAL', reviewStatus: 'PENDING' },
+        data: { reviewStatus: 'MERGED', mergedIntoId: target.workId },
+      });
+      if (count !== 1) return null;
+      return moveHoldersToTarget(tx, sourceWorkId, target);
+    });
   }
 
   /** A manual book in any review state. */

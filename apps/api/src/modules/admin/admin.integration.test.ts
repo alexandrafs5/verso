@@ -178,7 +178,7 @@ describe('Admin manual books: approve and reject (HTTP, real Postgres)', () => {
 
   it('is 401 without a session and 403 for a normal user', async () => {
     const workRef = await createBook('Guarded');
-    for (const action of ['approve', 'reject']) {
+    for (const action of ['approve', 'reject', 'merge']) {
       const path = `/admin/manual-books/${workRef}/${action}`;
       expectProblem(await t.post(path, undefined), 401, 'UNAUTHENTICATED');
       expectProblem(await t.post(path, creator.cookie), 403, 'FORBIDDEN');

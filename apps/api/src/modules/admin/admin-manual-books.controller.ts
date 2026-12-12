@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -13,11 +14,14 @@ import {
   type AdminManualBookDetail,
   type AdminManualBookList,
   type AdminManualBookListQuery,
+  type AdminMergeBody,
+  type AdminMergeResult,
+  adminMergeBodySchema,
   adminManualBookListQuerySchema,
 } from '@verso/shared';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
-import { AdminGuard, SessionGuard } from '../auth/index.js';
+import { AdminGuard, CurrentUser, SessionGuard, type AuthUser } from '../auth/index.js';
 import { AdminManualBooksService } from './admin-manual-books.service.js';
 
 /** HTTP and validation only. Every route needs the admin role (SPEC 51). */
@@ -48,5 +52,15 @@ export class AdminManualBooksController {
   @HttpCode(HttpStatus.NO_CONTENT)
   reject(@Param('workId') workId: string): Promise<void> {
     return this.books.reject(workId);
+  }
+
+  @Post(':workId/merge')
+  @HttpCode(HttpStatus.OK)
+  merge(
+    @CurrentUser() admin: AuthUser,
+    @Param('workId') workId: string,
+    @Body(new ZodValidationPipe(adminMergeBodySchema)) body: AdminMergeBody,
+  ): Promise<AdminMergeResult> {
+    return this.books.merge(admin, workId, body);
   }
 }

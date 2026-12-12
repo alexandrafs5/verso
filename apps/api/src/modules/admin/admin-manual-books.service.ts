@@ -3,16 +3,21 @@ import {
   type AdminManualBookDetail,
   type AdminManualBookList,
   type AdminManualBookStatus,
+  type AdminMergeBody,
+  type AdminMergeResult,
   ErrorCode,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
 import { nextReviewStatus, type ReviewAction } from './domain/review-transition.js';
+import { CatalogService } from '../catalog/catalog.service.js';
+import type { AuthUser } from '../auth/index.js';
 import { toDetail, toItem } from './admin-manual-books.mappers.js';
 import { AdminManualBooksRepository } from './admin-manual-books.repository.js';
 
 const QUEUE_LIMIT = 100;
 
 const notPending = () => new ApiException(HttpStatus.CONFLICT, ErrorCode.REVIEW_NOT_PENDING);
+const targetInvalid = () => new ApiException(HttpStatus.CONFLICT, ErrorCode.MERGE_TARGET_INVALID);
 const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.CATALOG_NOT_FOUND);
 
 /** The admin queue of manual books (SPEC 51). The controller has already checked the admin role. */
@@ -20,6 +25,7 @@ const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.CATALOG_
 export class AdminManualBooksService {
   constructor(
     @Inject(AdminManualBooksRepository) private readonly repo: AdminManualBooksRepository,
+    @Inject(CatalogService) private readonly catalog: CatalogService,
   ) {}
 
   async list(status: AdminManualBookStatus): Promise<AdminManualBookList> {
@@ -47,6 +53,48 @@ export class AdminManualBooksService {
     const next = await this.transition(workId, 'reject');
     if (next !== 'REJECTED') throw notPending();
     await this.finish(await this.repo.decide(workId, { reviewStatus: 'REJECTED' }));
+  }
+
+  /**
+   * Merges a pending book into another work: every holder's data moves to it (SPEC 51). An Open
+   * Library target is saved first, outside the merge transaction, because `saveForLibrary` has its
+   * own writes; if the merge then fails, the saved work stays, a normal public work.
+   */
+  async merge(admin: AuthUser, workId: string, body: AdminMergeBody): Promise<AdminMergeResult> {
+    const next = await this.transition(workId, 'merge');
+    if (next !== 'MERGED') throw notPending();
+
+    const target = await this.resolveTarget(admin, workId, body.targetWorkRef);
+    const saved = await this.catalog.saveForLibrary(target, {
+      editionRef: body.targetEditionRef,
+      locale: admin.locale,
+    });
+    if (saved.workId === workId) throw targetInvalid();
+
+    const movedUsers = await this.repo.merge(workId, {
+      workId: saved.workId,
+      editionId: saved.editionId,
+    });
+    if (movedUsers === null) throw notPending();
+    return { targetWorkRef: saved.workId, movedUsers };
+  }
+
+  /** A saved public work, or an Open Library work not saved yet. Anything else is not a target. */
+  private async resolveTarget(admin: AuthUser, sourceId: string, ref: string) {
+    let target;
+    try {
+      target = await this.catalog.findWorkForLibrary(admin.id, ref);
+    } catch (error) {
+      // A private work of someone else reads as not found.
+      if (error instanceof ApiException && error.code === ErrorCode.CATALOG_NOT_FOUND) {
+        throw targetInvalid();
+      }
+      throw error;
+    }
+    if (target.workId === null) return target;
+    if (target.workId === sourceId) throw targetInvalid();
+    if ((await this.repo.findCatalogStatus(target.workId)) !== 'PUBLIC') throw targetInvalid();
+    return target;
   }
 
   /** The status the action leads to, or 404 / 409 when the book is missing or not PENDING. */
