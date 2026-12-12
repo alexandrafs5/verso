@@ -23,11 +23,16 @@ export class NotificationsRepository {
 
   /**
    * Creates the row unless an unread one with the same recipient, type and actor exists. True when
-   * a row was created.
+   * a row was created. A FOLLOW_REQUEST is never skipped: it replaces the old row, so the request
+   * id it carries is always the live one.
    */
   create(id: string, draft: NotificationDraft): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      if (draft.actorId !== null) {
+      if (draft.actorId !== null && draft.type === 'FOLLOW_REQUEST') {
+        await tx.notification.deleteMany({
+          where: { userId: draft.userId, type: draft.type, actorId: draft.actorId },
+        });
+      } else if (draft.actorId !== null) {
         const unread = await tx.notification.findFirst({
           where: {
             userId: draft.userId,

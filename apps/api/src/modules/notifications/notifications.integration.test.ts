@@ -204,6 +204,19 @@ describe('notifications (HTTP, real Postgres)', () => {
       expect(await countOf(owner)).toBe(1);
     });
 
+    it('a new request replaces a stale one, so its request id is the live one', async () => {
+      const owner = await reader({ profileVisibility: 'PRIVATE' });
+      const fan = await reader();
+      await follow(fan, owner);
+      // The cancel event is lost: the row stays while the request goes.
+      await prisma.followRequest.deleteMany({ where: { requesterId: fan.id } });
+      await follow(fan, owner);
+      const live = await prisma.followRequest.findFirstOrThrow({ where: { requesterId: fan.id } });
+      const { items } = await listOf(owner);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.data).toEqual({ requestId: live.id });
+    });
+
     it('a read notification does not block a new one', async () => {
       const owner = await reader();
       const fan = await reader();

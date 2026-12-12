@@ -1,6 +1,6 @@
 # SPEC 48 — Notifications: table, social events, dropdown, page and unread count (M9.2)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 40, SPEC 42, SPEC 43, SPEC 47
 > **Date:** 2026-12-11
 > **Objective:** Store in-app notifications for follow requests, new followers and accepted requests, and show them in a bell dropdown with an unread count and on a full `/notifications` page.
@@ -107,7 +107,8 @@ The `NotificationsListener` in `notifications` reacts to events. A listener erro
 - `follow.accepted` deletes the `FOLLOW_REQUEST` of `followingId` from `followerId`, then creates `FOLLOW_ACCEPTED` for `followerId`, actor `followingId`. This also covers the bulk accept when a profile turns public.
 - `follow.request-declined` and `follow.request-cancelled` delete the `FOLLOW_REQUEST` of `targetId` from `requesterId`. Nothing is created.
 - No notification is created for yourself.
-- A new `FOLLOW_REQUEST`, `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped when an unread one with the same recipient, type and actor exists. Follow, unfollow and follow again does not stack rows.
+- A new `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped when an unread one with the same recipient, type and actor exists. Follow, unfollow and follow again does not stack rows. A new `FOLLOW_REQUEST` replaces any old one of the same pair instead, so its `requestId` is always the live one.
+- This spec supersedes SPEC 42 (`follow.requested` also carries `requestId`; cancelling emits `follow.request-cancelled`) and SPEC 43 (decline emits `follow.request-declined`).
 - Unfollow and remove follower delete nothing.
 
 ### Endpoints
@@ -139,7 +140,7 @@ All need a session (401 otherwise). Every query is scoped to the caller.
 | `IMPORT_FINISHED` | "Your Goodreads import finished" | `/settings/data` (S15 does not exist yet) |
 | `MANUAL_BOOK_APPROVED` | "Your book “{title}” was approved" | `/works/{workId}` |
 
-- **Follow request actions.** A `FOLLOW_REQUEST` row has "Accept" and "Decline" buttons (SPEC 43 routes with `data.requestId`). On success the row leaves the list, the count drops, and the profile counts and requests queries are invalidated. A 404 means someone already answered: the list refetches and the row goes. Buttons show a pending state. The row text still links to the profile.
+- **Follow request actions.** A `FOLLOW_REQUEST` row has "Accept" and "Decline" buttons (SPEC 43 routes with `data.requestId`). On success the row leaves the list, the count drops, and the profile counts and requests queries are invalidated. A 404 means someone already answered: the list refetches, the row goes and the toast "We could not answer that request. Try again." shows. Buttons show a pending state. The row text still links to the profile.
 - **Loading:** row skeletons. **Empty:** "You're all caught up". **Error:** message and Retry, for the list and for the count apart; a failed count hides the badge and never blocks the bell.
 - The mapper from item to sentence and target is a pure function (`features/notifications/describe-notification.ts`) with a unit test for all five types.
 
@@ -157,52 +158,52 @@ All need a session (401 otherwise). Every query is scoped to the caller.
 
 ## Acceptance criteria
 
-- [ ] `follow.requested` creates one `FOLLOW_REQUEST` for the target with the requester as actor and `data.requestId`.
-- [ ] A public follow creates one `NEW_FOLLOWER` for the followed user.
-- [ ] Accepting a request deletes the `FOLLOW_REQUEST` and creates `FOLLOW_ACCEPTED` for the requester; a bulk accept (profile turns public) does the same for each request.
-- [ ] Declining or cancelling a request deletes its `FOLLOW_REQUEST` and creates nothing.
-- [ ] Follow, unfollow, follow again leaves one unread `NEW_FOLLOWER`.
-- [ ] A listener failure does not fail the follow call.
-- [ ] `GET /v1/notifications` returns newest first with `nextCursor`, and the next page continues without repeats; a malformed cursor is 400.
-- [ ] The list returns only the caller's rows and includes the actor's name, username and image.
-- [ ] `GET /v1/notifications/unread-count` counts only the caller's unread rows.
-- [ ] `POST /{id}/read` answers 204, also when already read; a missing or another user's id is 404 and changes nothing.
-- [ ] `POST /read-all` marks only the caller's rows.
-- [ ] All routes answer 401 without a session; the two `POST` routes are in the `writes` bucket.
-- [ ] The bell shows the unread count, "99+" above 99, and nothing at 0.
-- [ ] The count refreshes on focus, after a mutation and by the 60 s poll while visible.
-- [ ] The dropdown lists the latest 10; "See all" opens `/notifications`; below 768px the bell opens `/notifications`.
-- [ ] Opening the dropdown or the page marks nothing as read; clicking a row marks it read and opens its target.
-- [ ] "Mark all as read" clears the badge and the dots.
-- [ ] Accept and Decline on a request row work, remove the row and drop the count; a 404 refreshes the list.
-- [ ] All five types render the sentence and target of the table; the two system types are covered by `describe-notification` tests and by e2e rows inserted in SQL.
-- [ ] Empty state says "You're all caught up".
-- [ ] No user-facing string is hardcoded; every new key exists in EN and ES.
-- [ ] `apps/e2e/tests/notifications.spec.ts` passes: request with Accept, request with Decline, new follower, accepted request, badge count ("99+" is covered by a component test), mark one, mark all, load more, empty state, error state, anonymous redirect, another user sees nothing, Spanish copy.
-- [ ] `a11y.spec.ts` covers the dropdown and the page in light and dark; a mobile case checks no horizontal scroll.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
+- [x] `follow.requested` creates one `FOLLOW_REQUEST` for the target with the requester as actor and `data.requestId`.
+- [x] A public follow creates one `NEW_FOLLOWER` for the followed user.
+- [x] Accepting a request deletes the `FOLLOW_REQUEST` and creates `FOLLOW_ACCEPTED` for the requester; a bulk accept (profile turns public) does the same for each request.
+- [x] Declining or cancelling a request deletes its `FOLLOW_REQUEST` and creates nothing.
+- [x] Follow, unfollow, follow again leaves one unread `NEW_FOLLOWER`.
+- [x] A listener failure does not fail the follow call.
+- [x] `GET /v1/notifications` returns newest first with `nextCursor`, and the next page continues without repeats; a malformed cursor is 400.
+- [x] The list returns only the caller's rows and includes the actor's name, username and image.
+- [x] `GET /v1/notifications/unread-count` counts only the caller's unread rows.
+- [x] `POST /{id}/read` answers 204, also when already read; a missing or another user's id is 404 and changes nothing.
+- [x] `POST /read-all` marks only the caller's rows.
+- [x] All routes answer 401 without a session; the two `POST` routes are in the `writes` bucket.
+- [x] The bell shows the unread count, "99+" above 99, and nothing at 0.
+- [x] The count refreshes on focus, after a mutation and by the 60 s poll while visible.
+- [x] The dropdown lists the latest 10; "See all" opens `/notifications`; below 768px the bell opens `/notifications`.
+- [x] Opening the dropdown or the page marks nothing as read; clicking a row marks it read and opens its target.
+- [x] "Mark all as read" clears the badge and the dots.
+- [x] Accept and Decline on a request row work, remove the row and drop the count; a 404 refreshes the list.
+- [x] All five types render the sentence and target of the table; the two system types are covered by `describe-notification` tests and by e2e rows inserted in SQL.
+- [x] Empty state says "You're all caught up".
+- [x] No user-facing string is hardcoded; every new key exists in EN and ES.
+- [x] `apps/e2e/tests/notifications.spec.ts` passes: request with Accept, request with Decline, new follower, accepted request, badge count ("99+" is covered by a component test), mark one, mark all, load more, empty state, error state, anonymous redirect, another user sees nothing, Spanish copy.
+- [x] `a11y.spec.ts` covers the dropdown and the page in light and dark; a mobile case checks no horizontal scroll.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` pass.
 
 ### UI states: Bell and dropdown
 
-- [ ] **Normal:** badge, latest 10 rows, header action and "See all".
-- [ ] **Loading:** row skeletons, no layout jump.
-- [ ] **Empty:** "You're all caught up".
-- [ ] **Error:** message and Retry; a failed count only hides the badge.
-- [ ] **Light theme:** legible and on tokens.
-- [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** N/A for the dropdown; the bell links to the page (below).
-- [ ] **Desktop:** opens, closes on Esc and outside click, keyboard reachable, focus returns to the bell.
+- [x] **Normal:** badge, latest 10 rows, header action and "See all".
+- [x] **Loading:** row skeletons, no layout jump.
+- [x] **Empty:** "You're all caught up".
+- [x] **Error:** message and Retry; a failed count only hides the badge.
+- [x] **Light theme:** legible and on tokens.
+- [x] **Dark theme:** legible and on tokens.
+- [x] **Mobile and tablet:** N/A for the dropdown below 768px; the bell links to the page. The dropdown opens from 768px, tablet included.
+- [x] **Desktop:** opens, closes on Esc and outside click, keyboard reachable, focus returns to the bell.
 
 ### UI states: Notifications page
 
-- [ ] **Normal:** rows, "Mark all as read", "Load more".
-- [ ] **Loading:** row skeletons.
-- [ ] **Empty:** "You're all caught up".
-- [ ] **Error:** message and Retry.
-- [ ] **Light theme:** legible and on tokens.
-- [ ] **Dark theme:** legible and on tokens.
-- [ ] **Mobile:** no horizontal scroll; Accept and Decline keep a 44 px touch target.
-- [ ] **Desktop:** centered column, same row component.
+- [x] **Normal:** rows, "Mark all as read", "Load more".
+- [x] **Loading:** row skeletons.
+- [x] **Empty:** "You're all caught up".
+- [x] **Error:** message and Retry.
+- [x] **Light theme:** legible and on tokens.
+- [x] **Dark theme:** legible and on tokens.
+- [x] **Mobile and tablet:** no horizontal scroll; Accept and Decline keep a 44 px touch target (`notifications.mobile.spec.ts`).
+- [x] **Desktop:** centered column, same row component.
 
 ## Decisions
 
@@ -212,7 +213,7 @@ All need a session (401 otherwise). Every query is scoped to the caller.
 - **No:** keep it as read-only history. It would need a resolved flag in `data` and a second row state.
 - **Yes:** two new events, `follow.request-declined` and `follow.request-cancelled`, so `social` never calls `notifications`.
 - **Yes:** `requestId` in the `follow.requested` payload, so the row can call the SPEC 43 routes without another lookup.
-- **Yes:** skip a duplicate unread notification of the same type and actor.
+- **Yes:** skip a duplicate unread `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` of the same actor. `FOLLOW_REQUEST` replaces instead, because its `data` holds a request id that must stay live.
 - **Yes:** poll the count every 60 s while visible, plus on focus. No WebSockets (CLAUDE.md). The Render Free API wakes on a visible tab only.
 - **No:** polling in a hidden tab. It would keep the API awake for nothing.
 - **Yes:** a click marks read, opening marks nothing, so unread dots survive a look at the dropdown.
