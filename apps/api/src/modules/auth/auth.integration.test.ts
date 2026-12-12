@@ -612,8 +612,11 @@ describe('Better Auth + guards (integration)', () => {
       const saved = {
         NODE_ENV: process.env['NODE_ENV'],
         BREVO_API_KEY: process.env['BREVO_API_KEY'],
+        CRON_SECRET: process.env['CRON_SECRET'],
       };
       process.env['NODE_ENV'] = 'production';
+      // Production also needs a tick secret; give one so only the Brevo check can fail.
+      process.env['CRON_SECRET'] = 'a-production-grade-secret';
       delete process.env['BREVO_API_KEY'];
       try {
         await expect(
