@@ -1,6 +1,6 @@
 # SPEC 45 — Public reviews on the work page (M8.6)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 18, SPEC 34, SPEC 40, SPEC 41, SPEC 42
 > **Date:** 2026-12-11
 > **Objective:** Show the public reviews of a work, from public profiles only, newest first and spoiler-hidden, in a new Reviews section of the work page (S3).
