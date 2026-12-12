@@ -27,4 +27,13 @@ describe('InMemoryFileStorage', () => {
     storage.clear();
     await expect(storage.delete('x')).resolves.toBeUndefined();
   });
+
+  it('lists the configured paths under a prefix, up to the limit, and records the call', async () => {
+    const storage = new InMemoryFileStorage();
+    storage.listed = ['avatars/u1/a.webp', 'avatars/u2/b.webp', 'covers/c.webp'];
+    expect(await storage.list('avatars/', 1)).toEqual(['avatars/u1/a.webp']);
+    expect(storage.listRequests).toEqual([{ prefix: 'avatars/', limit: 1 }]);
+    storage.failWith = new Error('boom');
+    await expect(storage.list('avatars/', 1)).rejects.toThrow('boom');
+  });
 });

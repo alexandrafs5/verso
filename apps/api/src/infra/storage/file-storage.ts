@@ -10,6 +10,8 @@ export interface FileStorage {
   createUploadUrl(path: string, contentType: string): Promise<SignedUpload>;
   delete(path: string): Promise<void>;
   publicUrl(path: string): string;
+  /** Object paths under a folder prefix such as `avatars/`, at most `limit`. */
+  list(prefix: string, limit: number): Promise<string[]>;
 }
 
 export const FILE_STORAGE = Symbol('FILE_STORAGE');

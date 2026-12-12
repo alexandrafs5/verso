@@ -6,6 +6,9 @@ export const FAKE_STORAGE_BASE_URL = 'https://storage.test';
 export class InMemoryFileStorage implements FileStorage {
   readonly uploadRequests: { path: string; contentType: string }[] = [];
   readonly deleted: string[] = [];
+  readonly listRequests: { prefix: string; limit: number }[] = [];
+  /** Paths `list` returns, filtered by prefix. */
+  listed: string[] = [];
   failWith: Error | null = null;
 
   async createUploadUrl(path: string, contentType: string): Promise<SignedUpload> {
@@ -19,6 +22,12 @@ export class InMemoryFileStorage implements FileStorage {
     this.deleted.push(path);
   }
 
+  async list(prefix: string, limit: number): Promise<string[]> {
+    if (this.failWith) throw this.failWith;
+    this.listRequests.push({ prefix, limit });
+    return this.listed.filter((path) => path.startsWith(prefix)).slice(0, limit);
+  }
+
   publicUrl(path: string): string {
     return `${FAKE_STORAGE_BASE_URL}/public/${path}`;
   }
@@ -26,6 +35,8 @@ export class InMemoryFileStorage implements FileStorage {
   clear(): void {
     this.uploadRequests.length = 0;
     this.deleted.length = 0;
+    this.listRequests.length = 0;
+    this.listed = [];
     this.failWith = null;
   }
 }
