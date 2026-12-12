@@ -201,3 +201,15 @@ export async function hideBook(
 ): Promise<void> {
   await mutate(request, 'PATCH', `/api/v1/library/${userBookId}`, { hiddenFromProfile: hidden });
 }
+
+/** Creates a private manual book (SPEC 50) for the signed-in user and returns its refs. */
+export async function createManualBook(
+  request: APIRequestContext,
+  body: { title: string; authors?: string[] } & Json,
+): Promise<{ workRef: string; editionRef: string }> {
+  const created = await mutate(request, 'POST', '/api/v1/books/manual', {
+    authors: ['E2E Author'],
+    ...body,
+  });
+  return { workRef: created['workRef'] as string, editionRef: created['editionRef'] as string };
+}
