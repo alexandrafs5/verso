@@ -48,6 +48,21 @@ export function followAcceptedDraft(e: {
   });
 }
 
+/** An admin approved the manual book `workId`; its creator is told. A deleted creator gets nothing. */
+export function manualBookApprovedDraft(e: {
+  workId: string;
+  title: string;
+  creatorId: string | null;
+}): NotificationDraft | null {
+  if (e.creatorId === null) return null;
+  return {
+    userId: e.creatorId,
+    type: 'MANUAL_BOOK_APPROVED',
+    actorId: null,
+    data: { workId: e.workId, title: e.title },
+  };
+}
+
 /** No notification for yourself. */
 function notSelf(draft: NotificationDraft): NotificationDraft | null {
   return draft.actorId !== null && draft.actorId === draft.userId ? null : draft;

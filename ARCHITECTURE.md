@@ -419,7 +419,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `maintenance` | `maintenance.cleanup` task and worker: expired `ExternalCache`, old notifications, storage keep-alive | notifications (service), infra/jobs, infra/catalog, infra/storage |
 | `health` | `GET /health` (also the wake-up target) | — |
 
-Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles. `NotificationsListener` (SPEC 48) turns `follow.requested`, `follow.created` and `follow.accepted` into rows, and `follow.accepted`, `follow.request-declined` and `follow.request-cancelled` delete the `FOLLOW_REQUEST` row of the pair. A listener error is logged and never fails the write. A new `FOLLOW_REQUEST`, `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped while an unread one with the same recipient, type and actor exists. `IMPORT_FINISHED` and `MANUAL_BOOK_APPROVED` have no writer until M11.3 and M10.3.
+Side effects between modules use NestJS `EventEmitter2` events (e.g. `follow.requested` → notifications), so modules don't call each other in circles. `NotificationsListener` (SPEC 48) turns `follow.requested`, `follow.created` and `follow.accepted` into rows, and `follow.accepted`, `follow.request-declined` and `follow.request-cancelled` delete the `FOLLOW_REQUEST` row of the pair. A listener error is logged and never fails the write. A new `FOLLOW_REQUEST`, `NEW_FOLLOWER` or `FOLLOW_ACCEPTED` is skipped while an unread one with the same recipient, type and actor exists. `AdminManualBooksService.approve` emits `manual-book.approved` after the commit (SPEC 52), and the listener writes a `MANUAL_BOOK_APPROVED` row for the creator (`actorId` null, `{ workId, title }`); nothing is written when the creator account is gone. `IMPORT_FINISHED` has no writer until M11.3.
 
 The catalog needs library data and the library needs the catalog (SPEC 20). `modules/library` therefore exports two modules: `LibraryStatusModule` (read only, depends on `reading`), which `catalog` imports, and `LibraryModule`, which imports `catalog`, `reading`, `annotations` and `reviews`. `reading` imports no feature module, so there is no cycle. A service that writes across modules opens one transaction and passes the transaction client (`infra/prisma/transaction.ts`) to the other module's service.
 
@@ -482,7 +482,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), the manual book approval notification (M10.3), import and export (M11), account deletion (M12.2).
+**Not built yet:** push (F1.5), import and export (M11), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 

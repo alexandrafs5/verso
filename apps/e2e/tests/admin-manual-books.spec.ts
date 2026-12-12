@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures';
 import { createAdminUser, pendingTitles } from '../support/admin';
 import { addBook, createManualBook, WORKS } from '../support/library-api';
 import { mutate } from '../support/http';
+import { notificationsOf, unreadCountOf } from '../support/notifications';
 import { otherReader, uniqueLabel } from '../support/readers';
 
 const NOT_FOUND = 'This page could not be found.';
@@ -119,6 +120,10 @@ test.describe('admin queue of manual books (S16)', () => {
     expect(await pendingTitles(page.request)).not.toContain(title);
 
     expect((await stranger.request.get(`/api/v1/works/${workRef}`)).status()).toBe(200);
+    expect((await notificationsOf(creator.request)).map((n) => n.type)).toEqual([
+      'MANUAL_BOOK_APPROVED',
+    ]);
+    expect(await notificationsOf(stranger.request)).toEqual([]);
     await creator.close();
     await stranger.close();
   });
@@ -144,8 +149,41 @@ test.describe('admin queue of manual books (S16)', () => {
     await expect(page.getByRole('link', { name: `Review “${title}”` })).toHaveCount(0);
     expect((await creator.request.get(`/api/v1/works/${workRef}`)).status()).toBe(200);
     expect((await stranger.request.get(`/api/v1/works/${workRef}`)).status()).toBe(404);
+    expect(await notificationsOf(creator.request)).toEqual([]);
     await creator.close();
     await stranger.close();
+  });
+
+  test('the creator is told in the bell, and the row opens the now public book', async ({
+    page,
+    browser,
+  }) => {
+    const label = uniqueLabel();
+    const title = `Told ${label}`;
+    const creator = await otherReader(browser, `tl${label}`);
+    const { workRef } = await createManualBook(creator.request, { title });
+    expect(await unreadCountOf(creator.request)).toBe(0);
+
+    const admin = await createAdminUser(page.request);
+    expect(admin.username).not.toBe(creator.user.username);
+    await mutate(page.request, 'POST', `/api/v1/admin/manual-books/${workRef}/approve`);
+
+    const context = await browser.newContext({
+      storageState: await creator.request.storageState(),
+    });
+    const own = await context.newPage();
+    await own.goto('/home');
+    await own.getByRole('button', { name: 'Notifications, 1 unread' }).click();
+    const row = own
+      .getByRole('dialog', { name: 'Notifications' })
+      .getByRole('link', { name: new RegExp(`Your book “${title}” was approved`) });
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(own).toHaveURL(new RegExp(`/works/${workRef}`));
+    await expect(own.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+    expect(await unreadCountOf(creator.request)).toBe(0);
+    await context.close();
+    await creator.close();
   });
 
   test('merge moves the reader to the chosen book after a confirmation that says so', async ({

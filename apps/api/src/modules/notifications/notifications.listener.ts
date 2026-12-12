@@ -13,8 +13,13 @@ import {
   type FollowRequested,
 } from '../../common/events/follow-events.js';
 import {
+  MANUAL_BOOK_APPROVED,
+  type ManualBookApproved,
+} from '../../common/events/manual-book-events.js';
+import {
   followAcceptedDraft,
   followRequestDraft,
+  manualBookApprovedDraft,
   newFollowerDraft,
 } from './domain/notification-drafts.js';
 import { NotificationsService } from './notifications.service.js';
@@ -48,5 +53,10 @@ export class NotificationsListener {
   @OnEvent(FOLLOW_REQUEST_CANCELLED)
   onFollowRequestCancelled(event: FollowRequestCancelled): Promise<void> {
     return this.notifications.clearFollowRequest(event.targetId, event.requesterId);
+  }
+
+  @OnEvent(MANUAL_BOOK_APPROVED)
+  onManualBookApproved(event: ManualBookApproved): Promise<void> {
+    return this.notifications.notify(manualBookApprovedDraft(event));
   }
 }

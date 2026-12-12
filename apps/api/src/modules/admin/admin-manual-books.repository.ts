@@ -84,10 +84,15 @@ export class AdminManualBooksRepository {
   }
 
   /** A manual book in any review state. */
-  findAnyManual(workId: string): Promise<{ id: string; reviewStatus: ReviewStatusName } | null> {
+  findAnyManual(workId: string): Promise<{
+    id: string;
+    title: string;
+    createdById: string | null;
+    reviewStatus: ReviewStatusName;
+  } | null> {
     return this.prisma.work.findFirst({
       where: { id: workId, source: 'MANUAL' },
-      select: { id: true, reviewStatus: true },
+      select: { id: true, title: true, createdById: true, reviewStatus: true },
     });
   }
 
