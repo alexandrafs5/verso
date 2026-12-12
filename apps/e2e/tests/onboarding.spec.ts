@@ -10,11 +10,11 @@ async function freshOnboardingUser(page: Page) {
 }
 
 test.describe('onboarding', () => {
-  test('walks all seven steps and lands on Home', async ({ page }) => {
+  test('walks all eight steps and lands on Home', async ({ page }) => {
     const user = await freshOnboardingUser(page);
     await page.goto('/home');
     await expect(page).toHaveURL(/\/onboarding\/1/);
-    await expect(page.getByText('Step 1 of 7')).toBeVisible();
+    await expect(page.getByText('Step 1 of 8')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
 
     await page.getByLabel('Username').fill(user.username);
@@ -23,6 +23,10 @@ test.describe('onboarding', () => {
 
     await expect(page.getByRole('heading', { name: 'Add a profile photo' })).toBeVisible();
     await page.getByRole('button', { name: 'Skip' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Write a short bio' })).toBeVisible();
+    await page.getByLabel('Bio').fill('I read mostly at night.');
+    await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'How do you like to rate books?' }),
@@ -51,6 +55,7 @@ test.describe('onboarding', () => {
     // Settings persisted: the API reports what was chosen.
     const me = await (await page.request.get('/api/v1/me')).json();
     expect(me.username).toBe(user.username);
+    expect(me.bio).toBe('I read mostly at night.');
     expect(me.settings.ratingStyle).toBe('DECIMAL_10');
     expect(me.settings.progressStyle).toBe('PERCENT');
     expect(me.settings.profileVisibility).toBe('PRIVATE');
@@ -103,7 +108,7 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
 
-    await page.goto('/onboarding/6');
+    await page.goto('/onboarding/7');
     const goal = page.getByLabel(/How many books do you want to read/);
     await goal.fill('1000');
     await page.getByRole('button', { name: 'Continue' }).click();

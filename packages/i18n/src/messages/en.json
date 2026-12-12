@@ -478,6 +478,10 @@
         "title": "Add a profile photo",
         "description": "Optional. Without one, your initials are shown."
       },
+      "bio": {
+        "title": "Write a short bio",
+        "description": "Optional. A line or two about you and what you read. It shows on your profile."
+      },
       "rating": {
         "title": "How do you like to rate books?",
         "description": "Pick a style and try it. You can change it later in Settings."
@@ -518,6 +522,12 @@
         "RESERVED": "This username is reserved. Choose another.",
         "checkFailed": "We could not check availability right now. You can still continue."
       }
+    },
+    "bio": {
+      "label": "Bio",
+      "hint": "Up to 300 characters. You can change it later.",
+      "invalid": "Use 300 characters or fewer.",
+      "count": "{count} / {max}"
     },
     "rating": {
       "groupLabel": "Rating style",

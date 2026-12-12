@@ -13,7 +13,7 @@ type StepImportProps = {
   onSkip: () => void;
 };
 
-// Step 7 (optional): the Goodreads import does not exist yet (M11), so this step explains it and
+// Step 8 (optional): the Goodreads import does not exist yet (M11), so this step explains it and
 // offers only Skip. There is deliberately no import action. If finishing fails, the message
 // comes with an explicit retry.
 export function StepImport({ pending, failed, onBack, onSkip }: StepImportProps) {
@@ -23,7 +23,7 @@ export function StepImport({ pending, failed, onBack, onSkip }: StepImportProps)
   useRestoreFocus(pending);
   return (
     <OnboardingShell
-      step={7}
+      step={8}
       showPrimary={false}
       pending={pending}
       error={failed ? t('saveFailed') : null}

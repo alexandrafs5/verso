@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/verso/ErrorState';
 import { useCompleteOnboarding, useMe } from '@/features/me/use-me';
 import { ApiError } from '@/lib/api-client';
 import { OnboardingLoading } from './OnboardingLoading';
+import { StepBio } from './StepBio';
 import { StepGoal } from './StepGoal';
 import { StepImport } from './StepImport';
 import { StepName } from './StepName';
@@ -62,15 +63,17 @@ export function OnboardingFlow({ step }: OnboardingFlowProps) {
     case 2:
       return <StepPhoto me={me} onBack={back} onNext={next} />;
     case 3:
-      return <StepRatingStyle me={me} onBack={back} onNext={next} />;
+      return <StepBio me={me} onBack={back} onNext={next} />;
     case 4:
-      return <StepProgressStyle me={me} onBack={back} onNext={next} />;
+      return <StepRatingStyle me={me} onBack={back} onNext={next} />;
     case 5:
-      return <StepPrivacy me={me} onBack={back} onNext={next} />;
+      return <StepProgressStyle me={me} onBack={back} onNext={next} />;
     case 6:
+      return <StepPrivacy me={me} onBack={back} onNext={next} />;
+    case 7:
       return <StepGoal me={me} onBack={back} onNext={next} />;
     default:
-      // Step 7 is the last one: skipping it finishes onboarding.
+      // Step 8 is the last one: skipping it finishes onboarding.
       return (
         <StepImport
           pending={complete.isPending}

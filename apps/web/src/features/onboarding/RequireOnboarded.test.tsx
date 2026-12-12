@@ -105,7 +105,7 @@ describe('OnboardingFlow (onboarding gate)', () => {
 
   it('renders the step for an unfinished account', async () => {
     mockApi({ 'GET /api/v1/me': () => json({ ...baseMe, username: 'ana' }) });
-    renderWithProviders(<OnboardingFlow step={4} />);
+    renderWithProviders(<OnboardingFlow step={5} />);
     expect(
       await screen.findByRole('heading', { level: 1, name: t.steps.progress.title }),
     ).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('OnboardingFlow (onboarding gate)', () => {
       'GET /api/v1/me': () => json({ ...baseMe, username: 'ana' }),
       'POST /api/v1/me/onboarding/complete': () => json(complete),
     });
-    renderWithProviders(<OnboardingFlow step={7} />);
+    renderWithProviders(<OnboardingFlow step={8} />);
     const skip = await screen.findByRole('button', { name: t.skip });
     skip.click();
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/home'));

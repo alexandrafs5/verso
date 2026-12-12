@@ -478,6 +478,10 @@
         "title": "Añade una foto de perfil",
         "description": "Opcional. Sin foto, se muestran tus iniciales."
       },
+      "bio": {
+        "title": "Escribe una bio breve",
+        "description": "Opcional. Una o dos líneas sobre ti y lo que lees. Se muestra en tu perfil."
+      },
       "rating": {
         "title": "¿Cómo te gusta puntuar los libros?",
         "description": "Elige un estilo y pruébalo. Podrás cambiarlo después en Ajustes."
@@ -518,6 +522,12 @@
         "RESERVED": "Este nombre de usuario está reservado. Elige otro.",
         "checkFailed": "No pudimos comprobar la disponibilidad ahora. Aun así puedes continuar."
       }
+    },
+    "bio": {
+      "label": "Bio",
+      "hint": "Hasta 300 caracteres. Puedes cambiarla más tarde.",
+      "invalid": "Usa 300 caracteres o menos.",
+      "count": "{count} / {max}"
     },
     "rating": {
       "groupLabel": "Estilo de puntuación",

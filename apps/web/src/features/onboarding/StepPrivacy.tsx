@@ -11,7 +11,7 @@ type Visibility = Me['settings']['profileVisibility'];
 
 type StepPrivacyProps = { me: Me; onBack: () => void; onNext: () => void };
 
-// Step 5: public or private profile, each with one line on who sees what.
+// Step 6: public or private profile, each with one line on who sees what.
 export function StepPrivacy({ me, onBack, onNext }: StepPrivacyProps) {
   const t = useTranslations('onboarding');
   const [visibility, setVisibility] = useState<Visibility>(me.settings.profileVisibility);
@@ -24,7 +24,7 @@ export function StepPrivacy({ me, onBack, onNext }: StepPrivacyProps) {
 
   return (
     <OnboardingShell
-      step={5}
+      step={6}
       pending={pending}
       error={failed ? t('saveFailed') : null}
       onBack={onBack}

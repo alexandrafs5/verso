@@ -1,11 +1,12 @@
 import type { Me } from '@verso/shared';
 
-export const TOTAL_STEPS = 7;
+export const TOTAL_STEPS = 8;
 
 /** Keys of the `onboarding.steps` copy, in step order (DESIGN P3). */
 export const STEP_KEYS = [
   'name',
   'photo',
+  'bio',
   'rating',
   'progress',
   'privacy',
@@ -14,16 +15,16 @@ export const STEP_KEYS = [
 ] as const;
 export type StepKey = (typeof STEP_KEYS)[number];
 
-/** Photo, yearly goal and Goodreads import can be skipped. */
-export const OPTIONAL_STEPS: readonly number[] = [2, 6, 7];
+/** Photo, bio, yearly goal and Goodreads import can be skipped. */
+export const OPTIONAL_STEPS: readonly number[] = [2, 3, 7, 8];
 
 export const stepPath = (step: number): string => `/onboarding/${step}`;
 
 export const isOptionalStep = (step: number): boolean => OPTIONAL_STEPS.includes(step);
 
-/** Parses the `[step]` route segment: 1 to 7, else null. */
+/** Parses the `[step]` route segment: 1 to 8, else null. */
 export function parseStep(raw: string): number | null {
-  if (!/^[1-7]$/.test(raw)) return null;
+  if (!/^[1-8]$/.test(raw)) return null;
   return Number(raw);
 }
 

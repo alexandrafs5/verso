@@ -12,7 +12,7 @@ type Style = Me['settings']['progressStyle'];
 
 type StepProgressStyleProps = { me: Me; onBack: () => void; onNext: () => void };
 
-// Step 4: pages or percentage, each with a small progress-bar preview.
+// Step 5: pages or percentage, each with a small progress-bar preview.
 export function StepProgressStyle({ me, onBack, onNext }: StepProgressStyleProps) {
   const t = useTranslations('onboarding');
   const [style, setStyle] = useState<Style>(me.settings.progressStyle);
@@ -32,7 +32,7 @@ export function StepProgressStyle({ me, onBack, onNext }: StepProgressStyleProps
 
   return (
     <OnboardingShell
-      step={4}
+      step={5}
       pending={pending}
       error={failed ? t('saveFailed') : null}
       onBack={onBack}
