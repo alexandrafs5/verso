@@ -5,12 +5,13 @@ import { LibraryStatusModule } from '../library/library-status.module.js';
 import { CatalogController } from './catalog.controller.js';
 import { CatalogRepository } from './catalog.repository.js';
 import { CatalogService } from './catalog.service.js';
+import { ManualBookService } from './manual-book.service.js';
 
 // CatalogInfraModule is global, so CATALOG_PROVIDER needs no import here.
 @Module({
   imports: [AuthModule, RateLimitModule, LibraryStatusModule],
   controllers: [CatalogController],
-  providers: [CatalogService, CatalogRepository],
+  providers: [CatalogService, CatalogRepository, ManualBookService],
   exports: [CatalogService],
 })
 export class CatalogModule {}

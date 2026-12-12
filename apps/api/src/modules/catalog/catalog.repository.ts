@@ -4,7 +4,7 @@ import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { PrismaTransaction } from '../../infra/prisma/transaction.js';
 import { isUniqueViolation } from '../../infra/prisma/unique-violation.js';
 import type { Author, Edition, Prisma } from '../../generated/prisma/client.js';
-import type { EditionRecord, WorkRecord } from './catalog.records.js';
+import type { EditionRecord, ManualBookRecord, WorkRecord } from './catalog.records.js';
 
 const workInclude = {
   authors: { orderBy: { position: 'asc' }, include: { author: true } },
@@ -34,6 +34,70 @@ const SAVE_ATTEMPTS = 5;
 @Injectable()
 export class CatalogRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /** An edition that already uses this ISBN-13, on any work. */
+  findEditionByIsbn13(isbn13: string): Promise<{ id: string } | null> {
+    return this.prisma.edition.findUnique({ where: { isbn13 }, select: { id: true } });
+  }
+
+  /**
+   * Creates a private manual work with its edition, authors, genres and series in one
+   * transaction (SPEC 50). Every author and series is a new row. A taken ISBN-13 throws the
+   * Prisma unique violation and rolls everything back.
+   */
+  async createManualBook(
+    userId: string,
+    book: ManualBookRecord,
+  ): Promise<{ workId: string; editionId: string }> {
+    return this.prisma.$transaction(async (tx) => {
+      let seriesId: string | null = null;
+      if (book.series) {
+        seriesId = uuidv7();
+        await tx.series.create({ data: { id: seriesId, name: book.series.name } });
+      }
+      const workId = uuidv7();
+      await tx.work.create({
+        data: {
+          id: workId,
+          title: book.title,
+          description: book.description,
+          firstPublishYear: book.year,
+          source: 'MANUAL',
+          catalogStatus: 'PRIVATE',
+          reviewStatus: 'PENDING',
+          createdById: userId,
+          seriesId,
+          seriesPosition: book.series?.position ?? null,
+        },
+      });
+      for (const [position, name] of book.authors.entries()) {
+        const authorId = uuidv7();
+        await tx.author.create({ data: { id: authorId, name } });
+        await tx.workAuthor.create({ data: { workId, authorId, position } });
+      }
+      for (const { slug, name } of book.genres) {
+        // The seed creates these rows with the slug as the id (SPEC 18).
+        const genre =
+          (await tx.genre.findUnique({ where: { slug }, select: { id: true } })) ??
+          (await tx.genre.create({ data: { id: slug, slug, name } }));
+        await tx.workGenre.create({ data: { workId, genreId: genre.id } });
+      }
+      const editionId = uuidv7();
+      await tx.edition.create({
+        data: {
+          id: editionId,
+          workId,
+          title: book.title,
+          publishYear: book.year,
+          format: 'OTHER',
+          source: 'MANUAL',
+          createdById: userId,
+          ...book.edition,
+        },
+      });
+      return { workId, editionId };
+    });
+  }
 
   findEditionByOlKey(olEditionKey: string): Promise<Edition | null> {
     return this.prisma.edition.findUnique({ where: { olEditionKey } });

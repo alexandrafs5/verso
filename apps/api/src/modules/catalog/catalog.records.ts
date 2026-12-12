@@ -86,3 +86,21 @@ export function toEditionRecord(edition: ExternalEdition): EditionRecord {
     coverUrl: edition.coverUrl,
   };
 }
+
+/** A manual book ready to save (SPEC 50): everything already normalized and checked. */
+export type ManualBookRecord = {
+  title: string;
+  description: string | null;
+  year: number | null;
+  authors: string[];
+  genres: { slug: string; name: string }[];
+  series: { name: string; position: number | null } | null;
+  edition: {
+    isbn10: string | null;
+    isbn13: string | null;
+    publisher: string | null;
+    language: string | null;
+    pageCount: number | null;
+    coverUrl: string | null;
+  };
+};
