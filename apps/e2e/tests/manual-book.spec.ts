@@ -224,6 +224,18 @@ test.describe('manual book (S14)', () => {
 test.describe('manual book (Spanish)', () => {
   test.use({ locale: 'es-ES' });
 
+  test('the language names start with a capital letter', async ({ page, user }) => {
+    void user;
+    await page.goto('/books/new');
+    await expect(page.getByLabel('Idioma')).toBeVisible();
+    const options = await page.locator('#manual-language option').allTextContents();
+    expect(options).toContain('Inglés');
+    expect(options).toContain('Español');
+    expect(options.filter((name) => name !== name.charAt(0).toUpperCase() + name.slice(1))).toEqual(
+      [],
+    );
+  });
+
   test('the form, errors and success card are translated', async ({ page, user }) => {
     void user;
     await page.goto('/books/new');
