@@ -65,6 +65,28 @@
   --shadow-cover: 0 1px 2px rgb(30 26 23 / 0.14), 0 8px 24px rgb(30 26 23 / 0.12);
   --shadow-cover-hero: 0 2px 4px rgb(30 26 23 / 0.16), 0 18px 40px rgb(30 26 23 / 0.18);
 
+  /* Landing: the hero and footer are "the library at night" in both themes (SPEC 58) */
+  --landing-night: #1e1a17;
+  --landing-ink: #efe6d6;
+  --landing-muted: #b3a797;
+  --landing-accent: #a04452;
+  --landing-accent-hover: #ae4f5e;
+  --landing-on-accent: #fffdf8;
+  --landing-brass: #c4a26b;
+  --landing-case-top: #241e1a;
+  --landing-case-bottom: #1a1613;
+  --landing-case-border: #3a322b;
+  --landing-wood-top: #3b2a1e;
+  --landing-wood-bottom: #241912;
+  --landing-spine-cream: #e6d9bf;
+  --landing-spine-ink: #e9ddc6;
+  --landing-lamp: rgb(214 160 90 / 0.22);
+  --landing-shadow-spine: inset -3px 0 6px rgb(0 0 0 / 0.28);
+  --landing-shadow-case: inset 0 30px 60px rgb(0 0 0 / 0.35);
+  --landing-shadow-shelf: 0 10px 18px rgb(0 0 0 / 0.4);
+  --radius-screen: 8px; /* framed desktop screenshot */
+  --radius-device: 34px; /* framed phone screenshot */
+
   color-scheme: light;
 }
 
@@ -87,6 +109,8 @@
   --warning: #8a5a14;
   --danger: var(--accent-text);
   --scrim: rgb(30 26 23 / 0.42);
+  /* Middle of the fade from the landing hero into the page. */
+  --landing-dusk: #4a3f35;
   --shadow-color: rgb(30 26 23 / 0.08);
   --shadow-low: 0 1px 2px var(--shadow-color);
   --shadow-high: 0 1px 2px var(--shadow-color), 0 8px 24px var(--shadow-color);
@@ -110,6 +134,7 @@
   --warning: #d3a04e;
   --danger: var(--accent-text);
   --scrim: rgb(0 0 0 / 0.6);
+  --landing-dusk: #1e1a17;
   --shadow-color: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }

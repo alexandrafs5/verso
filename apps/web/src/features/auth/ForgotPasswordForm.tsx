@@ -13,7 +13,7 @@ import { authClient } from '@/lib/auth-client';
 import { AuthAlert, AuthField, fieldA11y, linkClass } from './AuthFormParts';
 import { mapAuthError } from './map-auth-error';
 import { useRestoreFocus } from './use-restore-focus';
-import { useWakeUpPing } from './use-wake-up-ping';
+import { useWakeUpPing } from '@/lib/use-wake-up-ping';
 import { validationKey } from './validation-messages';
 import { withWaking } from './with-waking';
 

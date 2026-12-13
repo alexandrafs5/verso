@@ -23,6 +23,12 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessibility (${scheme})`, () => {
     test.use({ colorScheme: scheme });
 
+    test('landing page', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await scan(page);
+    });
+
     test('auth screens', async ({ page }) => {
       for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
         await page.goto(path);

@@ -1507,5 +1507,60 @@
       "adding": "Añadiendo",
       "close": "Cerrar"
     }
+  },
+  "landing": {
+    "metaTitle": "Verso — Tu biblioteca. Tu ritual.",
+    "signIn": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "headline": "Tu biblioteca. Tu ritual.",
+    "subheadline": "Registra lo que lees, guarda lo que subrayas y descubre cómo lees. Sin ruido.",
+    "featuresLabel": "Lo que puedes hacer",
+    "features": {
+      "library": {
+        "title": "Un resultado por libro",
+        "body": "La búsqueda muestra el libro, no doscientas ediciones. Elige una edición solo si te importa."
+      },
+      "progress": {
+        "title": "Progreso y rachas",
+        "body": "Anota dónde te quedaste en segundos. La racha cuenta cada día que lees, y nada más."
+      },
+      "notes": {
+        "title": "Subrayados y notas",
+        "body": "Guarda los pasajes que se quedaron contigo, con tus propias ideas debajo, página a página."
+      },
+      "stats": {
+        "title": "Estadísticas con sentido",
+        "body": "Páginas por mes, tu calendario de lectura, los autores a los que vuelves. Tu año, en números."
+      }
+    },
+    "preview": {
+      "title": "Silencioso por diseño.",
+      "body": "Toda tu biblioteca, y cada libro en ella, en cualquier pantalla.",
+      "libraryAlt": "La pantalla Biblioteca en un ordenador, con una cuadrícula de portadas",
+      "bookAlt": "La página de un libro en un móvil, con su progreso de lectura"
+    },
+    "why": {
+      "title": "Por qué Verso",
+      "editions": {
+        "title": "Sin caos de ediciones",
+        "body": "Cada libro aparece una vez. Las ediciones viven dentro, y el catálogo solo guarda lo que añaden lectores reales."
+      },
+      "privacy": {
+        "title": "Privacidad de verdad",
+        "body": "Tu perfil, cada libro y cada subrayado pueden ser públicos o privados. Tú decides en cada nivel."
+      },
+      "readers": {
+        "title": "Hecho para lectores en serio",
+        "body": "Sin insignias, sin muros que te gritan. Un lugar tranquilo para quien vive la lectura como un ritual."
+      }
+    },
+    "cta": {
+      "title": "Empieza tu biblioteca",
+      "body": "Gratis. Trae contigo tu historial de Goodreads."
+    },
+    "footer": {
+      "github": "GitHub",
+      "rights": "© {year} Verso"
+    }
   }
 }

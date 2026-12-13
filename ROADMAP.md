@@ -127,7 +127,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 
 ### M12. Landing, polish and launch
 
-- [ ] **M12.1** P1 landing (always-dark hero with bookshelf of generated covers, features, preview, why Verso, CTA, footer) + wake-up ping.
+- [x] **M12.1** P1 landing (always-dark hero with bookshelf of generated covers, features, preview, why Verso, CTA, footer) + wake-up ping.
 - [ ] **M12.2** Settings: all sections complete (S13), delete account. Includes Settings → Profile (photo, display name, username, bio) and the "Edit profile" button on the own profile (DESIGN S13, S11); until then the bio is only set in onboarding step 3.
 - [ ] **M12.3** Accessibility pass (keyboard, contrast, screen reader labels) and responsive pass on every screen.
 - [ ] **M12.4** Playwright e2e journeys (§12) in CI.

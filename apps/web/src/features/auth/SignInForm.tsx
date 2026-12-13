@@ -20,7 +20,7 @@ import { PasswordField } from './PasswordField';
 import { setPendingEmail } from './pending-email';
 import { SIGNED_IN_HOME, useRedirectIfSignedIn } from './use-redirect-if-signed-in';
 import { useRestoreFocus } from './use-restore-focus';
-import { useWakeUpPing } from './use-wake-up-ping';
+import { useWakeUpPing } from '@/lib/use-wake-up-ping';
 import { validationKey } from './validation-messages';
 import { withWaking } from './with-waking';
 

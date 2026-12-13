@@ -1507,5 +1507,60 @@
       "adding": "Adding",
       "close": "Close"
     }
+  },
+  "landing": {
+    "metaTitle": "Verso — Your library. Your ritual.",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "headline": "Your library. Your ritual.",
+    "subheadline": "Track what you read, keep what you highlight, and discover how you read. No noise.",
+    "featuresLabel": "What you can do",
+    "features": {
+      "library": {
+        "title": "One result per book",
+        "body": "Search shows the book, not two hundred editions of it. Pick an edition only if you care."
+      },
+      "progress": {
+        "title": "Progress and streaks",
+        "body": "Log where you stopped in seconds. A streak counts every day you read, and nothing else."
+      },
+      "notes": {
+        "title": "Highlights and notes",
+        "body": "Keep the passages that stayed with you, with your own thoughts underneath, page by page."
+      },
+      "stats": {
+        "title": "Stats that mean something",
+        "body": "Pages per month, your reading calendar, the authors you return to. Your year, in numbers."
+      }
+    },
+    "preview": {
+      "title": "Quiet by design.",
+      "body": "Your whole library, and every book in it, on any screen.",
+      "libraryAlt": "The Library screen on a computer, with a grid of book covers",
+      "bookAlt": "A book page on a phone, with its reading progress"
+    },
+    "why": {
+      "title": "Why Verso",
+      "editions": {
+        "title": "No edition chaos",
+        "body": "Every book appears once. Editions live inside it, and the catalog only holds what real readers added."
+      },
+      "privacy": {
+        "title": "Real privacy",
+        "body": "Your profile, each book and every single highlight can be public or private. You decide at every level."
+      },
+      "readers": {
+        "title": "Built for serious readers",
+        "body": "No badges, no feeds shouting at you. A calm place for people who treat reading as a ritual."
+      }
+    },
+    "cta": {
+      "title": "Start your library",
+      "body": "Free. Bring your Goodreads history with you."
+    },
+    "footer": {
+      "github": "GitHub",
+      "rights": "© {year} Verso"
+    }
   }
 }
