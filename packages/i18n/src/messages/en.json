@@ -673,7 +673,10 @@
   },
   "settings": {
     "title": "Settings",
-    "navLabel": "Settings sections"
+    "navLabel": "Settings sections",
+    "loading": "Loading your settings",
+    "errorHeading": "We couldn't load your settings",
+    "errorBody": "Check your connection and try again."
   },
   "goalPage": {
     "title": "Yearly goal",
@@ -1562,5 +1565,16 @@
       "github": "GitHub",
       "rights": "© {year} Verso"
     }
+  },
+  "profileSettings": {
+    "title": "Profile",
+    "intro": "How other readers see you.",
+    "photoHeading": "Photo",
+    "photoSaved": "Photo updated",
+    "photoRemoved": "Photo removed",
+    "usernameLinkHint": "Changing it changes your profile link.",
+    "save": "Save changes",
+    "saved": "Profile updated",
+    "saveError": "We could not save your profile. Try again."
   }
 }

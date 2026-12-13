@@ -673,7 +673,10 @@
   },
   "settings": {
     "title": "Ajustes",
-    "navLabel": "Secciones de ajustes"
+    "navLabel": "Secciones de ajustes",
+    "loading": "Cargando tus ajustes",
+    "errorHeading": "No pudimos cargar tus ajustes",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   },
   "goalPage": {
     "title": "Meta anual",
@@ -1562,5 +1565,16 @@
       "github": "GitHub",
       "rights": "© {year} Verso"
     }
+  },
+  "profileSettings": {
+    "title": "Perfil",
+    "intro": "Cómo te ven otros lectores.",
+    "photoHeading": "Foto",
+    "photoSaved": "Foto actualizada",
+    "photoRemoved": "Foto eliminada",
+    "usernameLinkHint": "Si lo cambias, cambia el enlace de tu perfil.",
+    "save": "Guardar cambios",
+    "saved": "Perfil actualizado",
+    "saveError": "No pudimos guardar tu perfil. Inténtalo de nuevo."
   }
 }

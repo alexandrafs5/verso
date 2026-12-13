@@ -7,8 +7,9 @@ import type { ReactNode } from 'react';
 import { focusRing, isActive } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 
-/** Only the sections that exist. Later tasks of S13 add theirs here. */
+/** The S13 sections, in the order they are listed. */
 const SECTIONS = [
+  { href: '/settings/profile', label: 'profileSettings.title' },
   { href: '/settings/privacy', label: 'privacyPage.title' },
   { href: '/settings/tags', label: 'tagsPage.title' },
   { href: '/settings/goal', label: 'goalPage.title' },
