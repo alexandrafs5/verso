@@ -31,7 +31,7 @@ export function SearchResultRow({ work }: { work: WorkSummary }) {
         <Link
           href={workHref(work.ref)}
           className={cn(
-            'flex items-center gap-4 rounded-(--radius-card) py-4 md:min-w-0 md:flex-1',
+            'flex items-center gap-4 rounded-(--radius-card) py-4 md:pointer-fine:min-w-0 md:flex-1',
             focusRing,
           )}
         >

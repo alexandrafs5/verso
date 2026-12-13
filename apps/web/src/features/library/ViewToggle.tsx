@@ -29,7 +29,7 @@ export function ViewToggle() {
           aria-pressed={current === view}
           onClick={() => saveLibraryView(view)}
           className={cn(
-            'inline-flex min-h-11 w-11 items-center justify-center rounded-(--radius-chip) text-muted md:h-[34px] md:min-h-0 md:w-9',
+            'inline-flex min-h-11 w-11 items-center justify-center rounded-(--radius-chip) text-muted md:pointer-fine:h-[34px] md:pointer-fine:min-h-0 md:pointer-fine:w-9',
             'hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground',
             focusRing,
           )}

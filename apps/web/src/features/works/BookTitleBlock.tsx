@@ -62,7 +62,7 @@ export function BookTitleBlock({ title, subtitle, authors, work }: BookTitleBloc
             <Link
               href={seriesHref(series.id)}
               className={cn(
-                'rounded-sm text-sm font-medium text-accent-text underline-offset-4 hover:underline',
+                'rounded-sm text-sm font-medium text-accent-text underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center',
                 focusRing,
               )}
             >

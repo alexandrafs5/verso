@@ -48,7 +48,7 @@ export function DialogContent({ className, children, closeLabel, ...props }: Dia
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-(--radius-button) text-muted transition-colors duration-(--duration-fast) hover:bg-surface hover:text-foreground md:size-9"
+          className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-(--radius-button) text-muted transition-colors duration-(--duration-fast) hover:bg-surface hover:text-foreground md:pointer-fine:size-9"
         >
           <XIcon />
         </DialogPrimitive.Close>

@@ -45,7 +45,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
                     href={section.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      '-mb-px flex min-h-11 items-center whitespace-nowrap border-b border-transparent text-sm font-medium md:mb-0 md:rounded-(--radius-button) md:border-b-0 md:px-3.5 md:py-2.5',
+                      '-mb-px flex min-h-11 min-w-11 items-center justify-center md:justify-start whitespace-nowrap border-b border-transparent text-sm font-medium md:mb-0 md:rounded-(--radius-button) md:border-b-0 md:px-3.5 md:py-2.5',
                       active
                         ? 'border-brass text-foreground md:bg-surface'
                         : 'text-muted hover:text-foreground',

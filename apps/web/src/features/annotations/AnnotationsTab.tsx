@@ -48,7 +48,7 @@ export function AnnotationsTab({ book }: { book: LibraryDetail }) {
           {t('loading')}
         </p>
         <div aria-hidden="true" className="space-y-3">
-          <Skeleton className="h-11 w-64 md:h-10" />
+          <Skeleton className="h-11 w-64 md:pointer-fine:h-10" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />

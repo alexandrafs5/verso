@@ -72,7 +72,7 @@ export function CardMenu({ book, tags, onChangeStart, className }: CardMenuProps
             aria-label={t('libraryPage.more', { title: book.title })}
             aria-busy={pending}
             className={cn(
-              'inline-flex size-11 items-center justify-center rounded-(--radius-chip) bg-[rgb(30_26_23/0.82)] text-[var(--cover-ink)] disabled:opacity-50 md:size-[30px]',
+              'inline-flex size-11 items-center justify-center rounded-(--radius-chip) bg-[rgb(30_26_23/0.82)] text-[var(--cover-ink)] disabled:opacity-50 md:pointer-fine:size-[30px]',
               focusRing,
               className,
             )}

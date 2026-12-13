@@ -38,7 +38,7 @@ export function LockToggle({
           onClick={onToggle}
           className={cn(
             'inline-flex min-h-11 items-center gap-1.5 rounded-(--radius-button) px-2 text-sm text-muted',
-            'transition-colors duration-(--duration-fast) hover:bg-surface hover:text-foreground md:min-h-8',
+            'transition-colors duration-(--duration-fast) hover:bg-surface hover:text-foreground md:pointer-fine:min-h-8',
             className,
           )}
         >

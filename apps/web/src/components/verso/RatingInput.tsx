@@ -66,7 +66,7 @@ export function RatingInput({ value, style, onChange, labels, className }: Ratin
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="inline-flex min-h-11 items-center rounded-sm text-[13px] text-muted hover:text-foreground md:min-h-0"
+          className="inline-flex min-h-11 items-center rounded-sm text-[13px] text-muted hover:text-foreground md:pointer-fine:min-h-0"
         >
           {labels.clear}
         </button>

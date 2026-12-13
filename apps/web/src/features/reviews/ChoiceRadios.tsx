@@ -33,7 +33,7 @@ export function ChoiceRadios<Value extends string>({
           <label
             key={option.value}
             className={cn(
-              'inline-flex h-11 cursor-pointer items-center rounded-(--radius-chip) px-4 text-[13px] font-medium text-muted md:h-8',
+              'inline-flex h-11 cursor-pointer items-center rounded-(--radius-chip) px-4 text-[13px] font-medium text-muted md:pointer-fine:h-8',
               'has-checked:bg-raised has-checked:text-foreground has-checked:shadow-card',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
             )}

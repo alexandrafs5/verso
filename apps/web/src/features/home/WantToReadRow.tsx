@@ -10,7 +10,10 @@ import { useCoverAlt } from '@/features/library/LibraryCard';
 import { cn } from '@/lib/utils';
 import { SectionLabel } from './SectionLabel';
 
-const LINK = cn('text-sm text-accent-text underline-offset-4 hover:underline', focusRing);
+const LINK = cn(
+  'text-sm text-accent-text underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center',
+  focusRing,
+);
 
 /** A grid of covers to pick the next book from. */
 export function WantToReadRow({ want }: { want: HomeResponse['wantToRead'] }) {

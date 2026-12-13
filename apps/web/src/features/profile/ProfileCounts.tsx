@@ -11,7 +11,7 @@ import { FollowListDialog } from './FollowListDialog';
 import { type FollowListKind, parseProfileParams, profileSearchHref } from './profile-params';
 
 const LINK =
-  'inline-flex min-h-11 items-center rounded-(--radius-button) px-1 text-muted underline-offset-4 hover:text-foreground hover:underline md:min-h-9';
+  'inline-flex min-h-11 items-center rounded-(--radius-button) px-1 text-muted underline-offset-4 hover:text-foreground hover:underline md:pointer-fine:min-h-9';
 
 /**
  * "N followers · N following · N books this year". The two counts open the list modal when the

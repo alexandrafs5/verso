@@ -19,7 +19,7 @@ export function ManualAddLink() {
       {t('manualAddHint')}
       <Link
         href={MANUAL_ADD_HREF}
-        className="inline-flex min-h-11 items-center font-medium text-accent-text hover:underline md:min-h-0"
+        className="inline-flex min-h-11 items-center font-medium text-accent-text hover:underline md:pointer-fine:min-h-0"
       >
         {t('manualAddLink')}
       </Link>
@@ -42,7 +42,7 @@ function SkeletonRows() {
           </div>
           {/* The add to library control. */}
           <div className="pb-4 pl-16 md:pb-0 md:pl-0">
-            <Skeleton className="h-11 w-44 md:h-9 md:w-40" />
+            <Skeleton className="h-11 w-44 md:pointer-fine:h-9 md:w-40" />
           </div>
         </li>
       ))}

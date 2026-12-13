@@ -102,7 +102,7 @@ export function SearchPage() {
               aria-label={t('page.removeGenre', { genre })}
               onClick={() => router.push(q ? searchHref(q) : '/search')}
               className={cn(
-                'inline-flex size-11 items-center justify-center md:size-8 rounded-(--radius-chip) text-muted hover:text-foreground',
+                'inline-flex size-11 items-center justify-center md:pointer-fine:size-8 rounded-(--radius-chip) text-muted hover:text-foreground',
                 focusRing,
               )}
             >

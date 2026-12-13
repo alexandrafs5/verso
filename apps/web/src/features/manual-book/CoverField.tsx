@@ -54,7 +54,7 @@ export function CoverField({ file, problem, onPick, title, author }: CoverFieldP
           aria-describedby={problem ? 'manual-cover-error' : 'manual-cover-hint'}
           aria-invalid={problem ? true : undefined}
           onChange={(event) => onPick(event.target.files?.[0] ?? null)}
-          className="block w-full text-sm text-muted file:mr-3 file:rounded-(--radius-button) file:border file:border-border file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground"
+          className="block w-full text-sm text-muted file:mr-3 file:rounded-(--radius-button) file:border file:border-border file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground pointer-coarse:min-h-11 pointer-coarse:file:py-3"
         />
         <p id="manual-cover-hint" className="text-[13px] text-muted">
           {file && !problem

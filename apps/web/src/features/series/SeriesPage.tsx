@@ -38,7 +38,7 @@ function SeriesSkeleton() {
                 </div>
               </div>
               <div className="pb-4 pl-[100px] md:pb-0 md:pl-0">
-                <Skeleton className="h-11 w-44 md:h-9 md:w-40" />
+                <Skeleton className="h-11 w-44 md:pointer-fine:h-9 md:w-40" />
               </div>
             </li>
           ))}
@@ -65,7 +65,7 @@ function SeriesWorks({ works }: { works: SeriesDetail['works'] }) {
             <Link
               href={workHref(work.ref)}
               className={cn(
-                'flex items-center gap-4 rounded-(--radius-card) py-4 md:min-w-0 md:flex-1',
+                'flex items-center gap-4 rounded-(--radius-card) py-4 md:pointer-fine:min-w-0 md:flex-1',
                 focusRing,
               )}
             >

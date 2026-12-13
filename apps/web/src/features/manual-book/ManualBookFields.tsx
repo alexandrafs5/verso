@@ -39,7 +39,7 @@ const LANGUAGES = [
 ] as const;
 
 const SELECT_CLASS =
-  'h-11 w-full rounded-(--radius-input) border border-border bg-surface px-3 text-base text-foreground md:h-10 md:text-sm hover:border-muted focus-visible:border-ring';
+  'h-11 w-full rounded-(--radius-input) border border-border bg-surface px-3 text-base text-foreground md:pointer-fine:h-10 md:text-sm hover:border-muted focus-visible:border-ring';
 
 type Errors = FieldErrors<ManualBookFormValues>;
 
@@ -202,7 +202,7 @@ export function GenresField({ control }: { control: Control<ManualBookFormValues
                       )
                     }
                     className={cn(
-                      'min-h-9 rounded-(--radius-chip) border px-3 text-sm transition-colors duration-(--duration-fast) disabled:opacity-50',
+                      'min-h-11 md:pointer-fine:min-h-9 rounded-(--radius-chip) border px-3 text-sm transition-colors duration-(--duration-fast) disabled:opacity-50',
                       on
                         ? 'border-accent bg-accent text-on-accent'
                         : 'border-border bg-surface text-foreground hover:bg-raised',

@@ -26,7 +26,7 @@ export function BackButton({ fallbackHref = '/home', label, className }: BackBut
     <button
       type="button"
       className={cn(
-        'mb-7 hidden items-center gap-1.5 rounded-(--radius-chip) text-[13px] text-muted transition-colors duration-150 hover:text-foreground md:flex',
+        'mb-7 hidden items-center gap-1.5 rounded-(--radius-chip) text-[13px] text-muted transition-colors duration-150 hover:text-foreground pointer-coarse:min-h-11 md:flex',
         focusRing,
         className,
       )}

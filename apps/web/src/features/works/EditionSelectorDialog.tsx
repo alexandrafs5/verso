@@ -67,7 +67,7 @@ function EditionList({
               aria-pressed={language === code}
               onClick={() => setLanguage(code)}
               className={cn(
-                'inline-flex min-h-11 items-center rounded-(--radius-chip) border px-2.5 text-[13px] text-foreground md:min-h-[30px]',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-(--radius-chip) border px-2.5 text-[13px] text-foreground md:pointer-fine:min-h-[30px]',
                 language === code
                   ? 'border-foreground bg-surface'
                   : 'border-border bg-transparent hover:border-muted',

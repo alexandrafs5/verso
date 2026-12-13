@@ -34,7 +34,7 @@ export function BookTags({ book }: { book: LibraryDetail }) {
         {book.tags.map((tag) => (
           <span
             key={tag.id}
-            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-(--radius-chip) border border-border pr-1 pl-[9px] text-[13px]"
+            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-(--radius-chip) border border-border pr-1 pl-[9px] text-[13px] pointer-coarse:h-11 pointer-coarse:pr-0"
           >
             <TagDot color={tag.color} />
             <span className="truncate">{tag.name}</span>
@@ -44,7 +44,7 @@ export function BookTags({ book }: { book: LibraryDetail }) {
               disabled={save.isPending}
               onClick={() => save.mutate(ids.filter((id) => id !== tag.id))}
               className={cn(
-                'inline-flex size-5 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground disabled:opacity-50',
+                'inline-flex size-5 items-center justify-center pointer-coarse:size-11 rounded-(--radius-chip) text-muted hover:text-foreground disabled:opacity-50',
                 focusRing,
               )}
             >
@@ -57,7 +57,7 @@ export function BookTags({ book }: { book: LibraryDetail }) {
             <button
               type="button"
               className={cn(
-                'inline-flex h-7 items-center rounded-(--radius-chip) border border-dashed border-border px-[9px] text-[13px] text-muted transition-colors hover:border-muted hover:text-foreground disabled:opacity-50',
+                'inline-flex h-7 items-center pointer-coarse:h-11 rounded-(--radius-chip) border border-dashed border-border px-[9px] text-[13px] text-muted transition-colors hover:border-muted hover:text-foreground disabled:opacity-50',
                 focusRing,
               )}
             >

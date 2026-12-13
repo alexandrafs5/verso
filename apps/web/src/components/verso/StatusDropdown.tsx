@@ -48,7 +48,8 @@ export function StatusDropdown({
         <Button
           variant="secondary"
           className={cn(
-            compact && 'md:h-8 md:gap-1.5 md:rounded-(--radius-chip) md:px-2.5 md:text-[13px]',
+            compact &&
+              'md:pointer-fine:h-8 md:gap-1.5 md:rounded-(--radius-chip) md:px-2.5 md:text-[13px]',
             className,
           )}
           aria-busy={busy}

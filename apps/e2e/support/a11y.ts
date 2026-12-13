@@ -9,10 +9,9 @@ import { expect } from '../fixtures';
  */
 const REPORTED = ['document-title', 'label-content-name-mismatch'];
 
-/** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
-export async function scan(page: Page, extraSkip: string[] = []) {
-  // A fading dialog or toast reads as low contrast, so wait for finite animations to end.
-  await page.evaluate(() =>
+/** Waits for the finite animations to end: a dialog that fades or grows reads wrong. */
+export const settle = (page: Page) =>
+  page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
@@ -20,6 +19,10 @@ export async function scan(page: Page, extraSkip: string[] = []) {
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
+
+/** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
+export async function scan(page: Page, extraSkip: string[] = []) {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .disableRules([...REPORTED, ...extraSkip])

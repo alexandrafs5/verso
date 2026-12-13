@@ -60,7 +60,7 @@ export function AddToLibraryButton({
   return (
     <div className={className ? `inline-flex ${className}` : 'inline-flex'} aria-busy={pending}>
       <Button
-        className={cn('rounded-r-none', compact && 'md:h-9 md:px-3 md:text-[13px]')}
+        className={cn('rounded-r-none', compact && 'md:pointer-fine:h-9 md:px-3 md:text-[13px]')}
         disabled={pending}
         aria-label={labels.addAriaLabel}
         onClick={() => onAdd('WANT_TO_READ')}
@@ -74,7 +74,7 @@ export function AddToLibraryButton({
             aria-label={labels.menu}
             className={cn(
               'rounded-l-none border-l border-on-accent/30',
-              compact && 'md:size-9 md:w-8',
+              compact && 'md:pointer-fine:size-9 md:pointer-fine:w-8',
             )}
           >
             <ChevronDownIcon />

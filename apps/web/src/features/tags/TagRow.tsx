@@ -177,7 +177,7 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
             if (event.key === 'Escape') setPicking(false);
           }}
           className={cn(
-            'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-chip) border border-border bg-surface aria-disabled:opacity-50 md:size-7',
+            'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-chip) border border-border bg-surface aria-disabled:opacity-50 md:pointer-fine:size-7',
             focusRing,
           )}
         >
@@ -199,7 +199,7 @@ export function TagRow({ tag, onLeaveStart }: TagRowProps) {
           }}
           onKeyDown={onKeyDown}
           onBlur={() => void rename('blur')}
-          className="flex-1 border-transparent bg-transparent text-ellipsis read-only:opacity-50 md:h-9 md:px-2.5 md:text-[15px] md:focus-visible:bg-raised"
+          className="flex-1 border-transparent bg-transparent text-ellipsis read-only:opacity-50 md:pointer-fine:h-9 md:px-2.5 md:text-[15px] md:focus-visible:bg-raised"
         />
         <span className="text-[13px] whitespace-nowrap text-muted tabular-nums">
           {tPlurals('books', { count: tag.bookCount })}

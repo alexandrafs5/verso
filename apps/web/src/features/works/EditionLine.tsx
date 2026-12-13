@@ -36,7 +36,7 @@ export function EditionLine({ edition, onChange, changeRef }: EditionLineProps) 
           type="button"
           onClick={onChange}
           className={cn(
-            'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline md:min-h-0',
+            'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline md:pointer-fine:min-h-0',
             focusRing,
           )}
         >
