@@ -13,6 +13,7 @@ import {
   type WorkSummary,
 } from '@verso/shared';
 import { ApiException } from '../../common/api-exception.js';
+import type { CatalogBook } from '../exports/domain/library-document.js';
 import { LibraryStatusService } from '../library/library-status.service.js';
 import {
   CatalogNotFoundError,
@@ -419,6 +420,30 @@ export class CatalogService {
    * The work a user wants to add: a saved work they can see, or an Open Library work that is not
    * saved yet. Reads only.
    */
+  /** What the export writes about each saved edition, by edition id (SPEC 57). */
+  async editionsForExport(editionIds: string[]): Promise<Map<string, CatalogBook>> {
+    const editions = await this.repo.findEditionsForExport(editionIds);
+    return new Map(
+      editions.map(({ work, ...edition }) => [
+        edition.id,
+        {
+          title: work.title,
+          subtitle: work.subtitle,
+          authors: work.authors.map(({ author }) => author.name),
+          firstPublishYear: work.firstPublishYear,
+          edition: {
+            isbn10: edition.isbn10,
+            isbn13: edition.isbn13,
+            publisher: edition.publisher,
+            publishYear: edition.publishYear,
+            language: edition.language,
+            pageCount: edition.pageCount,
+          },
+        },
+      ]),
+    );
+  }
+
   async findWorkForLibrary(userId: string, ref: string): Promise<LibraryTarget> {
     const parsed = parseRef(ref, 'W');
     if (!parsed) throw invalidRef();

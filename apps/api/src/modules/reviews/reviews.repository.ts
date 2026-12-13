@@ -34,6 +34,11 @@ export type WorkReviewPage = { after: { at: Date; id: string } | null; limit: nu
 export class ReviewsRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
+  /** Every review of the user, for the export (SPEC 57). */
+  listForExport(userId: string) {
+    return this.prisma.review.findMany({ where: { userId } });
+  }
+
   findByBook(userBookId: string) {
     return this.prisma.review.findUnique({ where: { userBookId } });
   }

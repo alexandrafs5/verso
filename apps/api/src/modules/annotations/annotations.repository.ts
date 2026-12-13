@@ -21,6 +21,15 @@ export type AnnotationData = {
 export class AnnotationsRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
+  /** Every annotation of the user with its notes, for the export (SPEC 57). */
+  listForExport(userId: string) {
+    return this.prisma.annotation.findMany({
+      where: { userId },
+      orderBy: [{ percentBp: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      include: withNotes,
+    });
+  }
+
   /** One page of the annotations of a book, by position. Fetches `limit + 1` to see a next page. */
   listForBook(
     userBookId: string,

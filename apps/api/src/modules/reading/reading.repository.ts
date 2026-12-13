@@ -32,6 +32,15 @@ export class ReadingRepository {
     });
   }
 
+  /** Every reading of the user's books with its sessions, for the export (SPEC 57). */
+  listForExport(userId: string) {
+    return this.prisma.reading.findMany({
+      where: { userBook: { userId } },
+      orderBy: [{ userBookId: 'asc' }, { number: 'asc' }],
+      include: { sessions: { orderBy: [{ localDate: 'asc' }, { createdAt: 'asc' }] } },
+    });
+  }
+
   /** Every reading of one book. */
   async list(tx: PrismaTransaction, userBookId: string): Promise<ReadingData[]> {
     const rows = await tx.reading.findMany({ where: { userBookId }, orderBy: { number: 'asc' } });
