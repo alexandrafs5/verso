@@ -190,6 +190,23 @@ export class CatalogRepository {
     });
   }
 
+  /** Editions with their work and authors, for the library export (SPEC 57). */
+  findEditionsForExport(editionIds: string[]) {
+    return this.prisma.edition.findMany({
+      where: { id: { in: editionIds } },
+      include: {
+        work: {
+          include: {
+            authors: {
+              orderBy: [{ position: 'asc' }, { authorId: 'asc' }],
+              include: { author: { select: { name: true } } },
+            },
+          },
+        },
+      },
+    });
+  }
+
   findWorkById(id: string): Promise<WorkRow | null> {
     return this.prisma.work.findUnique({ where: { id }, include: workInclude });
   }

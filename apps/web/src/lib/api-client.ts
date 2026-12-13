@@ -71,12 +71,8 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-async function attempt<T>(
-  method: string,
-  path: string,
-  schema: z.ZodType<T>,
-  opts: RequestOptions,
-): Promise<T> {
+/** Sends the request; a network failure or a non-2xx answer becomes an `ApiError`. */
+async function send(method: string, path: string, opts: RequestOptions): Promise<Response> {
   const form = typeof FormData !== 'undefined' && opts.body instanceof FormData;
   let response: Response;
   try {
@@ -98,17 +94,25 @@ async function attempt<T>(
     throw new ApiError('Network error', { status: 0, cause });
   }
 
-  const body = await readJson(response);
-
   if (!response.ok) {
+    const body = await readJson(response);
     const parsed = problemSchema.safeParse(body);
     throw new ApiError(parsed.success ? parsed.data.title : `HTTP ${response.status}`, {
       status: response.status,
       problem: parsed.success ? parsed.data : null,
     });
   }
+  return response;
+}
 
-  const result = schema.safeParse(body);
+async function attempt<T>(
+  method: string,
+  path: string,
+  schema: z.ZodType<T>,
+  opts: RequestOptions,
+): Promise<T> {
+  const response = await send(method, path, opts);
+  const result = schema.safeParse(await readJson(response));
   if (!result.success) {
     throw new ApiError('Response does not match the expected schema', {
       status: response.status,
@@ -118,12 +122,11 @@ async function attempt<T>(
   return result.data;
 }
 
-/** @internal Exported for tests; use `api` in app code. */
-export async function request<T>(
+/** Retries while the API wakes up and shows the waking banner. */
+async function withRetries<T>(
   method: string,
-  path: string,
-  schema: z.ZodType<T>,
-  opts: RequestOptions = {},
+  signal: AbortSignal | undefined,
+  run: () => Promise<T>,
 ): Promise<T> {
   const startedAt = Date.now();
   let release: (() => void) | null = null;
@@ -135,13 +138,13 @@ export async function request<T>(
   try {
     for (let retryIndex = 0; ; retryIndex++) {
       try {
-        return await attempt(method, path, schema, opts);
+        return await run();
       } catch (error) {
         if (!(error instanceof ApiError) || !isRetryable(method, error)) throw error;
         const delay = backoffDelay(retryIndex);
         if (Date.now() - startedAt + delay > RETRY_BUDGET_MS) throw error;
         wake();
-        await sleep(delay, opts.signal);
+        await sleep(delay, signal);
       }
     }
   } finally {
@@ -150,7 +153,40 @@ export async function request<T>(
   }
 }
 
+/** @internal Exported for tests; use `api` in app code. */
+export function request<T>(
+  method: string,
+  path: string,
+  schema: z.ZodType<T>,
+  opts: RequestOptions = {},
+): Promise<T> {
+  return withRetries(method, opts.signal, () => attempt(method, path, schema, opts));
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  /** From `Content-Disposition`. */
+  filename: string;
+}
+
+async function fileAttempt(path: string, opts: RequestOptions): Promise<DownloadedFile> {
+  const response = await send('GET', path, opts);
+  const filename = /filename="([^"]+)"/.exec(
+    response.headers.get('Content-Disposition') ?? '',
+  )?.[1];
+  if (!filename) throw new ApiError('Response is not a file', { status: response.status });
+  try {
+    return { blob: await response.blob(), filename };
+  } catch (cause) {
+    throw new ApiError('Network error', { status: 0, cause });
+  }
+}
+
 export const api = {
+  /** For routes that answer a file to save. */
+  download(path: string, opts: RequestOptions = {}): Promise<DownloadedFile> {
+    return withRetries('GET', opts.signal, () => fileAttempt(path, opts));
+  },
   get<T>(path: string, schema: z.ZodType<T>, opts?: RequestOptions): Promise<T> {
     return request('GET', path, schema, opts);
   },

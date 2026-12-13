@@ -819,7 +819,13 @@
     "errorBody": "Check your connection and try again.",
     "importHeading": "Import from Goodreads",
     "importBody": "Bring your shelves, ratings and reviews from a Goodreads export file.",
-    "importLink": "Start an import"
+    "importLink": "Start an import",
+    "exportHeading": "Export your library",
+    "exportBody": "Download a copy of your books. The CSV works with other apps; the JSON also has your highlights, notes and reading sessions.",
+    "exportCsv": "Download CSV",
+    "exportJson": "Download JSON",
+    "exportPreparing": "Preparing…",
+    "exportError": "We could not export your library. Try again."
   },
   "bookDetail": {
     "backLabel": "Library",

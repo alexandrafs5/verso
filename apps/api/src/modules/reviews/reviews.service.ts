@@ -51,6 +51,12 @@ export class ReviewsService {
     @Inject(ProfileAccessPolicy) private readonly policy: ProfileAccessPolicy,
   ) {}
 
+  /** The user's reviews by userBook id, for the export (SPEC 57). */
+  async forExport(userId: string): Promise<Map<string, Review>> {
+    const rows = await this.repo.listForExport(userId);
+    return new Map(rows.map((row) => [row.userBookId, view(row)]));
+  }
+
   /**
    * The public reviews on a work page (SPEC 45). A work that is not saved has none: the answer is
    * an empty page and nothing is persisted.

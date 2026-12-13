@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type BookStatus,
   ErrorCode,
+  type ExportBook,
   type LogSessionBody,
   type Reading,
   type SessionItem,
@@ -73,6 +74,33 @@ export class ReadingService {
   private readonly logger = new Logger(ReadingService.name);
 
   constructor(@Inject(ReadingRepository) private readonly repo: ReadingRepository) {}
+
+  /** The user's readings with their sessions, by userBook id, for the export (SPEC 57). */
+  async forExport(userId: string): Promise<Map<string, ExportBook['readings']>> {
+    const day = (date: Date | null): string | null => date?.toISOString().slice(0, 10) ?? null;
+    const byBook = new Map<string, ExportBook['readings']>();
+    for (const row of await this.repo.listForExport(userId)) {
+      const list = byBook.get(row.userBookId) ?? [];
+      byBook.set(row.userBookId, list);
+      list.push({
+        number: row.number,
+        state: row.state,
+        startedOn: day(row.startedOn),
+        finishedOn: day(row.finishedOn),
+        currentPage: row.currentPage,
+        percentBp: row.percentBp,
+        sessions: row.sessions.map((session) => ({
+          localDate: session.localDate.toISOString().slice(0, 10),
+          fromPage: session.fromPage,
+          toPage: session.toPage,
+          fromPercentBp: session.fromPercentBp,
+          toPercentBp: session.toPercentBp,
+          pagesRead: session.pagesRead,
+        })),
+      });
+    }
+    return byBook;
+  }
 
   today(timeZone: string, now: Date = new Date()): LocalDate {
     return localToday(timeZone, now);

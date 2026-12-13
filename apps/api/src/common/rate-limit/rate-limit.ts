@@ -11,6 +11,7 @@ export const RateLimitBucket = {
   CATALOG_READ: 'catalogRead',
   USERNAME_CHECK: 'usernameCheck',
   AVATAR_UPLOAD: 'avatarUpload',
+  EXPORT: 'export',
 } as const;
 export type RateLimitBucket = (typeof RateLimitBucket)[keyof typeof RateLimitBucket];
 
@@ -21,6 +22,7 @@ export const RATE_LIMITS: Record<RateLimitBucket, number> = {
   catalogRead: 120,
   usernameCheck: 30,
   avatarUpload: 10,
+  export: 10,
 };
 
 export const RATE_LIMIT_BUCKET_KEY = 'verso:rate-limit-bucket';

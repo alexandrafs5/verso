@@ -6,6 +6,7 @@ import {
   type CreateAnnotationBody,
   type CreateNoteBody,
   ErrorCode,
+  type ExportBook,
   type UpdateAnnotationBody,
   type UpdateNoteBody,
 } from '@verso/shared';
@@ -33,6 +34,29 @@ export class AnnotationsService {
     @Inject(ReadingService) private readonly readings: ReadingService,
     @Inject(VisibilityResolver) private readonly visibility: VisibilityResolver,
   ) {}
+
+  /** The user's annotations with their notes, by userBook id, for the export (SPEC 57). */
+  async forExport(userId: string): Promise<Map<string, ExportBook['annotations']>> {
+    const byBook = new Map<string, ExportBook['annotations']>();
+    for (const row of await this.repo.listForExport(userId)) {
+      const list = byBook.get(row.userBookId) ?? [];
+      byBook.set(row.userBookId, list);
+      list.push({
+        type: row.type,
+        page: row.page,
+        percentBp: row.percentBp,
+        text: row.text,
+        visibility: row.visibility,
+        createdAt: row.createdAt.toISOString(),
+        notes: row.notes.map((note) => ({
+          body: note.body,
+          visibility: note.visibility,
+          createdAt: note.createdAt.toISOString(),
+        })),
+      });
+    }
+    return byBook;
+  }
 
   async list(
     userBookId: string,

@@ -138,7 +138,7 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (push, imports, exports) do not exist yet.
+This is the target layout. Folders of later milestones (push) do not exist yet.
 
 ```
 apps/api/src/
@@ -419,7 +419,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `social` | Public profiles, user search, follow, requests, followers lists, remove follower, privacy policies | notifications |
 | `notifications` | In-app notifications, unread count, push subscriptions, dispatch to push | infra/push, infra/jobs |
 | `imports` | Goodreads upload, shelf detection, mapping, background processing, review queue | catalog, library, users, infra/jobs |
-| `exports` | Library export as CSV or JSON (streamed, synchronous at this scale) | library, annotations, reviews |
+| `exports` | Library export as CSV or JSON (SPEC 57): each owning module reads its own tables through an exported service, the file is built in memory (synchronous at this scale) | library, catalog, reading, annotations, reviews |
 | `admin` | Manual books queue: approve, reject, merge (SPEC 51) | catalog (`CatalogService`), auth guards |
 | `cron` | `POST /internal/cron/tick`, protected by `CRON_SECRET`; enqueues due jobs | infra/jobs |
 | `maintenance` | `maintenance.cleanup` task and worker: expired `ExternalCache`, old notifications, old import items, storage keep-alive | notifications (service), imports (service), infra/jobs, infra/catalog, infra/storage |
@@ -488,7 +488,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), export (M11.5), account deletion (M12.2).
+**Not built yet:** push (F1.5), account deletion (M12.2).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -600,7 +600,7 @@ Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions
 | GET | `/v1/imports/{id}` | Status and counters; `reviewExpired` when a finished job has no items left |
 | GET | `/v1/imports/{id}/items?status=NEEDS_REVIEW&cursor=&limit=` | Review list, 20 by default, in row order |
 | POST | `/v1/imports/{id}/items/{itemId}/resolve` | `{ action: 'PICK', workRef }` or `{ action: 'MANUAL' }` (a private pending manual book from the row). `COMPLETED` jobs only; the item is claimed first, so one book is added once |
-| GET | `/v1/me/export?format=csv\|json` | Download library export |
+| GET | `/v1/me/export?format=csv\|json` | Download the library (SPEC 57, `exports` module). 200 as an attachment `verso-library-YYYY-MM-DD.csv` or `.json` (date in the user's time zone), archived and hidden books included, no internal ids. CSV: one row per book with Goodreads column names plus `Verso Rating`, `Spoiler`, `Review Visibility`, `Archived` and `Hidden`; Verso's import reads it; a text cell that would be a formula gets a leading `'`. JSON (`libraryExportSchema`) also has readings, sessions, highlights, bookmarks, notes, goals, favorites and tags. 400 `VALIDATION_ERROR`, 401, 429 (`export` bucket) |
 
 **Built (SPEC 54, SPEC 56):** the import routes above. All need a session, are scoped to the owner and answer 404 `IMPORT_NOT_FOUND` for another user's id (a non-UUID id is 400). The upload is multipart, field `file`, at most 5 MB (413 `IMPORT_FILE_TOO_LARGE`) and 5000 parsed rows (400 `IMPORT_TOO_MANY_ROWS`); a CSV with missing required columns or no rows is 400 `IMPORT_FILE_INVALID`. It answers 201 with the job `{ id, source, status, totalRows, processedRows, importedCount, needsReviewCount, skippedCount, error, finishedAt, createdAt, reviewExpired, shelves: [{ key, name, count, exclusive, target }] }`. A user has one open job: a new upload replaces an `AWAITING_MAPPING` job and is 409 `IMPORT_IN_PROGRESS` while one is `QUEUED` or `RUNNING`. `PUT mapping` takes `{ mapping: { [shelfKey]: { kind: 'STATUS', status } | { kind: 'TAG', color? } } }` with exactly the detected keys (400 `IMPORT_MAPPING_INVALID` otherwise), sets the job `QUEUED` and is 409 `IMPORT_NOT_AWAITING_MAPPING` for any other status. After the `QUEUED` update commits, `PUT mapping` enqueues `import.goodreads` (SPEC 55); a failed enqueue is logged, the call still answers 200 and the next cron tick starts the job. POST and PUT count against `writes`. `resolve` answers 200 `{ outcome: 'ADDED' | 'ALREADY_IN_LIBRARY', job }`, 404 `IMPORT_ITEM_NOT_FOUND`, 409 `IMPORT_NOT_FINISHED` and 409 `IMPORT_ITEM_ALREADY_RESOLVED`; a failure after the claim puts the row back in the list (SPEC 56).
 
@@ -633,7 +633,7 @@ The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`
 - **Sessions:** Better Auth database sessions in an `HttpOnly; Secure; SameSite=Lax` cookie on the web origin; Better Auth's origin checks for CSRF on state-changing auth routes; our API also checks `Origin` against `WEB_ORIGIN`: a global `OriginGuard` answers 403 `ORIGIN_NOT_ALLOWED` to any request under `/api` other than GET, HEAD or OPTIONS whose `Origin` is missing or different. `/api/auth/*` keeps the Better Auth check, and routes outside `/api` are not affected.
 - **Passwords:** Better Auth hashing (scrypt); minimum 8 characters; email verification required before social features; reset links expire in 1 hour.
 - **Authorization:** every service method that reads another user's data goes through `ProfileAccessPolicy` / `VisibilityResolver`; ownership checks on every mutation (`userBook.userId === currentUser.id`). Integration tests cover each access rule. The profile reads (`GET /v1/users/{username}*`) are open to visitors through `OptionalSessionGuard`: a missing or invalid session is an anonymous viewer, who reads public profiles only (SPEC 41).
-- **Rate limiting:** auth routes (`/api/auth/*`) use Better Auth's built-in rate limiter (in-memory, single instance): 10 per 60 s per IP per path, `get-session` exempt, switch and max through `AUTH_RATE_LIMIT_ENABLED` / `AUTH_RATE_LIMIT_MAX`. `/v1` limits use `@nestjs/throttler`, counted per user (`UserThrottlerGuard`, after `SessionGuard`), 60 s window, 429 problem+json `RATE_LIMITED` with `Retry-After`: search 60/min, catalog reads (works, editions, authors, series, ISBN) 120/min, writes (any non-GET without its own bucket) 120/min, username availability 30/min, avatar upload URL 10/min. Other plain reads are unlimited. A controller opts in with `@UseGuards(SessionGuard, UserThrottlerGuard)` and moves a route to a bucket with `@RateLimit(...)` (`common/rate-limit`). Counters are in-memory (single instance).
+- **Rate limiting:** auth routes (`/api/auth/*`) use Better Auth's built-in rate limiter (in-memory, single instance): 10 per 60 s per IP per path, `get-session` exempt, switch and max through `AUTH_RATE_LIMIT_ENABLED` / `AUTH_RATE_LIMIT_MAX`. `/v1` limits use `@nestjs/throttler`, counted per user (`UserThrottlerGuard`, after `SessionGuard`), 60 s window, 429 problem+json `RATE_LIMITED` with `Retry-After`: search 60/min, catalog reads (works, editions, authors, series, ISBN) 120/min, writes (any non-GET without its own bucket) 120/min, username availability 30/min, avatar upload URL 10/min, library export 10/min (SPEC 57). Other plain reads are unlimited. A controller opts in with `@UseGuards(SessionGuard, UserThrottlerGuard)` and moves a route to a bucket with `@RateLimit(...)` (`common/rate-limit`). Counters are in-memory (single instance).
 - **Input:** Zod validation on every body, query and param; CSV size and row limits (5 MB, 5,000 rows).
 - **Uploads:** signed upload URLs with path scoped to the user (`avatars/{userId}/…`, `covers/{userId}/…`), images only, max 2 MB; the web compresses to WebP before upload.
 - **Headers:** `helmet` on the API; Next.js security headers (CSP allowing Open Library covers and the Supabase storage host).

@@ -13,6 +13,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CronModule } from './modules/cron/cron.module.js';
+import { ExportsModule } from './modules/exports/exports.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
@@ -56,6 +57,7 @@ import { UsersModule } from './modules/users/users.module.js';
     ProfilesModule,
     NotificationsModule,
     ImportsModule,
+    ExportsModule,
     AdminModule,
     MaintenanceModule,
     CronModule,
