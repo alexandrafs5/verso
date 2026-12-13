@@ -30,11 +30,7 @@ test.describe('Settings → Tags (S13)', () => {
     await expect(input).toBeFocused();
   });
 
-  // Known defect: after creating a tag with the button, the focus ends on <body> instead of the
-  // name field (CreateTagForm calls setFocus, but the disabled button drops focus first). The
-  // keyboard path above works. Remove test.fail() once fixed.
   test('clicking "Create tag" returns the focus to the name field', async ({ page, user }) => {
-    test.fail();
     void user;
     await page.goto('/settings/tags');
     await page.getByLabel('New tag name').fill('Mouse');

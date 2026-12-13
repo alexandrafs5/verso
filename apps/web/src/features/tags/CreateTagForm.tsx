@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { type Tag, TAG_NAME_MAX, TAGS_PER_USER_MAX, tagNameSchema } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import type { Ref } from 'react';
+import { type Ref, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -45,36 +45,37 @@ export function CreateTagForm({ tags, inputRef }: CreateTagFormProps) {
   const create = useCreateTag();
   const full = tags.length >= TAGS_PER_USER_MAX;
 
-  const { register, handleSubmit, reset, setError, setFocus, formState } = useForm({
+  const { register, handleSubmit, reset, setError, formState } = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { name: '' },
   });
   const field = register('name');
+  // Not `setFocus`: `reset` drops the field's registration until the next render, and a click on
+  // the button leaves the focus on `<body>` once the button is disabled.
+  const nameRef = useRef<HTMLInputElement>(null);
+  const focusName = () => nameRef.current?.focus();
 
-  const submit = handleSubmit(
-    async ({ name }) => {
-      try {
-        await create.mutateAsync({ name, color: nextTagColor(tags) });
-        reset({ name: '' });
-        toast.success(t('created'));
-      } catch (error) {
-        const code = error instanceof ApiError ? error.code : null;
-        if (code === 'TAG_NAME_TAKEN') {
-          setError('name', { message: 'nameTaken' });
-        } else if (code === 'TAG_LIMIT_REACHED') {
-          // Tags made somewhere else: reload, so the list shows the limit too.
-          toast.error(t('limit', { max: TAGS_PER_USER_MAX }));
-          await refreshTagData(queryClient);
-        } else if (code === 'RATE_LIMITED') {
-          toast.error(tCommon('rateLimited'));
-        } else {
-          toast.error(t('errors.save'));
-        }
+  const submit = handleSubmit(async ({ name }) => {
+    try {
+      await create.mutateAsync({ name, color: nextTagColor(tags) });
+      reset({ name: '' });
+      toast.success(t('created'));
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      if (code === 'TAG_NAME_TAKEN') {
+        setError('name', { message: 'nameTaken' });
+      } else if (code === 'TAG_LIMIT_REACHED') {
+        // Tags made somewhere else: reload, so the list shows the limit too.
+        toast.error(t('limit', { max: TAGS_PER_USER_MAX }));
+        await refreshTagData(queryClient);
+      } else if (code === 'RATE_LIMITED') {
+        toast.error(tCommon('rateLimited'));
+      } else {
+        toast.error(t('errors.save'));
       }
-      setFocus('name');
-    },
-    () => setFocus('name'),
-  );
+    }
+    focusName();
+  }, focusName);
 
   const error = formState.errors.name?.message as TagNameError | undefined;
 
@@ -104,6 +105,7 @@ export function CreateTagForm({ tags, inputRef }: CreateTagFormProps) {
           {...field}
           ref={(element) => {
             field.ref(element);
+            nameRef.current = element;
             if (typeof inputRef === 'function') inputRef(element);
             else if (inputRef) inputRef.current = element;
           }}
