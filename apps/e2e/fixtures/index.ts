@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { mutate } from '../support/http';
 import { createOnboardedUser, newUser, type TestUser } from '../support/users';
 
 type Fixtures = {
@@ -7,9 +8,13 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  user: async ({ page }, use) => {
+  user: async ({ page, locale }, use) => {
     const user = newUser();
     await createOnboardedUser(page.request, user);
+    // Onboarding stores the language of the browser, and the stored one wins (SPEC 59).
+    if (locale?.startsWith('es')) {
+      await mutate(page.request, 'PATCH', '/api/v1/me/settings', { locale: 'es' });
+    }
     await use(user);
   },
 });
