@@ -16,6 +16,7 @@ const SECTIONS = [
   { href: '/settings/tags', label: 'tagsPage.title' },
   { href: '/settings/goal', label: 'goalPage.title' },
   { href: '/settings/data', label: 'dataPage.title' },
+  { href: '/settings/delete', label: 'deleteAccount.title' },
 ] as const;
 
 /** S13: sub-navigation on the left, as top tabs on phones. */

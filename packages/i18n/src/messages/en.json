@@ -1628,5 +1628,23 @@
       "network": "We could not reach Verso. Check your connection.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "intro": "Close your Verso account for good.",
+    "removedIntro": "This removes:",
+    "removed": {
+      "library": "Your library, ratings, tags and goals",
+      "sessions": "Your reading history and sessions",
+      "notes": "Your reviews, highlights, bookmarks and notes",
+      "followers": "Your profile, followers and following",
+      "manual": "Books you added by hand that are still private"
+    },
+    "irreversible": "This cannot be undone.",
+    "exportFirst": "Export your library first",
+    "confirmLabel": "Type {username} to confirm",
+    "submit": "Delete my account",
+    "deleting": "Deleting…",
+    "failed": "We could not delete your account. Try again."
   }
 }

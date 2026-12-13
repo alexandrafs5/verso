@@ -1628,5 +1628,23 @@
       "network": "No pudimos conectar con Verso. Revisa tu conexión.",
       "generic": "Algo salió mal. Inténtalo de nuevo."
     }
+  },
+  "deleteAccount": {
+    "title": "Eliminar cuenta",
+    "intro": "Cierra tu cuenta de Verso para siempre.",
+    "removedIntro": "Esto elimina:",
+    "removed": {
+      "library": "Tu biblioteca, calificaciones, etiquetas y metas",
+      "sessions": "Tu historial y sesiones de lectura",
+      "notes": "Tus reseñas, subrayados, marcadores y notas",
+      "followers": "Tu perfil, seguidores y seguidos",
+      "manual": "Los libros que añadiste a mano y siguen siendo privados"
+    },
+    "irreversible": "No se puede deshacer.",
+    "exportFirst": "Exporta antes tu biblioteca",
+    "confirmLabel": "Escribe {username} para confirmar",
+    "submit": "Eliminar mi cuenta",
+    "deleting": "Eliminando…",
+    "failed": "No pudimos eliminar tu cuenta. Inténtalo de nuevo."
   }
 }
