@@ -38,7 +38,10 @@ test.describe('Home (M5.5)', () => {
       page.getByRole('heading', { name: "Start by adding the book you're reading" }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Streak' })).toHaveCount(0);
-    await expect(page.getByText(/Goodreads/)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Import from Goodreads' })).toHaveAttribute(
+      'href',
+      '/import',
+    );
 
     await page.getByRole('searchbox', { name: 'Search for a book' }).fill('Dracula');
     await page.getByRole('button', { name: 'Search', exact: true }).click();

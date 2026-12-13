@@ -12,6 +12,6 @@ import { ManualBookService } from './manual-book.service.js';
   imports: [AuthModule, RateLimitModule, LibraryStatusModule],
   controllers: [CatalogController],
   providers: [CatalogService, CatalogRepository, ManualBookService],
-  exports: [CatalogService],
+  exports: [CatalogService, ManualBookService],
 })
 export class CatalogModule {}

@@ -175,7 +175,7 @@ test.describe('S12 notifications (M9.2)', () => {
     await expect(page).toHaveURL(new RegExp(`/works/${workId}`));
     await page.goto('/notifications');
     await page.getByRole('link', { name: /Your Goodreads import finished/ }).click();
-    await expect(page).toHaveURL(/\/settings\/data/);
+    await expect(page).toHaveURL(/\/import$/);
   });
 
   test('says when everything is read', async ({ page, user }) => {

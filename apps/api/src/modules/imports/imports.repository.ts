@@ -33,6 +33,8 @@ export type RowResult = {
   message: string | null;
 };
 
+export type ReviewItemRow = PendingItem & { message: string | null };
+
 const JOB_SELECT = {
   id: true,
   status: true,
@@ -85,8 +87,87 @@ export class ImportsRepository {
     return this.prisma.importJob.findFirst({ where: { id, userId }, select: JOB_SELECT });
   }
 
-  countSkipped(importJobId: string): Promise<number> {
-    return this.prisma.importItem.count({ where: { importJobId, status: 'SKIPPED' } });
+  async countItems(importJobId: string): Promise<{ total: number; skipped: number }> {
+    const [total, skipped] = await Promise.all([
+      this.prisma.importItem.count({ where: { importJobId } }),
+      this.prisma.importItem.count({ where: { importJobId, status: 'SKIPPED' } }),
+    ]);
+    return { total, skipped };
+  }
+
+  /** The user's newest job, whatever its status. */
+  findLatest(userId: string): Promise<ImportJobRow | null> {
+    return this.prisma.importJob.findFirst({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: JOB_SELECT,
+    });
+  }
+
+  /** `NEEDS_REVIEW` items after row `afterRow`, by row. The caller checks who owns the job. */
+  findReviewItems(importJobId: string, afterRow: number, take: number): Promise<ReviewItemRow[]> {
+    return this.prisma.importItem.findMany({
+      where: { importJobId, status: 'NEEDS_REVIEW', rowIndex: { gt: afterRow } },
+      orderBy: { rowIndex: 'asc' },
+      take,
+      select: { id: true, rowIndex: true, raw: true, message: true },
+    });
+  }
+
+  findItem(importJobId: string, itemId: string): Promise<PendingItem | null> {
+    return this.prisma.importItem.findFirst({
+      where: { id: itemId, importJobId },
+      select: { id: true, rowIndex: true, raw: true },
+    });
+  }
+
+  /** True when this call moved the item from `NEEDS_REVIEW` to `RESOLVED`. */
+  claimReviewItem(importJobId: string, itemId: string): Promise<boolean> {
+    return this.prisma.importItem
+      .updateMany({
+        where: { id: itemId, importJobId, status: 'NEEDS_REVIEW' },
+        data: { status: 'RESOLVED' },
+      })
+      .then((result) => result.count === 1);
+  }
+
+  /** Gives a claimed item back to the review list when adding its book failed. */
+  async releaseReviewItem(importJobId: string, itemId: string): Promise<void> {
+    await this.prisma.importItem.updateMany({
+      where: { id: itemId, importJobId, status: 'RESOLVED', userBookId: null },
+      data: { status: 'NEEDS_REVIEW' },
+    });
+  }
+
+  /** Stores the outcome of a claimed item and moves the counters, in one transaction. */
+  async finishReviewItem(
+    importJobId: string,
+    itemId: string,
+    userBookId: string | null,
+  ): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.importItem.updateMany({
+        where: { id: itemId, importJobId },
+        data: { userBookId, message: userBookId ? null : 'ALREADY_IN_LIBRARY' },
+      }),
+      this.prisma.importJob.update({
+        where: { id: importJobId },
+        data: {
+          importedCount: { increment: userBookId ? 1 : 0 },
+          needsReviewCount: { decrement: 1 },
+        },
+      }),
+    ]);
+  }
+
+  /** Items of jobs that ended before `before`. The job rows and their counters stay. */
+  async deleteItemsFinishedBefore(before: Date): Promise<number> {
+    const { count } = await this.prisma.importItem.deleteMany({
+      where: {
+        importJob: { status: { in: ['COMPLETED', 'FAILED'] }, finishedAt: { lt: before } },
+      },
+    });
+    return count;
   }
 
   /** True when this call moved the job from `AWAITING_MAPPING` to `QUEUED` (the loser of a race gets false). */

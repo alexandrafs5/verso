@@ -291,7 +291,7 @@ describe('HomeContent', () => {
 
     expect(await screen.findByRole('heading', { name: t.empty.heading })).toBeVisible();
     expect(screen.queryByRole('heading', { name: t.streak.heading })).toBeNull();
-    expect(screen.queryByText(/Goodreads/i)).toBeNull();
+    expect(screen.getByRole('link', { name: /Goodreads/ })).toHaveAttribute('href', '/import');
 
     await userEvent.type(
       screen.getByRole('searchbox', { name: t.empty.searchLabel }),

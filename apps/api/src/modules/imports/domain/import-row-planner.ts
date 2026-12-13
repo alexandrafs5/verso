@@ -1,7 +1,7 @@
 import type { BookStatus } from '@verso/shared';
 import { REVIEW_BODY_MAX } from '@verso/shared';
 import type { GoodreadsRow } from './goodreads-csv-parser.js';
-import { type ShelfMapping, ShelfMapper } from './shelf-mapper.js';
+import { type ImportTag, type ShelfMapping, ShelfMapper } from './shelf-mapper.js';
 
 export type ImportPlan = {
   status: BookStatus;
@@ -11,7 +11,7 @@ export type ImportPlan = {
   rating: number | null;
   /** Only for READ and ABANDONED. Saved private. */
   review: string | null;
-  tags: string[];
+  tags: ImportTag[];
   notes: Array<'RATING_IGNORED'>;
 };
 

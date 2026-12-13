@@ -109,7 +109,7 @@ describe('ImportRowPlanner', () => {
 
   it('passes the tags of the mapper through', () => {
     const plan = planner.plan(row({ shelves: ['favorites'] }), mapping, TODAY);
-    expect(plan.tags).toEqual(['favorites']);
+    expect(plan.tags).toEqual([{ name: 'favorites', color: 'SLATE' }]);
   });
 
   it('plans an unrated, unreviewed read book with no rating and no review', () => {

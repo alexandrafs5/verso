@@ -452,7 +452,8 @@
       "searchLabel": "Search for a book",
       "searchPlaceholder": "Title, author or ISBN",
       "searchAction": "Search"
-    }
+    },
+    "importGoodreads": "Import from Goodreads"
   },
   "plurals": {
     "books": "{count, plural, =0 {No books} one {# book} other {# books}}",
@@ -604,7 +605,7 @@
     },
     "import": {
       "body": "Bring your Goodreads library into Verso: your shelves, ratings and reviews, from the export file Goodreads gives you.",
-      "soon": "Importing is not available yet. Skip for now. Skipping finishes the setup and takes you to Home."
+      "action": "Import my library"
     }
   },
   "manualBook": {
@@ -815,7 +816,10 @@
     "emptyBody": "Books you archive show here.",
     "goToLibrary": "Go to library",
     "errorHeading": "We couldn’t load your archived books",
-    "errorBody": "Check your connection and try again."
+    "errorBody": "Check your connection and try again.",
+    "importHeading": "Import from Goodreads",
+    "importBody": "Bring your shelves, ratings and reviews from a Goodreads export file.",
+    "importLink": "Start an import"
   },
   "bookDetail": {
     "backLabel": "Library",
@@ -1401,6 +1405,101 @@
       "actionFailed": "Could not finish the action. Try again.",
       "alreadyReviewed": "Someone already reviewed this book.",
       "targetInvalid": "That book cannot be the target. Choose another."
+    }
+  },
+  "importPage": {
+    "title": "Import from Goodreads",
+    "stepOf": "Step {step} of 4",
+    "stepProgress": "Import step",
+    "loading": "Loading your import",
+    "errorHeading": "We couldn’t load your import",
+    "errorBody": "Check your connection and try again.",
+    "headings": {
+      "upload": "Bring your Goodreads library",
+      "mapping": "Map your shelves",
+      "progress": "Importing your library",
+      "summary": "Import finished"
+    },
+    "subs": {
+      "upload": "Export your library from Goodreads, then upload the file here. Nothing is shared or posted.",
+      "mapping": "Exclusive shelves become statuses. Everything else can become a tag.",
+      "progress": "This takes a while for a big library.",
+      "summary": "Most books match on their own. A few may need you."
+    },
+    "upload": {
+      "howto1": "Sign in to Goodreads on the web and open My Books.",
+      "howto2": "Under Tools in the left column, choose Import and export.",
+      "howto3": "Select Export Library and wait for the file to be generated.",
+      "howto4": "Download the .csv file and add it below.",
+      "drop": "Drop your Goodreads CSV here",
+      "choose": "or choose a file",
+      "uploading": "Uploading your file",
+      "notCsv": "This isn’t a CSV file. Export again from Goodreads and upload the .csv file.",
+      "tooLarge": "The file is bigger than 5 MB.",
+      "tooMany": "The file has more than 5,000 books.",
+      "invalid": "This doesn’t look like a Goodreads export, or it has no books. Export again and retry.",
+      "failed": "The upload failed. Try again.",
+      "lastFailed": "The last import failed. Upload the file again."
+    },
+    "mapping": {
+      "summary": "{books, plural, one {# book} other {# books}} · {shelves, plural, one {# shelf} other {# shelves}}",
+      "books": "{count, plural, one {# book} other {# books}}",
+      "exclusive": "Exclusive shelf",
+      "selectLabel": "Where {shelf} goes",
+      "tag": "Tag",
+      "colorLabel": "Tag color for {shelf}",
+      "note": "Ratings convert from 5 stars to your scale. Read dates and read counts come along. A tag you already have keeps its color.",
+      "back": "Back",
+      "start": "Start import",
+      "starting": "Starting",
+      "failed": "We could not start the import. Try again."
+    },
+    "progress": {
+      "count": "of {total, plural, one {# book} other {# books}}",
+      "bar": "Import progress",
+      "leave": "You can leave this page. We’ll notify you when it’s done.",
+      "home": "Go to Home"
+    },
+    "summary": {
+      "imported": "Imported",
+      "needReview": "Need review",
+      "skipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
+      "matched": "Everything is matched. Your library is ready.",
+      "expired": "The review list is deleted 30 days after an import.",
+      "reviewHeading": "Couldn’t match these",
+      "reviewHelp": "Pick the right book, or keep the Goodreads data as a private manual book.",
+      "listLabel": "Books to review",
+      "listLoading": "Loading the review list",
+      "listErrorHeading": "We couldn’t load the review list",
+      "toLibrary": "Go to library",
+      "another": "Import another file"
+    },
+    "review": {
+      "meta": "{author} · shelf {shelf}",
+      "isbn": "ISBN {isbn}",
+      "unavailable": "The book catalog didn’t answer for this one.",
+      "find": "Find the right book",
+      "findNamed": "Find the right book: {title}",
+      "keep": "Keep as manual book",
+      "keepNamed": "Keep as manual book: {title}",
+      "added": "Added to your library",
+      "kept": "Kept as a manual book. Only you can see it.",
+      "already": "This book is already in your library",
+      "failed": "We could not add the book. Try again."
+    },
+    "find": {
+      "title": "Find the right book",
+      "help": "Your shelf, rating and review from Goodreads apply to the book you pick.",
+      "searchLabel": "Search for a book",
+      "tooShort": "Type at least 3 characters to search.",
+      "searching": "Searching",
+      "noResults": "No books found.",
+      "resultsCount": "{count, plural, one {# result} other {# results}}",
+      "resultsLabel": "Search results",
+      "searchError": "The search failed.",
+      "add": "Add this book",
+      "adding": "Adding",
+      "close": "Close"
     }
   }
 }

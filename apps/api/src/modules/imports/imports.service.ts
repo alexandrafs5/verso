@@ -3,8 +3,11 @@ import {
   ErrorCode,
   IMPORT_MAX_FILE_BYTES,
   IMPORT_MAX_ROWS,
+  type ImportItemsQuery,
+  type ImportItemsResponse,
   type ImportJobDto,
   type ImportMappingBody,
+  type LatestImportResponse,
 } from '@verso/shared';
 import { JOB_QUEUE, type JobQueue } from '../../infra/jobs/job-queue.js';
 import { ApiException } from '../../common/api-exception.js';
@@ -12,7 +15,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { GoodreadsCsvParser, GoodreadsFormatError } from './domain/goodreads-csv-parser.js';
 import { validateMapping } from './domain/import-mapping.js';
 import { ShelfDetector } from './domain/shelf-detector.js';
-import { readDetectedShelves, toImportJobDto } from './imports.mappers.js';
+import { readDetectedShelves, toImportJobDto, toReviewItem } from './imports.mappers.js';
 import { IMPORT_GOODREADS_JOB } from './import-runner.js';
 import { ImportsRepository, type NewImportItem } from './imports.repository.js';
 import { importJobKey } from './imports.tick-task.js';
@@ -79,13 +82,39 @@ export class ImportsService {
       items,
     );
     if (!job) throw new ApiException(HttpStatus.CONFLICT, ErrorCode.IMPORT_IN_PROGRESS);
-    return toImportJobDto(job, parsed.errors.length);
+    return toImportJobDto(job, { total: items.length, skipped: parsed.errors.length });
   }
 
   async get(userId: string, id: string): Promise<ImportJobDto> {
     const job = await this.repo.find(userId, id);
     if (!job) throw notFound();
-    return toImportJobDto(job, await this.repo.countSkipped(id));
+    return toImportJobDto(job, await this.repo.countItems(id));
+  }
+
+  async latest(userId: string): Promise<LatestImportResponse> {
+    const job = await this.repo.findLatest(userId);
+    if (!job) return { job: null };
+    return { job: toImportJobDto(job, await this.repo.countItems(job.id)) };
+  }
+
+  async reviewItems(
+    userId: string,
+    id: string,
+    query: ImportItemsQuery,
+  ): Promise<ImportItemsResponse> {
+    if (!(await this.repo.find(userId, id))) throw notFound();
+    const rows = await this.repo.findReviewItems(id, Number(query.cursor ?? 0), query.limit + 1);
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map(toReviewItem),
+      nextCursor: rows.length > query.limit && last ? String(last.rowIndex) : null,
+    };
+  }
+
+  /** Cleanup step of `maintenance.cleanup` (SPEC 56). */
+  deleteItemsFinishedBefore(before: Date): Promise<number> {
+    return this.repo.deleteItemsFinishedBefore(before);
   }
 
   async confirmMapping(userId: string, id: string, body: ImportMappingBody): Promise<ImportJobDto> {

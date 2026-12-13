@@ -100,25 +100,26 @@ describe('StepGoal (step 7)', () => {
 });
 
 describe('StepImport (step 8)', () => {
-  it('explains the import and offers only Skip, with no import action', () => {
-    renderWithProviders(
-      <StepImport pending={false} failed={false} onBack={vi.fn()} onSkip={vi.fn()} />,
-    );
+  const open = (failed = false) => {
+    const actions = { onBack: vi.fn(), onSkip: vi.fn(), onImport: vi.fn(), onRetry: vi.fn() };
+    renderWithProviders(<StepImport pending={false} failed={failed} {...actions} />);
+    return actions;
+  };
 
+  it('explains the import and offers it or Skip', async () => {
+    const ui = userEvent.setup();
+    const { onImport, onSkip } = open();
     expect(screen.getByText(t.import.body)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.skip })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.continue })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /import/i })).not.toBeInTheDocument();
+
+    await ui.click(screen.getByRole('button', { name: t.import.action }));
+    expect(onImport).toHaveBeenCalledOnce();
+    expect(onSkip).not.toHaveBeenCalled();
   });
 
   it('Skip finishes onboarding and Back goes back', async () => {
     const ui = userEvent.setup();
-    const onSkip = vi.fn();
-    const onBack = vi.fn();
-    renderWithProviders(
-      <StepImport pending={false} failed={false} onBack={onBack} onSkip={onSkip} />,
-    );
+    const { onSkip, onBack } = open();
 
     await ui.click(screen.getByRole('button', { name: t.skip }));
     await ui.click(screen.getByRole('button', { name: t.back }));
@@ -128,11 +129,10 @@ describe('StepImport (step 8)', () => {
 
   it('shows an inline problem message with an explicit retry when finishing fails', async () => {
     const ui = userEvent.setup();
-    const onSkip = vi.fn();
-    renderWithProviders(<StepImport pending={false} failed onBack={vi.fn()} onSkip={onSkip} />);
+    const { onRetry } = open(true);
 
     expect(screen.getByRole('alert')).toHaveTextContent(t.saveFailed);
     await ui.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(onSkip).toHaveBeenCalledOnce();
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

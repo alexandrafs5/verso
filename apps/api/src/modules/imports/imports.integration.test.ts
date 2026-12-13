@@ -3,6 +3,7 @@ import { importJobSchema, problemSchema, type ImportJobDto } from '@verso/shared
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ORIGIN, type AdminTestApp, bootAdminApp } from '../admin/admin.test-support.js';
+import { ImportsService } from './imports.service.js';
 
 const DOMAIN = '@v1-imports.local';
 const fixture = (name: string) =>
@@ -297,6 +298,101 @@ describe('Goodreads import upload, mapping and status (HTTP, real Postgres)', ()
         'IMPORT_NOT_FOUND',
       );
       expectProblem(await getJob(undefined, job.id), 401, 'UNAUTHENTICATED');
+    });
+  });
+
+  describe('GET /v1/imports/latest', () => {
+    const latest = (cookie?: string) => {
+      const req = request(t.server).get('/api/v1/imports/latest');
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('is null with no job, else the newest one of the session user', async () => {
+      expect((await latest(alice.cookie)).body).toEqual({ job: null });
+      const first = await uploaded(alice.cookie);
+      await t.prisma.importJob.update({ where: { id: first.id }, data: { status: 'COMPLETED' } });
+      const second = await uploaded(alice.cookie);
+      expect((await latest(alice.cookie)).body.job).toMatchObject({
+        id: second.id,
+        reviewExpired: false,
+      });
+      expect((await latest(bob.cookie)).body).toEqual({ job: null });
+    });
+
+    it('says a finished job with no items has expired', async () => {
+      const job = await uploaded(alice.cookie);
+      await t.prisma.importItem.deleteMany({ where: { importJobId: job.id } });
+      await t.prisma.importJob.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
+      expect((await latest(alice.cookie)).body.job).toMatchObject({ reviewExpired: true });
+    });
+
+    it('needs a session', async () => {
+      expect((await latest()).status).toBe(401);
+    });
+  });
+
+  describe('GET /v1/imports/{id}/items', () => {
+    const items = (cookie: string | undefined, id: string, query = 'status=NEEDS_REVIEW') => {
+      const req = request(t.server).get(`/api/v1/imports/${id}/items?${query}`);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('pages the review rows of the job in row order', async () => {
+      const job = await uploaded(alice.cookie);
+      await t.prisma.importItem.updateMany({
+        where: { importJobId: job.id, rowIndex: { in: [1, 3, 5] } },
+        data: { status: 'NEEDS_REVIEW', message: 'NO_MATCH' },
+      });
+      const first = (await items(alice.cookie, job.id, 'status=NEEDS_REVIEW&limit=2')).body;
+      expect(first.items).toHaveLength(2);
+      expect(first.items[0]).toMatchObject({ title: 'The Salt Orchard', reason: 'NO_MATCH' });
+      expect(first.nextCursor).toBe('3');
+      const rest = (
+        await items(alice.cookie, job.id, `status=NEEDS_REVIEW&limit=2&cursor=${first.nextCursor}`)
+      ).body;
+      expect(rest.items).toHaveLength(1);
+      expect(rest.nextCursor).toBeNull();
+    });
+
+    it('hides the job from others, needs a session and takes only NEEDS_REVIEW', async () => {
+      const job = await uploaded(alice.cookie);
+      expectProblem(await items(bob.cookie, job.id), 404, 'IMPORT_NOT_FOUND');
+      expect((await items(undefined, job.id)).status).toBe(401);
+      expect((await items(alice.cookie, job.id, 'status=IMPORTED')).status).toBe(400);
+    });
+  });
+
+  it('cleanup deletes only the items of jobs finished before the cutoff', async () => {
+    const cutoff = new Date('2026-11-12T00:00:00.000Z');
+    const service = t.app.get(ImportsService);
+    const finishedAt = async (
+      cookie: string,
+      status: 'COMPLETED' | 'RUNNING' | 'FAILED',
+      date: string,
+    ) => {
+      const job = await uploaded(cookie);
+      await t.prisma.importJob.update({
+        where: { id: job.id },
+        data: { status, finishedAt: status === 'RUNNING' ? null : new Date(date) },
+      });
+      return job.id;
+    };
+    const old = await finishedAt(alice.cookie, 'COMPLETED', '2026-11-11T00:00:00.000Z');
+    const recent = await finishedAt(alice.cookie, 'COMPLETED', '2026-11-13T00:00:00.000Z');
+    const running = await finishedAt(bob.cookie, 'RUNNING', '');
+
+    const failed = await finishedAt(alice.cookie, 'FAILED', '2026-11-11T00:00:00.000Z');
+
+    await service.deleteItemsFinishedBefore(cutoff);
+
+    const count = (importJobId: string) => t.prisma.importItem.count({ where: { importJobId } });
+    expect(await count(old)).toBe(0);
+    expect(await count(recent)).toBe(10);
+    expect(await count(running)).toBe(10);
+    expect(await count(failed)).toBe(0);
+    expect((await getJob(alice.cookie, old)).body).toMatchObject({
+      reviewExpired: true,
+      totalRows: 10,
     });
   });
 });

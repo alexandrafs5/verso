@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { scan } from '../support/a11y';
 import { answerRequest } from '../support/follows';
 import { mutate } from '../support/http';
+import { csvFixture, startImport } from '../support/imports-api';
 import { followUser } from '../support/profile-api';
 import { createOnboardedUser, newUser } from '../support/users';
 import {
@@ -19,24 +19,6 @@ import {
   putReview,
 } from '../support/library-api';
 
-/**
- * Rules reported to the project, not hidden: each has its own test below or a note here.
- * - document-title: no page sets a <title> (see "every page has a document title").
- * - label-content-name-mismatch: the avatar button shows initials but is named "Account menu".
- */
-const REPORTED = ['document-title', 'label-content-name-mismatch'];
-
-/** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
-async function scan(page: Page, extraSkip: string[] = []) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .disableRules([...REPORTED, ...extraSkip])
-    .analyze();
-  expect(
-    violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`),
-  ).toEqual([]);
-}
-
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessibility (${scheme})`, () => {
     test.use({ colorScheme: scheme });
@@ -47,6 +29,20 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await scan(page);
       }
+    });
+
+    test('import from Goodreads', async ({ page, user }) => {
+      void user;
+      await page.goto('/import');
+      await expect(
+        page.getByRole('heading', { name: 'Bring your Goodreads library' }),
+      ).toBeVisible();
+      await scan(page);
+
+      await startImport(page.request, csvFixture('goodreads-fake-catalog.csv'));
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Map your shelves' })).toBeVisible();
+      await scan(page);
     });
 
     test('onboarding steps', async ({ page }) => {

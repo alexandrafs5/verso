@@ -33,7 +33,7 @@ describe('describeNotification', () => {
       describeNotification(
         item({ type: 'IMPORT_FINISHED', actor: null, data: { importId: 'i1' } }),
       ),
-    ).toMatchObject({ sentence: 'importFinished', href: '/settings/data' });
+    ).toMatchObject({ sentence: 'importFinished', href: '/import' });
   });
 
   it('sends an approved manual book to its work page with the title', () => {

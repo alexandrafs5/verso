@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { mutate } from '../support/http';
 import { test, expect, signInViaUi } from '../fixtures';
 import { newUser, registerVerified, signInApi } from '../support/users';
 
@@ -59,6 +60,19 @@ test.describe('onboarding', () => {
     expect(me.settings.ratingStyle).toBe('DECIMAL_10');
     expect(me.settings.progressStyle).toBe('PERCENT');
     expect(me.settings.profileVisibility).toBe('PRIVATE');
+    expect(me.onboardingCompletedAt).not.toBeNull();
+  });
+
+  test('the last step opens the Goodreads import', async ({ page }) => {
+    await freshOnboardingUser(page);
+    // Only the username is required, and it is what unlocks the last step.
+    await mutate(page.request, 'PATCH', '/api/v1/me', { username: newUser('importer').username });
+    await page.goto('/onboarding/8');
+    await page.getByRole('button', { name: 'Import my library' }).click();
+
+    await expect(page).toHaveURL(/\/import$/);
+    await expect(page.getByRole('heading', { name: 'Bring your Goodreads library' })).toBeVisible();
+    const me = await (await page.request.get('/api/v1/me')).json();
     expect(me.onboardingCompletedAt).not.toBeNull();
   });
 

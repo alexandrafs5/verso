@@ -49,6 +49,9 @@ export const queryKeys = {
   notificationsAll: ['notifications'] as const,
   notificationsList: (limit: number) => ['notifications', 'list', limit] as const,
   notificationsCount: ['notifications', 'count'] as const,
+  /** The user's newest Goodreads import and its review list (SPEC 56). */
+  importLatest: ['import', 'latest'] as const,
+  importReview: (id: string) => ['import', id, 'review'] as const,
   /** Every library list starts with this. */
   libraryAll: ['library'] as const,
   library: (status: string | null, tags: string[], sort: string) =>
