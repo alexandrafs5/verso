@@ -1,6 +1,6 @@
 # SPEC 57 — Library export as CSV or JSON (M11.5)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 53 (Goodreads parser and mapper), SPEC 56 (Settings → Data block)
 > **Date:** 2026-12-12
 > **Objective:** A user can download their whole library as a CSV or a JSON file from Settings → Data.
@@ -134,27 +134,27 @@ Settings → Data, order: Import, Export, Archived books.
 
 ## Acceptance criteria
 
-- [ ] `?format=json` answers a file that matches the `LibraryExport` schema, with archived and hidden books.
-- [ ] `?format=csv` answers one row per book with the columns above.
-- [ ] `GoodreadsCsvParser` reads an exported CSV with no row errors, and `ShelfMapper` gives back each book's status (see Risks for shelf-like tag names).
-- [ ] A title that starts with `=` is written with a leading `'`.
-- [ ] No export holds another user's book, note or review.
-- [ ] Without a session the endpoint answers 401.
-- [ ] Both buttons in Settings → Data save a file named `verso-library-<date>`.
-- [ ] A failed request shows the error toast and enables the button again.
-- [ ] The new strings show in Spanish for a Spanish user.
-- [ ] `apps/e2e/tests/export.spec.ts` passes (403 does not apply: the route has no user id).
+- [x] `?format=json` answers a file that matches the `LibraryExport` schema, with archived and hidden books.
+- [x] `?format=csv` answers one row per book with the columns above.
+- [x] `GoodreadsCsvParser` reads an exported CSV with no row errors, and `ShelfMapper` gives back each book's status (see Risks for shelf-like tag names).
+- [x] A title that starts with `=` is written with a leading `'`.
+- [x] No export holds another user's book, note or review.
+- [x] Without a session the endpoint answers 401.
+- [x] Both buttons in Settings → Data save a file named `verso-library-<date>`.
+- [x] A failed request shows the error toast and enables the button again.
+- [x] The new strings show in Spanish for a Spanish user.
+- [x] `apps/e2e/tests/export.spec.ts` passes (403 does not apply: the route has no user id).
 
 ### UI states: Export block
 
-- [ ] **Normal:** heading, line and two buttons.
-- [ ] **Loading:** `N/A` for a skeleton, the block loads no data; the pressed button shows "Preparing…".
-- [ ] **Empty:** `N/A`, an empty library still downloads a valid file.
-- [ ] **Error:** toast, button enabled again.
-- [ ] **Light theme:** uses tokens.
-- [ ] **Dark theme:** uses tokens.
-- [ ] **Mobile:** buttons wrap, no horizontal scroll.
-- [ ] **Desktop:** buttons side by side.
+- [x] **Normal:** heading, line and two buttons.
+- [x] **Loading:** `N/A` for a skeleton, the block loads no data; the pressed button shows "Preparing…".
+- [x] **Empty:** `N/A`, an empty library still downloads a valid file.
+- [x] **Error:** toast, button enabled again.
+- [x] **Light theme:** uses tokens.
+- [x] **Dark theme:** uses tokens.
+- [x] **Mobile:** buttons wrap, no horizontal scroll.
+- [x] **Desktop:** buttons side by side.
 
 ## Decisions
 
