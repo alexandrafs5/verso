@@ -65,6 +65,23 @@
   --shadow-cover: 0 1px 2px rgb(30 26 23 / 0.14), 0 8px 24px rgb(30 26 23 / 0.12);
   --shadow-cover-hero: 0 2px 4px rgb(30 26 23 / 0.16), 0 18px 40px rgb(30 26 23 / 0.18);
 
+  /* Landing: the hero and footer are "the library at night" in both themes (SPEC 58) */
+  --landing-night: #1e1a17;
+  --landing-ink: #efe6d6;
+  --landing-muted: #b3a797;
+  --landing-accent: #a04452;
+  --landing-accent-hover: #ae4f5e;
+  --landing-on-accent: #fffdf8;
+  --landing-brass: #c4a26b;
+  --landing-case-top: #241e1a;
+  --landing-case-bottom: #1a1613;
+  --landing-case-border: #3a322b;
+  --landing-wood-top: #3b2a1e;
+  --landing-wood-bottom: #241912;
+  --landing-spine-cream: #e6d9bf;
+  --landing-spine-ink: #e9ddc6;
+  --landing-lamp: rgb(214 160 90 / 0.22);
+
   color-scheme: light;
 }
 
