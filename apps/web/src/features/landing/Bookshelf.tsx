@@ -25,7 +25,7 @@ const SHELVES: readonly (readonly (Spine | Face)[])[] = [
     { title: 'Mrs Dalloway', tone: 'wine' },
     { title: 'Daniel Deronda', tone: 'tobacco' },
     { title: 'To the Lighthouse', tone: 'cream' },
-    { title: 'The Remains of the Day', tone: 'navy' },
+    { title: 'Possession', tone: 'navy' },
     { title: 'Orlando', tone: 'oxblood' },
     { title: 'Silas Marner', tone: 'tobacco' },
     { title: 'Persuasion', tone: 'cream' },
@@ -34,7 +34,7 @@ const SHELVES: readonly (readonly (Spine | Face)[])[] = [
   ],
   [
     { title: 'Karamazov', tone: 'oxblood' },
-    { title: 'The Rings of Saturn', tone: 'cream' },
+    { title: 'Nostromo', tone: 'cream' },
     { title: 'Walden', tone: 'forest' },
     { title: 'El llano en llamas', tone: 'wine' },
     { title: 'Mrs Dalloway', author: 'Virginia Woolf', tone: 'forest', face: true },

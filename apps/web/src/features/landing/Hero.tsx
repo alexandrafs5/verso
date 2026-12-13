@@ -15,10 +15,10 @@ export function Hero() {
         className="pointer-events-none absolute -top-[180px] -right-[120px] size-[760px] animate-[landing-glow_6s_ease-in-out_infinite] rounded-full bg-[radial-gradient(circle,var(--landing-lamp),transparent_70%)]"
       />
       <LandingHeader />
-      <div className="relative mx-auto grid max-w-(--content-max) items-center gap-12 px-5 pt-8 sm:px-10 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] min-[900px]:gap-16 min-[900px]:pt-12">
+      <div className="relative mx-auto grid max-w-(--content-max) items-center gap-12 px-5 pt-8 sm:px-10 min-[56.25rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] min-[56.25rem]:gap-16 min-[56.25rem]:pt-12">
         <div>
           <div aria-hidden="true" className="mb-7 h-px w-12 bg-(--landing-brass)" />
-          <h1 className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-[56px] min-[900px]:text-[72px]">
+          <h1 className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-[56px] min-[56.25rem]:text-[72px]">
             {t('headline')}
           </h1>
           <p className="mt-6 mb-0 max-w-[440px] text-lg leading-7 text-pretty text-(--landing-muted)">
@@ -44,7 +44,7 @@ export function Hero() {
       </div>
       <div
         aria-hidden="true"
-        className="h-40 bg-linear-to-b from-(--landing-night) to-(--background) sm:h-[220px]"
+        className="h-40 bg-linear-to-b from-(--landing-night) via-(--landing-dusk) to-(--background) sm:h-[220px]"
       />
     </div>
   );

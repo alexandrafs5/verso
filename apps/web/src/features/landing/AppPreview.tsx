@@ -70,7 +70,7 @@ export function AppPreview() {
               sizes="(min-width: 900px) 870px, 100vw"
             />
           </div>
-          <div className="hidden w-[250px] flex-none overflow-hidden rounded-[34px] border-7 border-(--landing-night) bg-(--landing-night) shadow-popover min-[900px]:block">
+          <div className="hidden w-[250px] flex-none overflow-hidden rounded-[34px] border-7 border-(--landing-night) bg-(--landing-night) shadow-popover min-[56.25rem]:block">
             <Shot images={shots.book} alt={t('bookAlt')} width={750} height={1560} sizes="250px" />
           </div>
         </div>

@@ -10,7 +10,7 @@ export function WhyVerso() {
   const t = useTranslations('landing.why');
 
   return (
-    <section className="mx-auto grid max-w-(--content-max) gap-10 px-5 py-28 sm:px-10 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] min-[900px]:gap-12">
+    <section className="mx-auto grid max-w-(--content-max) gap-10 px-5 py-28 sm:px-10 min-[56.25rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] min-[56.25rem]:gap-12">
       <h2 className="text-[34px] leading-[1.1] sm:text-[44px]">{t('title')}</h2>
       <ol className="m-0 list-none p-0">
         {REASONS.map(({ key, numeral }) => (

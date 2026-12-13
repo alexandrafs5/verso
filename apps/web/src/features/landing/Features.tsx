@@ -16,7 +16,7 @@ export function Features() {
       aria-label={t('featuresLabel')}
       className="mx-auto max-w-(--content-max) px-5 pt-10 pb-24 sm:px-10"
     >
-      <ul className="m-0 grid list-none gap-10 p-0 sm:grid-cols-2 min-[900px]:grid-cols-4 min-[900px]:gap-12">
+      <ul className="m-0 grid list-none gap-10 p-0 sm:grid-cols-2 min-[56.25rem]:grid-cols-4 min-[56.25rem]:gap-12">
         {FEATURES.map(({ key, Icon }) => (
           <li key={key} className="border-t border-brass pt-6">
             <Icon width="28" height="28" className="text-accent-text" />

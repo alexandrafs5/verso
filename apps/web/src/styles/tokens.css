@@ -104,6 +104,8 @@
   --warning: #8a5a14;
   --danger: var(--accent-text);
   --scrim: rgb(30 26 23 / 0.42);
+  /* Middle of the fade from the landing hero into the page. */
+  --landing-dusk: #4a3f35;
   --shadow-color: rgb(30 26 23 / 0.08);
   --shadow-low: 0 1px 2px var(--shadow-color);
   --shadow-high: 0 1px 2px var(--shadow-color), 0 8px 24px var(--shadow-color);
@@ -127,6 +129,7 @@
   --warning: #d3a04e;
   --danger: var(--accent-text);
   --scrim: rgb(0 0 0 / 0.6);
+  --landing-dusk: #1e1a17;
   --shadow-color: rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
