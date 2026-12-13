@@ -155,7 +155,7 @@ WCAG 2.1 AA: contrast, full keyboard navigation, visible focus ring (2px brass o
 - The 44px rule follows the pointer: every touch screen at any width gets it, and a mouse keeps the compact sizes. Exception: the cells of the stats calendar stay 14px.
 - "Skip to content" is the first Tab stop on every screen with a header or navigation bar, visible only on focus. `/search` still puts the focus in its field.
 - Every screen has a browser title, "{page} · Verso". Book, work, author and series pages use the name once it loads. Landing and public profile keep their own titles.
-- An unknown address shows the not-found page: heading "Page not found", one line and a link to Home (signed in) or to the start page (visitor). Inside the signed-in app the shell stays.
+- An unknown address shows the not-found page: heading "Page not found", one line and a link to Home (signed in) or to the start page (visitor). It has no header. A signed-in screen that answers "not found" itself (an admin screen for a normal reader) keeps the shell.
 
 ### Internationalization
 

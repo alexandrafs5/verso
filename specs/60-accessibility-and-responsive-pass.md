@@ -16,7 +16,7 @@ This spec fixes that list and adds tests that keep it fixed.
 **In:**
 
 - **Page titles.** Every route sets a translated `<title>`, "{page} · Verso". Book detail, work, author and series pages use the name of the book, author or series once the data loads, and the section name until then. Landing and public profile keep their current titles.
-- **Skip link.** "Skip to content" is the first Tab stop on every screen with a navigation bar or header: signed-in shell, landing and public profile. It is visible only on focus and moves focus to `main`.
+- **Skip link.** "Skip to content" is the first Tab stop on every screen with a navigation bar or header: signed-in shell, landing and public profile. It is visible only on focus and moves focus to `main`. On `/search` the focus starts in the search field, so the link is first in the page order only.
 - **Not found.** A translated `app/not-found.tsx` with a `main` landmark, one `h1` and a link to `/home` (signed in) or `/` (visitor).
 - **Focus.** "Create tag" returns focus to the name field when clicked.
 - **Touch targets.** At least 44 px on every coarse pointer, at any width. Mouse users keep the compact desktop sizes. Known places:
@@ -66,7 +66,7 @@ It adds message keys for titles, the skip link and the not-found page in `packag
 
 - [ ] Every route has a non-empty title in the current language.
 - [ ] A book, work, author and series page title contains the name.
-- [ ] The first Tab on a signed-in screen, the landing and a public profile focuses "Skip to content"; Enter moves focus to `main`.
+- [ ] The first Tab on a signed-in screen, the landing and a public profile focuses "Skip to content" (except `/search`, which focuses its field); Enter moves focus to `main`.
 - [ ] An unknown URL shows the translated not-found page in English and Spanish.
 - [ ] Clicking "Create tag" leaves focus in the name field.
 - [ ] With a touch pointer at 390 and 768 px, every control outside the stats calendar and inline text links is at least 44 × 44 px.
