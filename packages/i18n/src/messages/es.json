@@ -1577,5 +1577,19 @@
     "save": "Guardar cambios",
     "saved": "Perfil actualizado",
     "saveError": "No pudimos guardar tu perfil. Inténtalo de nuevo."
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "intro": "Cómo se ve y cuenta Verso para ti. Cada cambio se guarda al momento.",
+    "languageLabel": "Idioma",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeSystemDescription": "Sigue a tu dispositivo.",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
+    "timeZoneLabel": "Zona horaria",
+    "timeZoneHint": "Decide a qué día pertenece una sesión de lectura.",
+    "saved": "Preferencias actualizadas",
+    "saveError": "No pudimos guardar el cambio. Inténtalo de nuevo."
   }
 }

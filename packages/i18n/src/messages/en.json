@@ -1577,5 +1577,19 @@
     "save": "Save changes",
     "saved": "Profile updated",
     "saveError": "We could not save your profile. Try again."
+  },
+  "preferences": {
+    "title": "Preferences",
+    "intro": "How Verso looks and counts for you. Each change saves at once.",
+    "languageLabel": "Language",
+    "themeLabel": "Theme",
+    "themeSystem": "System",
+    "themeSystemDescription": "Follows your device.",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "timeZoneLabel": "Time zone",
+    "timeZoneHint": "Decides which day a reading session belongs to.",
+    "saved": "Preferences updated",
+    "saveError": "We could not save that. Try again."
   }
 }
