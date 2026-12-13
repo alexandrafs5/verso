@@ -1270,7 +1270,8 @@
       "removeConfirmYes": "Remove",
       "removeConfirmNo": "Cancel",
       "actionError": "We could not complete that. Try again."
-    }
+    },
+    "editProfile": "Edit profile"
   },
   "privacyPage": {
     "title": "Privacy",

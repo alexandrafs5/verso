@@ -1270,7 +1270,8 @@
       "removeConfirmYes": "Quitar",
       "removeConfirmNo": "Cancelar",
       "actionError": "No pudimos completarlo. Inténtalo de nuevo."
-    }
+    },
+    "editProfile": "Editar perfil"
   },
   "privacyPage": {
     "title": "Privacidad",
