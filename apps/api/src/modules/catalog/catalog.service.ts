@@ -123,6 +123,19 @@ export class CatalogService {
     @Inject(LibraryStatusService) private readonly library: LibraryStatusService,
   ) {}
 
+  // Account deletion (SPEC 59). Read the ids before the user row goes: it clears the creator.
+  privateManualWorkIds(userId: string): Promise<string[]> {
+    return this.repo.privateWorkIds(userId);
+  }
+
+  deleteUnusedPrivateWorks(ids: string[]): Promise<void> {
+    return this.repo.deleteUnusedPrivateWorks(ids);
+  }
+
+  usedCoverUrls(urls: string[]): Promise<string[]> {
+    return this.repo.usedCoverUrls(urls);
+  }
+
   async searchBooks(userId: string, query: SearchBooksQuery): Promise<SearchBooksResponse> {
     let page = 1;
     if (query.cursor !== undefined) {

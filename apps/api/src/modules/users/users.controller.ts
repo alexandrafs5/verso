@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   HttpCode,
@@ -13,6 +14,8 @@ import {
 import {
   type AvatarUploadRequest,
   avatarUploadRequestSchema,
+  type DeleteAccountInput,
+  deleteAccountSchema,
   goalYearParamSchema,
   type Goal,
   type Me,
@@ -30,13 +33,17 @@ import { RateLimit, RateLimitBucket } from '../../common/rate-limit/rate-limit.j
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentUser, SessionGuard, type AuthUser } from '../auth/index.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { UsersService } from './users.service.js';
 
 /** HTTP and validation only. Every route acts on the session user. */
 @Controller('v1')
 @UseGuards(SessionGuard, UserThrottlerGuard)
 export class UsersController {
-  constructor(@Inject(UsersService) private readonly users: UsersService) {}
+  constructor(
+    @Inject(UsersService) private readonly users: UsersService,
+    @Inject(AccountDeletionService) private readonly deletion: AccountDeletionService,
+  ) {}
 
   @Get('me')
   getMe(@CurrentUser() user: AuthUser): Promise<Me> {
@@ -49,6 +56,15 @@ export class UsersController {
     @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMeInput,
   ): Promise<Me> {
     return this.users.updateMe(user.id, body);
+  }
+
+  @Delete('me')
+  @HttpCode(204)
+  deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(deleteAccountSchema)) body: DeleteAccountInput,
+  ): Promise<void> {
+    return this.deletion.delete(user.id, body.username);
   }
 
   @Patch('me/settings')

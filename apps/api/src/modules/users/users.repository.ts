@@ -36,6 +36,12 @@ export class UsersRepository {
     return this.prisma.user.update({ where: { id }, data });
   }
 
+  /** Cascades every row the user owns. False when the row was already gone. */
+  async deleteById(id: string): Promise<boolean> {
+    const { count } = await this.prisma.user.deleteMany({ where: { id } });
+    return count === 1;
+  }
+
   async findGoalTarget(userId: string, year: number): Promise<number | null> {
     const goal = await this.prisma.yearlyGoal.findUnique({
       where: { userId_year: { userId, year } },

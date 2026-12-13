@@ -375,6 +375,30 @@ describe('ImportRunner (real Postgres, fake provider)', () => {
     expect(await finished(user.id)).toHaveLength(1);
   });
 
+  it('ends quietly when the account is deleted while it runs', async () => {
+    const user = await newUser();
+    const books = Array.from({ length: 3 }, (_, i) => book(`${TAG} Gone ${i}`));
+    const importId = await queueJob(
+      user.id,
+      books.map((b, i) => row(i + 1, { title: b.title, isbn13: b.isbn })),
+    );
+    const deleting = new ImportRunner(
+      repo,
+      library,
+      (runner as unknown as { users: UsersService }).users,
+      provider,
+      (runner as unknown as { events: EventEmitter2 }).events,
+      1,
+      async () => {
+        await prisma.user.deleteMany({ where: { id: user.id } });
+      },
+    );
+
+    await expect(deleting.run(importId)).resolves.toBeUndefined();
+    expect(await prisma.importJob.findUnique({ where: { id: importId } })).toBeNull();
+    expect(await finished(user.id)).toHaveLength(0);
+  });
+
   it('lets one of two parallel workers process the job, and notifies once', async () => {
     const user = await newUser();
     const books = Array.from({ length: 5 }, (_, i) => book(`${TAG} Parallel ${i}`));
