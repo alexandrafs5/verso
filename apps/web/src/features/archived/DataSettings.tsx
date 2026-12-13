@@ -8,13 +8,14 @@ import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/verso';
+import { ExportLibrary } from '@/features/export/ExportLibrary';
 import { LoadMore } from '@/features/library/LoadMore';
 import { cn } from '@/lib/utils';
 import { ArchivedRow } from './ArchivedRow';
 import { uniqueArchived, useArchived } from './use-archived';
 import { useFocusAfterRemoval } from './use-focus-after-removal';
 
-/** S13 Settings, Data section: the Goodreads import and the archived books. Export comes later. */
+/** S13 Settings, Data section: the Goodreads import, the export and the archived books. */
 export function DataSettings() {
   const t = useTranslations('dataPage');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -31,6 +32,7 @@ export function DataSettings() {
       <Button asChild variant="secondary">
         <Link href="/import">{t('importLink')}</Link>
       </Button>
+      <ExportLibrary />
       <h3
         ref={heading}
         tabIndex={-1}
