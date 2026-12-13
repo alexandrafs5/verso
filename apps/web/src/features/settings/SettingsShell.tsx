@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 /** The S13 sections, in the order they are listed. */
 const SECTIONS = [
   { href: '/settings/profile', label: 'profileSettings.title' },
+  { href: '/settings/account', label: 'accountSettings.title' },
   { href: '/settings/preferences', label: 'preferences.title' },
   { href: '/settings/privacy', label: 'privacyPage.title' },
   { href: '/settings/tags', label: 'tagsPage.title' },

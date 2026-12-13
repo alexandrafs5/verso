@@ -1591,5 +1591,42 @@
     "timeZoneHint": "Decides which day a reading session belongs to.",
     "saved": "Preferences updated",
     "saveError": "We could not save that. Try again."
+  },
+  "accountSettings": {
+    "title": "Account",
+    "intro": "Your email and how you sign in.",
+    "emailHeading": "Email",
+    "currentEmail": "Current email: {email}",
+    "newEmail": "New email",
+    "changeEmail": "Change email",
+    "emailSent": "Check {email} to approve the change.",
+    "emailLinkDone": "Link confirmed. Your email is {email}. If it has not changed yet, open the link sent to your new address.",
+    "passwordHeading": "Password",
+    "currentPassword": "Current password",
+    "currentPasswordRequired": "Enter your current password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed",
+    "noPassword": "You sign in with Google. To add a password, we email you a link.",
+    "emailLink": "Email me a link",
+    "checkInbox": "Check your inbox",
+    "googleHeading": "Google",
+    "googleLinked": "Linked.",
+    "googleNotLinked": "Not linked.",
+    "googleOnlyMethod": "Set a password before you unlink it.",
+    "linkGoogle": "Link Google",
+    "unlinkGoogle": "Unlink Google",
+    "googleUnlinked": "Google unlinked",
+    "linkError": "We could not link that Google account. Use the one with the same email as your Verso account.",
+    "accountsLoading": "Loading your sign-in methods",
+    "accountsErrorHeading": "We couldn't load your sign-in methods",
+    "accountsErrorBody": "Check your connection and try again.",
+    "errors": {
+      "wrongPassword": "That is not your current password",
+      "sameEmail": "That is already your email",
+      "notFresh": "Sign in again to do this.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "network": "We could not reach Verso. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

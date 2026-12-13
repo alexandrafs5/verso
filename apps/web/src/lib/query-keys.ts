@@ -4,6 +4,8 @@ export const queryKeys = {
   adminManualBooks: (status: string) => ['admin', 'manual-books', status] as const,
   adminManualBook: (id: string) => ['admin', 'manual-book', id] as const,
   me: ['me'] as const,
+  /** The sign-in methods of the account (Settings → Account). */
+  accounts: ['me', 'accounts'] as const,
   usernameAvailability: (username: string) => ['username-availability', username] as const,
   searchBooks: (q: string, genre?: string) => ['search', 'books', q, genre ?? null] as const,
   searchUsers: (q: string) => ['search', 'users', q] as const,

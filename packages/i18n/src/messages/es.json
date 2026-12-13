@@ -1591,5 +1591,42 @@
     "timeZoneHint": "Decide a qué día pertenece una sesión de lectura.",
     "saved": "Preferencias actualizadas",
     "saveError": "No pudimos guardar el cambio. Inténtalo de nuevo."
+  },
+  "accountSettings": {
+    "title": "Cuenta",
+    "intro": "Tu correo y cómo inicias sesión.",
+    "emailHeading": "Correo",
+    "currentEmail": "Correo actual: {email}",
+    "newEmail": "Correo nuevo",
+    "changeEmail": "Cambiar correo",
+    "emailSent": "Revisa {email} para aprobar el cambio.",
+    "emailLinkDone": "Enlace confirmado. Tu correo es {email}. Si todavía no ha cambiado, abre el enlace que enviamos a tu dirección nueva.",
+    "passwordHeading": "Contraseña",
+    "currentPassword": "Contraseña actual",
+    "currentPasswordRequired": "Escribe tu contraseña actual",
+    "changePassword": "Cambiar contraseña",
+    "passwordChanged": "Contraseña cambiada",
+    "noPassword": "Inicias sesión con Google. Para añadir una contraseña, te enviamos un enlace.",
+    "emailLink": "Enviarme un enlace",
+    "checkInbox": "Revisa tu correo",
+    "googleHeading": "Google",
+    "googleLinked": "Vinculado.",
+    "googleNotLinked": "Sin vincular.",
+    "googleOnlyMethod": "Crea una contraseña antes de desvincularlo.",
+    "linkGoogle": "Vincular Google",
+    "unlinkGoogle": "Desvincular Google",
+    "googleUnlinked": "Google desvinculado",
+    "linkError": "No pudimos vincular esa cuenta de Google. Usa la que tenga el mismo correo que tu cuenta de Verso.",
+    "accountsLoading": "Cargando tus formas de acceso",
+    "accountsErrorHeading": "No pudimos cargar tus formas de acceso",
+    "accountsErrorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "errors": {
+      "wrongPassword": "Esa no es tu contraseña actual",
+      "sameEmail": "Ese ya es tu correo",
+      "notFresh": "Vuelve a iniciar sesión para hacerlo.",
+      "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "network": "No pudimos conectar con Verso. Revisa tu conexión.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
   }
 }
