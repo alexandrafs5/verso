@@ -15,7 +15,7 @@ export function VisitorBar({ signInHref }: { signInHref: string }) {
         <Link
           href="/"
           className={cn(
-            'rounded-(--radius-chip) font-serif text-[28px] leading-none font-medium text-foreground italic md:text-[30px]',
+            'rounded-(--radius-chip) font-serif text-[28px] leading-none font-medium text-foreground italic pointer-coarse:py-2 md:text-[30px]',
             focusRing,
           )}
         >

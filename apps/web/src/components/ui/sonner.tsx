@@ -19,7 +19,7 @@ export function Toaster(props: ToasterProps) {
           toast:
             '!rounded-(--radius-button) !border-0 !bg-(--text-primary) !px-[18px] !py-3 !text-[14px] !text-(--background) !shadow-high',
           actionButton:
-            '!bg-transparent !p-0 !text-[14px] !font-semibold !text-(--background) !underline',
+            '!bg-transparent !p-0 !text-[14px] !font-semibold !text-(--background) !underline pointer-coarse:!min-h-11 pointer-coarse:!min-w-11',
         },
       }}
       style={{ fontFamily: 'var(--font-ui)' } as CSSProperties}

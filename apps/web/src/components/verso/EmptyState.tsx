@@ -1,10 +1,12 @@
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type EmptyStateProps = {
   heading: string;
   description: string;
-  action?: { label: string; onClick: () => void };
+  /** `href` when the action goes somewhere: it renders a link. */
+  action?: { label: string } & ({ onClick: () => void } | { href: string });
   /** `h1` on a page of its own, `h3` under a section that already has its own `h2`. */
   headingLevel?: 'h1' | 'h2' | 'h3';
   className?: string;
@@ -28,9 +30,15 @@ export function EmptyState({
       <Heading className="text-[26px] leading-tight break-words">{heading}</Heading>
       <p className="text-[15px] break-words text-muted">{description}</p>
       {action ? (
-        <Button className="mt-3" onClick={action.onClick}>
-          {action.label}
-        </Button>
+        'href' in action ? (
+          <Button asChild className="mt-3">
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        ) : (
+          <Button className="mt-3" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        )
       ) : null}
     </div>
   );

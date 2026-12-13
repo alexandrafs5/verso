@@ -40,7 +40,7 @@ export function HomeEmpty() {
             aria-label={t('searchLabel')}
             placeholder={t('searchPlaceholder')}
             autoComplete="off"
-            className="h-12 pl-[42px] text-base md:h-12 md:text-base"
+            className="h-12 pl-[42px] text-base md:pointer-fine:h-12 md:text-base"
           />
         </div>
         <Button type="submit" className="self-start px-5">

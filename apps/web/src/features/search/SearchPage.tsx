@@ -151,7 +151,7 @@ export function SearchPage() {
                       router.push(searchHref(item));
                     }}
                     className={cn(
-                      'h-[34px] rounded-(--radius-chip) border border-border bg-surface px-3 text-sm transition-colors hover:border-muted',
+                      'h-11 pointer-fine:h-[34px] rounded-(--radius-chip) border border-border bg-surface px-3 text-sm transition-colors hover:border-muted',
                       focusRing,
                     )}
                   >

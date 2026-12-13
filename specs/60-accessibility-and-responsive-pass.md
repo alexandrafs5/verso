@@ -29,7 +29,7 @@ This spec fixes that list and adds tests that keep it fixed.
   - Library status tab "All" (34 px wide). Settings navigation links narrower than 44 px.
 - **Reflow (320 px).** No horizontal scroll on any screen. Known: `/notifications` overflows by 17 px.
 - **Contrast.** Re-check the two flaky findings (import "Keep as manual book", finish-dialog toast) with 20 repeated scans each. Change a token or style only if a finding reproduces on a settled page.
-- **Coverage.** Axe scans for screens that have none: not-found, series, author, `/forgot-password` states already covered. Skip link and title checks on every route.
+- **Coverage.** Axe scans for screens that had none: not-found, series, author, reset-password, verify-email. Title, touch and reflow checks on every route. Skip link check on every route with a header.
 
 **Out of scope:**
 
@@ -94,6 +94,8 @@ Other screens change size and focus only. Their states stay as they are.
 - **Yes:** real names in titles. They tell browser tabs apart.
 - **Yes:** skip link and translated 404. Both are cheap and user-visible.
 - **Yes:** on the landing the skip target is the hero content, not `main`. The header is part of the hero, inside `main`.
+- **Yes:** `/search` keeps the focus in its field. The skip link is still first in the page order.
+- **Yes:** the pointer rule replaces the width rule of SPEC 16 ("32px from 768px").
 - **No:** bigger calendar cells. A year of 44 px cells does not fit a screen.
 
 ## Risks

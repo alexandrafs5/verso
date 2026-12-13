@@ -17,10 +17,14 @@ export async function smallTargets(page: Page) {
       if (style.visibility === 'hidden' || (el.tagName === 'A' && style.display === 'inline')) {
         continue;
       }
-      if (el.closest('nextjs-portal, .sr-only, [aria-hidden=true], [role=grid]')) continue;
-      const own = el.getBoundingClientRect();
-      if (own.width <= 1 || own.height <= 1) continue;
-      const box = el.closest('label')?.getBoundingClientRect() ?? own;
+      // A radio or checkbox drawn by its label is hidden on purpose: the label is the target.
+      const label = el.closest('label');
+      const skipped = label ? 'nextjs-portal, [aria-hidden=true], [role=grid]' : undefined;
+      if (el.closest(skipped ?? 'nextjs-portal, .sr-only, [aria-hidden=true], [role=grid]')) {
+        continue;
+      }
+      const box = (label ?? el).getBoundingClientRect();
+      if (box.width <= 1 || box.height <= 1) continue;
       if (box.width >= 43.5 && box.height >= 43.5) continue;
       const name = el.getAttribute('aria-label') ?? el.textContent ?? el.getAttribute('name') ?? '';
       small.push(

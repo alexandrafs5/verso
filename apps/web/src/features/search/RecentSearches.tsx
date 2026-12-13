@@ -16,7 +16,7 @@ type Props = {
 };
 
 // Options and remove buttons share this height so the two columns line up.
-const ROW = 'h-9';
+const ROW = 'h-11 pointer-fine:h-9';
 
 export function RecentSearches({
   listId,
@@ -37,7 +37,7 @@ export function RecentSearches({
           type="button"
           onClick={onClear}
           className={cn(
-            'rounded-(--radius-chip) px-2 py-1 text-xs text-accent-text hover:underline',
+            'rounded-(--radius-chip) px-2 py-1 text-xs text-accent-text hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11',
             focusRing,
           )}
         >
@@ -73,7 +73,7 @@ export function RecentSearches({
                 aria-label={t('remove', { query: text })}
                 onClick={() => onRemove(text)}
                 className={cn(
-                  'mr-1 inline-flex size-9 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground',
+                  'mr-1 inline-flex size-11 pointer-fine:size-9 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground',
                   focusRing,
                 )}
               >

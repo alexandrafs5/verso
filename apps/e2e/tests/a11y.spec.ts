@@ -4,6 +4,7 @@ import { answerRequest } from '../support/follows';
 import { mutate } from '../support/http';
 import { csvFixture, startImport } from '../support/imports-api';
 import { followUser } from '../support/profile-api';
+import { fullTitle, openScreen, seedScreens } from '../support/screens';
 import { createOnboardedUser, newUser } from '../support/users';
 import {
   addAnnotation,
@@ -30,7 +31,14 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('auth screens', async ({ page }) => {
-      for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+      for (const path of [
+        '/sign-in',
+        '/sign-up',
+        '/forgot-password',
+        '/reset-password',
+        '/reset-password?token=abc',
+        '/verify-email',
+      ]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await scan(page);
@@ -547,14 +555,14 @@ test.describe('not found', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     await expect(page).toHaveTitle('Page not found · Verso');
     await scan(page);
-    await page.getByRole('button', { name: 'Go to the start page' }).click();
+    await page.getByRole('link', { name: 'Go to the start page' }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 
   test('a signed-in reader goes back to Home', async ({ page, user }) => {
     void user;
     await page.goto('/no-such-page');
-    await page.getByRole('button', { name: 'Go to Home' }).click();
+    await page.getByRole('link', { name: 'Go to Home' }).click();
     await expect(page).toHaveURL(/\/home$/);
   });
 
@@ -572,48 +580,45 @@ test.describe('not found', () => {
 });
 
 test.describe('page titles', () => {
-  test('every screen has its own title', async ({ page, user }) => {
-    void user;
-    const screens: Array<[string, string]> = [
-      ['/home', 'Home'],
-      ['/library', 'Library'],
-      ['/search', 'Search'],
-      ['/stats', 'Statistics'],
-      ['/import', 'Import from Goodreads'],
-      ['/books/new', 'Add a book manually'],
-      ['/notifications', 'Notifications'],
-      ['/settings/profile', 'Profile settings'],
-      ['/settings/account', 'Account settings'],
-      ['/settings/preferences', 'Preferences'],
-      ['/settings/privacy', 'Privacy settings'],
-      ['/settings/tags', 'Tags'],
-      ['/settings/goal', 'Yearly goal'],
-      ['/settings/data', 'Data settings'],
-      ['/settings/delete', 'Delete account'],
-      ['/sign-in', 'Sign in'],
-      ['/sign-up', 'Create account'],
-      ['/forgot-password', 'Forgot password'],
-      ['/reset-password', 'Reset password'],
-      ['/verify-email', 'Verify your email'],
-      ['/onboarding/1', 'Set up your account'],
-    ];
-    for (const [path, title] of screens) {
-      await page.goto(path);
-      // A signed-in reader is moved away from some of these; the title follows the screen.
-      if (new URL(page.url()).pathname === path) {
-        await expect(page, path).toHaveTitle(`${title} · Verso`);
+  test('every screen has its own title', async ({ page, browser }) => {
+    test.setTimeout(420_000);
+    const screens = await seedScreens(page, browser);
+    const groups = [
+      [page, screens.signedIn],
+      [screens.visitorPage, screens.visitor],
+      [screens.onboardingPage, screens.onboarding],
+    ] as const;
+    for (const [target, list] of groups) {
+      for (const [path, title] of list) {
+        await openScreen(target, path);
+        await expect(target, path).toHaveTitle(fullTitle(title));
       }
     }
+    await screens.close();
   });
 
-  test('auth screens keep their title for a visitor', async ({ page }) => {
-    for (const [path, title] of [
-      ['/sign-in', 'Sign in'],
-      ['/sign-up', 'Create account'],
-    ] as const) {
-      await page.goto(path);
-      await expect(page).toHaveTitle(`${title} · Verso`);
+  test('every screen with a header offers the skip link first', async ({ page, browser }) => {
+    test.setTimeout(420_000);
+    const screens = await seedScreens(page, browser);
+    const withHeader = screens.visitor.filter(([path]) => path === '/' || path.startsWith('/u/'));
+    const groups = [
+      // An unknown address has no header, so nothing to skip.
+      [page, screens.signedIn.filter(([path]) => path !== '/no-such-page')],
+      [screens.visitorPage, withHeader],
+    ] as const;
+    for (const [target, list] of groups) {
+      for (const [path] of list) {
+        await openScreen(target, path);
+        // The order of the page, not a key press: /search puts the focus in its field.
+        const first = await target.evaluate(() =>
+          document
+            .querySelector('body a[href], body button, body input, body select, body textarea')
+            ?.textContent?.trim(),
+        );
+        expect(first, path).toBe('Skip to content');
+      }
     }
+    await screens.close();
   });
 
   test('book, work, author and series pages are titled by name', async ({ page, user }) => {

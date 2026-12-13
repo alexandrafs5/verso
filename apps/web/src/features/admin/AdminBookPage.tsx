@@ -126,7 +126,7 @@ function BookDetail({ workRef }: { workRef: string }) {
           </span>
         ) : null}
       </div>
-      <div className="mt-6 grid gap-8 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div className="flex gap-4">
             <BookCover

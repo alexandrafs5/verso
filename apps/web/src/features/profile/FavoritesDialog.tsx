@@ -257,7 +257,7 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
                       setSelected((list) => list.filter((item) => item.workRef !== book.workRef));
                     }}
                     className={cn(
-                      'inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground',
+                      'inline-flex size-11 pointer-fine:size-9 shrink-0 items-center justify-center rounded-(--radius-chip) text-muted hover:text-foreground',
                       focusRing,
                     )}
                   >

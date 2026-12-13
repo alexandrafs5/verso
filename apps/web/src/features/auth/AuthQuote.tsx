@@ -24,7 +24,7 @@ export function AuthQuote({ quote, className }: { quote: Quote; className?: stri
       />
       <Link
         href="/"
-        className="relative w-fit rounded-(--radius-chip) font-serif text-[26px] leading-none font-medium text-(--cover-ink) italic outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-(--cover-ink) md:text-[32px]"
+        className="relative w-fit rounded-(--radius-chip) font-serif text-[26px] leading-none font-medium text-(--cover-ink) italic outline-none pointer-coarse:py-2.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-(--cover-ink) md:text-[32px]"
       >
         {t('shell.wordmark')}
       </Link>

@@ -65,7 +65,7 @@ function SeriesWorks({ works }: { works: SeriesDetail['works'] }) {
             <Link
               href={workHref(work.ref)}
               className={cn(
-                'flex items-center gap-4 rounded-(--radius-card) py-4 md:pointer-fine:min-w-0 md:flex-1',
+                'flex items-center gap-4 rounded-(--radius-card) py-4 md:min-w-0 md:flex-1',
                 focusRing,
               )}
             >
@@ -163,7 +163,7 @@ function SeriesView({ seriesId }: { seriesId: string }) {
         <Link
           href={authorHref(author.ref)}
           className={cn(
-            'mt-2 inline-block rounded-sm text-[17px] text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground',
+            'mt-2 inline-block rounded-sm text-[17px] text-foreground pointer-coarse:py-2.5 underline decoration-border underline-offset-4 hover:decoration-foreground',
             focusRing,
           )}
         >
