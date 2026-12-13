@@ -15,6 +15,7 @@ import { BookHeader } from './BookHeader';
 import { ReadingsTab } from './ReadingsTab';
 import { SessionsTab } from './SessionsTab';
 import { useBookDetail } from './use-book-detail';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 /** A missing, foreign or archived book, and an id that is no id, look the same (SPEC 28). */
 const isMissing = (error: unknown): boolean =>
@@ -48,6 +49,7 @@ export function BookDetailPage({ userBookId }: { userBookId: string }) {
   const t = useTranslations('bookDetail');
   const router = useRouter();
   const book = useBookDetail(userBookId);
+  useDocumentTitle(book.data?.title);
   const { tab, show, reviewOpened, startWriting } = useTab();
   const doneWriting = useCallback(() => show('review'), [show]);
 

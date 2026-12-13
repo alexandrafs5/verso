@@ -13,6 +13,7 @@ import { authorHref, workHref } from '@/features/catalog/hrefs';
 import { LibraryControl } from '@/features/library/LibraryControl';
 import { cn } from '@/lib/utils';
 import { useSeries } from './use-series';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 // The shell already pads and centers the content (max 1200px).
 const PAGE = 'mx-auto w-full max-w-[880px]';
@@ -112,6 +113,7 @@ function SeriesView({ seriesId }: { seriesId: string }) {
   const t = useTranslations('series');
   const router = useRouter();
   const series = useSeries(seriesId);
+  useDocumentTitle(series.data?.name);
 
   if (series.isPending) return <SeriesSkeleton />;
 

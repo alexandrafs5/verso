@@ -1,4 +1,7 @@
 import { VerifyEmailPanel, type VerifyState } from '@/features/auth/VerifyEmailPanel';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = pageMetadata('verifyEmail');
 
 export default async function VerifyEmailPage({
   searchParams,

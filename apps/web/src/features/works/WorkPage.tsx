@@ -21,6 +21,7 @@ import { useWork } from './use-work';
 import { useWorkEditions } from './use-work-editions';
 import { WorkReviews } from './WorkReviews';
 import { WorkInfo } from './WorkInfo';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 // The shell already pads and centers the content (max 1200px).
 const PAGE = 'w-full';
@@ -53,6 +54,7 @@ function WorkView({ workRef }: { workRef: string }) {
   const locale = useLocale();
   const router = useRouter();
   const work = useWork(workRef);
+  useDocumentTitle(work.data?.title);
   const editions = useWorkEditions(workRef);
   // The edition on screen. For a book in the library the choice is also saved.
   const [selectedRef, setSelectedRef] = useState<string | null>(null);

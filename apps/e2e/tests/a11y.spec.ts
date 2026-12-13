@@ -523,14 +523,71 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-// Known defect: WCAG 2.4.2 (A). Remove test.fail() once pages set a title (metadata in layouts).
-test('every page has a document title', async ({ page, user }) => {
-  test.fail();
-  void user;
-  for (const path of ['/sign-in', '/home', '/library', '/search', '/settings/tags']) {
-    await page.goto(path);
-    expect(await page.title(), `${path} has no <title>`).not.toBe('');
-  }
+test.describe('page titles', () => {
+  test('every screen has its own title', async ({ page, user }) => {
+    void user;
+    const screens: Array<[string, string]> = [
+      ['/home', 'Home'],
+      ['/library', 'Library'],
+      ['/search', 'Search'],
+      ['/stats', 'Statistics'],
+      ['/import', 'Import from Goodreads'],
+      ['/books/new', 'Add a book manually'],
+      ['/notifications', 'Notifications'],
+      ['/settings/profile', 'Profile settings'],
+      ['/settings/account', 'Account settings'],
+      ['/settings/preferences', 'Preferences'],
+      ['/settings/privacy', 'Privacy settings'],
+      ['/settings/tags', 'Tags'],
+      ['/settings/goal', 'Yearly goal'],
+      ['/settings/data', 'Data settings'],
+      ['/settings/delete', 'Delete account'],
+      ['/sign-in', 'Sign in'],
+      ['/sign-up', 'Create account'],
+      ['/forgot-password', 'Forgot password'],
+      ['/reset-password', 'Reset password'],
+      ['/verify-email', 'Verify your email'],
+      ['/onboarding/1', 'Set up your account'],
+    ];
+    for (const [path, title] of screens) {
+      await page.goto(path);
+      // A signed-in reader is moved away from some of these; the title follows the screen.
+      if (new URL(page.url()).pathname === path) {
+        await expect(page, path).toHaveTitle(`${title} · Verso`);
+      }
+    }
+  });
+
+  test('auth screens keep their title for a visitor', async ({ page }) => {
+    for (const [path, title] of [
+      ['/sign-in', 'Sign in'],
+      ['/sign-up', 'Create account'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page).toHaveTitle(`${title} · Verso`);
+    }
+  });
+
+  test('book, work, author and series pages are titled by name', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READ');
+    await page.goto(`/library/${id}`);
+    await expect(page).toHaveTitle('Frankenstein · Verso');
+    // Client-side navigation must not leave the old title behind.
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Library' }).click();
+    await expect(page).toHaveTitle('Library · Verso');
+    await page.goto(`/works/${encodeURIComponent(WORKS.dracula.ref)}`);
+    await expect(page).toHaveTitle('Dracula · Verso');
+    await page.getByRole('link', { name: 'Bram Stoker' }).first().click();
+    await expect(page).toHaveTitle('Bram Stoker · Verso');
+  });
+
+  test('titles are in Spanish for a Spanish reader', async ({ page, user }) => {
+    void user;
+    await mutate(page.request, 'PATCH', '/api/v1/me/settings', { locale: 'es' });
+    await page.goto('/library');
+    await expect(page).toHaveTitle('Biblioteca · Verso');
+  });
 });
 
 test.describe('keyboard', () => {
