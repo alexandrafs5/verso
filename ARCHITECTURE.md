@@ -85,7 +85,7 @@ The browser only ever talks to the web origin (e.g. `verso-app.vercel.app`). `ne
 
 Render spins the API down after 15 minutes without traffic; waking takes up to ~1 minute. Mitigations, all built in F1:
 
-1. **Wake-up ping:** the landing page and sign-in page fire `GET {API_URL}/health` (no-cors, fire-and-forget) on load, so the API is warming while the user reads or types.
+1. **Wake-up ping:** the landing page and sign-in page fire `GET /api/health` (fire-and-forget; the web rewrite maps it to `{API_URL}/health`) on load, so the API is warming while the user reads or types.
 2. **Waking state in the UI:** the API client marks any request taking > 3 s; the app shows a sober banner: "Waking up the server. This can take up to a minute." (EN/ES). Requests that fail with 502/503/504 are retried with backoff for up to 75 s before showing the error state. The API's own `503 CATALOG_UNAVAILABLE` and `STORAGE_UNAVAILABLE` are not retried: the API is awake, so the error state shows at once.
 3. **Aggregated endpoints:** `GET /v1/home` returns everything the Home screen needs in one call, so a cold start costs one slow request, not six.
 

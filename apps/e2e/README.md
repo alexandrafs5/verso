@@ -23,3 +23,7 @@ pnpm --filter @verso/e2e report        # open the last HTML report
 - Every test creates its own user (`support/users.ts`): account over the API, verification link read from Mailpit, onboarding completed. Nothing resets the database; drop `verso_e2e` yourself to start clean.
 - The `chromium` project runs desktop. Files named `*.mobile.spec.ts` run in the `mobile` project (Pixel 7).
 - Tests marked `test.fail()` document a known defect. They start failing the run once the defect is fixed: remove the marker then.
+
+## Landing screenshots
+
+`pnpm --filter @verso/e2e capture:landing` seeds a sample library on the same stack and rewrites the eight PNGs in `apps/web/src/features/landing/screenshots/`. Run it after a visible change to the Library or the book page. It is not part of `pnpm test:e2e`.
