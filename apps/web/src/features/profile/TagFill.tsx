@@ -3,17 +3,25 @@
 import { libraryResponseSchema, type LibraryTag, type ProfileBook } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { buildLibraryPath } from '@/features/library/use-library';
 import { useTags } from '@/features/tags/use-tags';
 import { api } from '@/lib/api-client';
 
 /** What a tag gives: every book fits (fill the selection) or there are more than can be pinned. */
 export type TagResult =
-  | { kind: 'fill'; books: ProfileBook[] }
-  | { kind: 'choose'; tag: Pick<LibraryTag, 'id' | 'name'> };
+  { kind: 'fill'; books: ProfileBook[] } | { kind: 'choose'; tag: Pick<LibraryTag, 'id' | 'name'> };
 
-async function resolveTag(tag: Pick<LibraryTag, 'id' | 'name'>, max: number): Promise<TagResult | null> {
+async function resolveTag(
+  tag: Pick<LibraryTag, 'id' | 'name'>,
+  max: number,
+): Promise<TagResult | null> {
   const path = buildLibraryPath({ status: null, tags: [tag.id], sort: 'added' });
   const { items, nextCursor } = await api.get(path, libraryResponseSchema);
   // A book hidden from the profile cannot be pinned.

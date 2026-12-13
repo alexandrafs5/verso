@@ -64,9 +64,7 @@ export function LibraryPanel({
         ) : books.length === 0 ? (
           <EmptyState
             heading={
-              status
-                ? t('emptyStatusHeading', { status: tStatus(status) })
-                : t('emptyBooksHeading')
+              status ? t('emptyStatusHeading', { status: tStatus(status) }) : t('emptyBooksHeading')
             }
             description={t('emptyBooksBody')}
             headingLevel="h3"

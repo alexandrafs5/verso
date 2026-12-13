@@ -17,7 +17,9 @@ describe('favoritesBodySchema', () => {
   });
 
   it('refuses five, a repeat and a catalog ref', () => {
-    expect(favoritesBodySchema.safeParse({ workRefs: [1, 2, 3, 4, 5].map(id) }).success).toBe(false);
+    expect(favoritesBodySchema.safeParse({ workRefs: [1, 2, 3, 4, 5].map(id) }).success).toBe(
+      false,
+    );
     expect(favoritesBodySchema.safeParse({ workRefs: [id(1), id(1)] }).success).toBe(false);
     expect(favoritesBodySchema.safeParse({ workRefs: ['ol:OL1W'] }).success).toBe(false);
   });

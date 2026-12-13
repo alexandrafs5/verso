@@ -1,9 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Inject, Put, UseGuards } from '@nestjs/common';
-import {
-  type FavoritesBody,
-  favoritesBodySchema,
-  type FavoritesResponse,
-} from '@verso/shared';
+import { type FavoritesBody, favoritesBodySchema, type FavoritesResponse } from '@verso/shared';
 import { UserThrottlerGuard } from '../../common/rate-limit/user-throttler.guard.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CurrentUser, SessionGuard, type AuthUser } from '../auth/index.js';

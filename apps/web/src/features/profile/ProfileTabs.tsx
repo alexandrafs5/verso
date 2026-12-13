@@ -5,7 +5,12 @@ import { useTranslations } from 'next-intl';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HighlightsPanel } from './HighlightsPanel';
 import { LibraryPanel } from './LibraryPanel';
-import { PROFILE_TABS, type ProfileTab, parseProfileParams, profileSearchHref } from './profile-params';
+import {
+  PROFILE_TABS,
+  type ProfileTab,
+  parseProfileParams,
+  profileSearchHref,
+} from './profile-params';
 import { ReviewsPanel } from './ReviewsPanel';
 
 /** Library, Reviews and Highlights. The URL holds the tab and the library status. */

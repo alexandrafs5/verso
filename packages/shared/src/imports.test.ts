@@ -28,7 +28,9 @@ describe('importMappingBodySchema', () => {
 describe('importIdParamSchema', () => {
   it('needs a UUID', () => {
     expect(importIdParamSchema.safeParse('nope').success).toBe(false);
-    expect(importIdParamSchema.safeParse('0190b1c2-3d4e-7f5a-8b6c-1d2e3f4a5b6c').success).toBe(true);
+    expect(importIdParamSchema.safeParse('0190b1c2-3d4e-7f5a-8b6c-1d2e3f4a5b6c').success).toBe(
+      true,
+    );
   });
 });
 

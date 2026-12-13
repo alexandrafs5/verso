@@ -26,9 +26,7 @@ export function PersonLink({ person }: { person: FollowListItem }) {
         className="size-11 text-xl md:size-11"
       />
       <span className="min-w-0">
-        <span className="block font-serif text-body leading-snug wrap-anywhere">
-          {person.name}
-        </span>
+        <span className="block font-serif text-body leading-snug wrap-anywhere">{person.name}</span>
         <span className="block text-small wrap-anywhere text-muted">
           {t('handle', { username: person.username })}
         </span>
