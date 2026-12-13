@@ -523,6 +523,37 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+test.describe('not found', () => {
+  test('a visitor gets a translated page with one heading and a way out', async ({ page }) => {
+    await page.goto('/no-such-page');
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found · Verso');
+    await scan(page);
+    await page.getByRole('button', { name: 'Go to the start page' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('a signed-in reader goes back to Home', async ({ page, user }) => {
+    void user;
+    await page.goto('/no-such-page');
+    await page.getByRole('button', { name: 'Go to Home' }).click();
+    await expect(page).toHaveURL(/\/home$/);
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES', colorScheme: 'dark' });
+
+    test('is translated', async ({ page }) => {
+      await page.goto('/no-such-page');
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Página no encontrada' }),
+      ).toBeVisible();
+      await scan(page);
+    });
+  });
+});
+
 test.describe('page titles', () => {
   test('every screen has its own title', async ({ page, user }) => {
     void user;

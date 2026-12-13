@@ -5,8 +5,8 @@ type EmptyStateProps = {
   heading: string;
   description: string;
   action?: { label: string; onClick: () => void };
-  /** `h3` under a section that already has its own `h2`. */
-  headingLevel?: 'h2' | 'h3';
+  /** `h1` on a page of its own, `h3` under a section that already has its own `h2`. */
+  headingLevel?: 'h1' | 'h2' | 'h3';
   className?: string;
 };
 

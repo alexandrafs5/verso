@@ -1679,5 +1679,11 @@
     "verifyEmail": "Verify your email",
     "onboarding": "Set up your account",
     "notFound": "Page not found"
+  },
+  "notFound": {
+    "heading": "Page not found",
+    "body": "This page does not exist, or you cannot see it.",
+    "home": "Go to Home",
+    "start": "Go to the start page"
   }
 }

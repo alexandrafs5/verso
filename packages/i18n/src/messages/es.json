@@ -1679,5 +1679,11 @@
     "verifyEmail": "Verifica tu correo",
     "onboarding": "Configura tu cuenta",
     "notFound": "Página no encontrada"
+  },
+  "notFound": {
+    "heading": "Página no encontrada",
+    "body": "Esta página no existe o no puedes verla.",
+    "home": "Ir a Inicio",
+    "start": "Ir a la portada"
   }
 }
