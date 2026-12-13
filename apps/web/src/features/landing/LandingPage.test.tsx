@@ -48,6 +48,12 @@ describe('LandingPage', () => {
     }
   });
 
+  it('shows the two previews in both themes with alt text', () => {
+    setup();
+    expect(screen.getAllByRole('img', { name: t.preview.libraryAlt })).toHaveLength(2);
+    expect(screen.getAllByRole('img', { name: t.preview.bookAlt })).toHaveLength(2);
+  });
+
   it('links the repository in the footer', () => {
     setup();
     expect(screen.getByRole('link', { name: t.footer.github })).toHaveAttribute(

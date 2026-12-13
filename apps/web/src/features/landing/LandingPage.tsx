@@ -1,3 +1,4 @@
+import { AppPreview } from './AppPreview';
 import { Features } from './Features';
 import { FinalCta } from './FinalCta';
 import { Hero } from './Hero';
@@ -12,6 +13,7 @@ export function LandingPage() {
       <main>
         <Hero />
         <Features />
+        <AppPreview />
         <WhyVerso />
         <FinalCta />
       </main>
