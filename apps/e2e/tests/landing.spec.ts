@@ -70,6 +70,18 @@ test.describe('landing page', () => {
     expect(dark.body).not.toBe(light.body);
   });
 
+  test('cuts off no book in a narrow two-column layout', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll('main [aria-hidden="true"] .items-end')]
+        .filter((shelf) => shelf.scrollWidth > shelf.clientWidth + 1)
+        .map((shelf) => `${shelf.scrollWidth}/${shelf.clientWidth}`),
+    );
+    expect(clipped).toHaveLength(0);
+  });
+
   test.describe('in Spanish', () => {
     test.use({ locale: 'es-ES' });
 

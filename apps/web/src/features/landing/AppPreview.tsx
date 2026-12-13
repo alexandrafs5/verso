@@ -53,7 +53,7 @@ export function AppPreview() {
         <h2 className="max-w-[640px] text-[34px] leading-[1.1] sm:text-[44px]">{t('title')}</h2>
         <p className="mt-3.5 mb-0 text-muted">{t('body')}</p>
         <div className="mt-12 flex items-end gap-8">
-          <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-raised shadow-popover">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-(--radius-screen) border border-border bg-raised shadow-popover">
             <div aria-hidden="true" className="flex h-[30px] gap-1.5 border-b border-border px-3">
               {[0, 1, 2].map((dot) => (
                 <span
@@ -70,7 +70,7 @@ export function AppPreview() {
               sizes="(min-width: 900px) 870px, 100vw"
             />
           </div>
-          <div className="hidden w-[250px] flex-none overflow-hidden rounded-[34px] border-7 border-(--landing-night) bg-(--landing-night) shadow-popover min-[56.25rem]:block">
+          <div className="hidden w-[250px] flex-none overflow-hidden rounded-(--radius-device) border-7 border-(--landing-night) bg-(--landing-night) shadow-popover min-[56.25rem]:block">
             <Shot images={shots.book} alt={t('bookAlt')} width={750} height={1560} sizes="250px" />
           </div>
         </div>

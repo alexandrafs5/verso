@@ -43,7 +43,7 @@ New i18n namespace `landing` in `packages/i18n/src/messages/{en,es}.json`. Book 
 - **Components.** They live in `apps/web/src/features/landing/`: `LandingPage`, `LandingHeader`, `Hero`, `Bookshelf`, `Features`, `AppPreview`, `WhyVerso`, `FinalCta`, `LandingFooter`, `LandingSession`.
 - **Client code.** Only `LandingSession` runs on the client. It calls `useWakeUpPing()` and redirects to `/home` when `useSession()` returns a user. It renders nothing.
 - **Hook.** `use-wake-up-ping.ts` moves from `features/auth/` to `lib/`.
-- **Tokens.** Hero colors do not follow the theme. They become new `--landing-*` tokens in `styles/tokens.css`, listed in DESIGN's token table. No raw hex in components.
+- **Tokens.** Hero colors do not follow the theme. They become new `--landing-*` tokens in `styles/tokens.css`, described in DESIGN's color section. Shadows and radii are tokens too. No raw hex in components.
 - **Bookshelf.** Three shelves of spines plus two face-out covers. It is decorative and `aria-hidden`. Sizes are deterministic, so server and client markup match. It never scrolls the page sideways.
 - **Motion.** The lamp glow pulses slowly. It stops with `prefers-reduced-motion`.
 - **Layout.** One column below 900 px, two columns above. The bookshelf sits under the hero text on narrow screens. Features use 1, 2 or 4 columns. The phone screenshot is hidden below 900 px and the desktop one stays.
@@ -68,7 +68,7 @@ New i18n namespace `landing` in `packages/i18n/src/messages/{en,es}.json`. Book 
 - [ ] Loading `/` sends one `GET /api/health`.
 - [ ] A signed-in user opening `/` ends on `/home`.
 - [ ] The page shows Spanish copy and Spanish screenshots with the Spanish locale.
-- [ ] The hero is dark in light and dark themes. The sections below follow the theme.
+- [ ] The hero is dark in light and dark themes. The sections below follow the theme. The final call to action and the footer keep fixed colors.
 - [ ] No horizontal scroll at 390 px.
 - [ ] The axe scan of `/` passes in light and dark.
 - [ ] `landing.spec.ts`, `landing.mobile.spec.ts` and `a11y.spec.ts` pass.
@@ -89,6 +89,7 @@ New i18n namespace `landing` in `packages/i18n/src/messages/{en,es}.json`. Book 
 - **Yes:** footer with only the GitHub link. **No:** dead About, Privacy and Terms links.
 - **Yes:** redirect signed-in users to `/home`, like `/sign-in` does.
 - **Yes:** the redirect runs on the client. The page renders at once while the API sleeps. A signed-in user can see the landing for a moment.
+- **Yes:** wine final call to action, as in the design export. DESIGN's wine rule now allows it.
 - **Yes:** the body follows the theme. **No:** forcing cream in dark mode.
 - **Yes:** same-origin `/api/health` for the ping, as SPEC 09 decided.
 - **Yes:** hero colors as tokens, so the no-raw-hex rule holds.

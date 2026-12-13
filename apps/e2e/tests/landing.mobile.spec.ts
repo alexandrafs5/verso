@@ -13,4 +13,16 @@ test.describe('landing page on a phone', () => {
     await expect(page.getByRole('img', { name: /The Library screen/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /A book page/ })).toHaveCount(0);
   });
+
+  test('keeps the Spanish header buttons on a 320px screen', async ({ browser }) => {
+    const context = await browser.newContext({
+      locale: 'es-ES',
+      viewport: { width: 320, height: 640 },
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    const create = page.getByRole('link', { name: 'Crear cuenta' }).first();
+    await expect(create).toBeInViewport({ ratio: 1 });
+    await context.close();
+  });
 });

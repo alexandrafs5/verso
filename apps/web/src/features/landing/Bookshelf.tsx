@@ -72,7 +72,7 @@ function BookSpine({ title, tone, leaning }: Spine & { leaning: boolean }) {
   return (
     <div
       className={cn(
-        'flex h-(--spine-height) w-[calc(var(--spine-width)*0.62)] flex-none origin-bottom-left flex-col items-center justify-between rounded-t-(--radius-cover-spine) py-2.5 shadow-[inset_-3px_0_6px_rgb(0_0_0/0.28)] sm:w-(--spine-width)',
+        'flex h-(--spine-height) w-[calc(var(--spine-width)*0.62)] min-w-0 shrink origin-bottom-left flex-col items-center justify-between rounded-t-(--radius-cover-spine) py-2.5 shadow-(--landing-shadow-spine) sm:w-(--spine-width)',
         SPINE_BG[tone],
         leaning && 'rotate-4',
       )}
@@ -101,11 +101,11 @@ export function Bookshelf() {
   return (
     <div
       aria-hidden="true"
-      className="min-w-0 rounded-t-(--radius-cover-open) border border-b-0 border-(--landing-case-border) bg-linear-to-b from-(--landing-case-top) to-(--landing-case-bottom) px-4 pt-7 shadow-[inset_0_30px_60px_rgb(0_0_0/0.35)] sm:px-7"
+      className="min-w-0 rounded-t-(--radius-cover-open) border border-b-0 border-(--landing-case-border) bg-linear-to-b from-(--landing-case-top) to-(--landing-case-bottom) px-4 pt-7 shadow-(--landing-shadow-case) sm:px-7"
     >
       {SHELVES.map((books, shelf) => (
         <div key={shelf}>
-          <div className="flex h-[130px] items-end gap-[3px] overflow-hidden px-1.5 sm:h-[170px]">
+          <div className="flex h-[130px] items-end gap-[3px] overflow-hidden pr-4 pl-1.5 sm:h-[170px]">
             {books.map((book, index) =>
               'face' in book ? (
                 <div key={book.title} className="mx-2 w-[72px] flex-none sm:w-[100px]">
@@ -121,7 +121,7 @@ export function Bookshelf() {
             )}
           </div>
           <div className="h-px bg-(--landing-brass)/85" />
-          <div className="mb-[22px] h-3.5 bg-linear-to-b from-(--landing-wood-top) to-(--landing-wood-bottom) shadow-[0_10px_18px_rgb(0_0_0/0.4)] sm:mb-[30px]" />
+          <div className="mb-[22px] h-3.5 bg-linear-to-b from-(--landing-wood-top) to-(--landing-wood-bottom) shadow-(--landing-shadow-shelf) sm:mb-[30px]" />
         </div>
       ))}
     </div>

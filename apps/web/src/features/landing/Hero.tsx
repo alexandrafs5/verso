@@ -34,9 +34,9 @@ export function Hero() {
             </Button>
             <Link
               href="/sign-in"
-              className="border-b border-(--landing-brass) pb-0.5 text-[15px] font-medium text-(--landing-ink) no-underline"
+              className="inline-flex h-11 items-center text-[15px] font-medium text-(--landing-ink) no-underline"
             >
-              {t('signIn')}
+              <span className="border-b border-(--landing-brass) pb-0.5">{t('signIn')}</span>
             </Link>
           </div>
         </div>

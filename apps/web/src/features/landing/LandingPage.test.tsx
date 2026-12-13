@@ -54,6 +54,11 @@ describe('LandingPage', () => {
     expect(screen.getAllByRole('img', { name: t.preview.bookAlt })).toHaveLength(2);
   });
 
+  it('hides the decorative bookshelf from screen readers', () => {
+    setup();
+    expect(screen.getByText('Middlemarch').closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
   it('links the repository in the footer', () => {
     setup();
     expect(screen.getByRole('link', { name: t.footer.github })).toHaveAttribute(

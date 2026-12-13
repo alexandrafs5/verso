@@ -11,7 +11,7 @@ export function LandingFooter() {
         <span className="font-serif text-[26px] font-medium text-(--landing-ink) italic">
           {t('shell.wordmark')}
         </span>
-        <a href={REPOSITORY_URL} className="text-(--landing-muted)">
+        <a href={REPOSITORY_URL} className="inline-flex h-11 items-center text-(--landing-muted)">
           {t('landing.footer.github')}
         </a>
         {/* The year of this render: the page is rendered per request. */}

@@ -6,7 +6,7 @@ export function LandingHeader() {
   const t = useTranslations();
 
   return (
-    <header className="relative mx-auto flex max-w-(--content-max) items-center justify-between gap-3 px-5 py-6 sm:px-10">
+    <header className="relative mx-auto flex max-w-(--content-max) flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-10">
       <span className="font-serif text-[32px] leading-none font-medium italic">
         {t('shell.wordmark')}
       </span>

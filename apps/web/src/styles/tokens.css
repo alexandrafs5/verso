@@ -81,6 +81,11 @@
   --landing-spine-cream: #e6d9bf;
   --landing-spine-ink: #e9ddc6;
   --landing-lamp: rgb(214 160 90 / 0.22);
+  --landing-shadow-spine: inset -3px 0 6px rgb(0 0 0 / 0.28);
+  --landing-shadow-case: inset 0 30px 60px rgb(0 0 0 / 0.35);
+  --landing-shadow-shelf: 0 10px 18px rgb(0 0 0 / 0.4);
+  --radius-screen: 8px; /* framed desktop screenshot */
+  --radius-device: 34px; /* framed phone screenshot */
 
   color-scheme: light;
 }

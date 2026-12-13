@@ -83,7 +83,7 @@ Verso should feel like a private library at night: leather, dark wood, tall book
 
 Contrast-adjusted for WCAG AA (text >= 4.5:1 on background, surface and surface-raised): warning light, tobacco dark. Brass light (2.6:1) is decorative only; focus rings use `--focus-ring` (#8F6F3A light, brass dark).
 
-Rules: wine is an accent, never a large background except in the landing hero and Wrapped. Brass is the "pop" — used sparingly, mostly as 1px lines and small details. Dark mode follows the system by default; users can force light or dark. All text/background pairs must meet WCAG AA (verify the values above and adjust if needed).
+Rules: wine is an accent, never a large background except in the landing's final call to action and Wrapped. Brass is the "pop" — used sparingly, mostly as 1px lines and small details. Dark mode follows the system by default; users can force light or dark. All text/background pairs must meet WCAG AA (verify the values above and adjust if needed).
 
 Landing tokens (`--landing-*`, SPEC 58): the hero and the footer keep their dark colors in both themes. They cover the night background (#1E1A17), ink, muted text, the wine button, brass, the bookshelf case and wood, the cream spine and the lamp glow. Values are in `apps/web/src/styles/tokens.css`.
 
@@ -192,10 +192,9 @@ The brand's showcase; the first thing a recruiter sees. Top bar: wordmark left; 
 4. **App preview:** a framed screenshot of the Library and the Book detail, desktop and phone side by side.
 5. **Why Verso:** three short statements — no edition chaos; real privacy (public, private, per item); built for readers who take reading seriously.
 6. **Final call to action:** "Start your library" + Create account.
-7. **Footer:** wordmark, link to the GitHub repository, copyright year.
+7. **Footer:** wordmark, link to the GitHub repository, copyright year. No language switch here (language follows the browser; change it in Settings).
 
-The call to action adds "Free. Bring your Goodreads history with you." The sections between the hero and the footer follow the theme. A signed-in visitor is redirected to `/home`.
-7. **Footer:** wordmark, About, Privacy, Terms, GitHub link, © year. No language switch here (language follows the browser; change it in Settings).
+The call to action adds "Free. Bring your Goodreads history with you." The sections between the hero and the footer follow the theme, except the final call to action, which is wine in both. The landing switches to two columns at 900px. A signed-in visitor is redirected to `/home`.
 
 Alternative headlines for exploration: "Read with intention.", "For those who read slowly.", "Reading deserves better.", "Every page counts."
 
