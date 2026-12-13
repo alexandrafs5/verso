@@ -90,6 +90,14 @@ describe('Settings: account', () => {
     expect(auth.unlinkAccount).toHaveBeenCalledWith({ accountId: 'a2' });
   });
 
+  it('tells a good email link from a bad one', async () => {
+    auth.listAccounts.mockResolvedValue({ data: [credential], error: null });
+    mockApi({ 'GET /api/v1/me': () => json(baseMe) });
+    renderWithProviders(<AccountSettings emailLink="failed" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.emailLinkFailed);
+    expect(screen.queryByText(/Link confirmed/)).not.toBeInTheDocument();
+  });
+
   it('links Google when it is not linked', async () => {
     auth.linkSocial.mockResolvedValue(ok);
     await open([credential]);

@@ -1576,7 +1576,8 @@
     "usernameLinkHint": "Si lo cambias, cambia el enlace de tu perfil.",
     "save": "Guardar cambios",
     "saved": "Perfil actualizado",
-    "saveError": "No pudimos guardar tu perfil. Inténtalo de nuevo."
+    "saveError": "No pudimos guardar tu perfil. Inténtalo de nuevo.",
+    "cancelPhoto": "Cancelar"
   },
   "preferences": {
     "title": "Preferencias",
@@ -1627,7 +1628,8 @@
       "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
       "network": "No pudimos conectar con Verso. Revisa tu conexión.",
       "generic": "Algo salió mal. Inténtalo de nuevo."
-    }
+    },
+    "emailLinkFailed": "Ese enlace no es válido o ha caducado. Pide el cambio otra vez."
   },
   "deleteAccount": {
     "title": "Eliminar cuenta",

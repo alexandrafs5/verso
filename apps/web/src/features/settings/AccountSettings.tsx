@@ -361,7 +361,7 @@ function SignInMethods({ me }: { me: Me }) {
 
 type AccountSettingsProps = {
   /** Set when the page was reached from one of the two links of an email change. */
-  emailLink?: boolean;
+  emailLink?: 'confirmed' | 'failed';
   /** Set when Google refused to link. */
   linkError?: boolean;
 };
@@ -373,8 +373,11 @@ export function AccountSettings({ emailLink, linkError }: AccountSettingsProps) 
     <SettingsSection title={t('title')} intro={t('intro')}>
       {(me) => (
         <div className="flex flex-col gap-8">
-          {emailLink ? (
+          {emailLink === 'confirmed' ? (
             <AuthAlert tone="info">{t('emailLinkDone', { email: me.email })}</AuthAlert>
+          ) : null}
+          {emailLink === 'failed' ? (
+            <AuthAlert tone="error">{t('emailLinkFailed')}</AuthAlert>
           ) : null}
           {linkError ? <AuthAlert tone="error">{t('linkError')}</AuthAlert> : null}
           <EmailBlock me={me} />

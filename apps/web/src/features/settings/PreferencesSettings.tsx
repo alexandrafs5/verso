@@ -20,6 +20,7 @@ const timeZones = (current: string): string[] =>
 
 function PreferencesForm({ me }: { me: Me }) {
   const t = useTranslations('preferences');
+  const tLocale = useTranslations('locale');
   const tOnboarding = useTranslations('onboarding');
   const tCommon = useTranslations('common');
   const update = useUpdateSettings();
@@ -120,8 +121,8 @@ function PreferencesForm({ me }: { me: Me }) {
           onChange={(locale) => save({ locale })}
           // Each language is named in itself, so it can be found from the other one.
           choices={[
-            { value: 'en', title: 'English' },
-            { value: 'es', title: 'Español' },
+            { value: 'en', title: tLocale('en') },
+            { value: 'es', title: tLocale('es') },
           ]}
         />
       </Group>

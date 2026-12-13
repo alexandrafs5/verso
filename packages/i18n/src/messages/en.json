@@ -1576,7 +1576,8 @@
     "usernameLinkHint": "Changing it changes your profile link.",
     "save": "Save changes",
     "saved": "Profile updated",
-    "saveError": "We could not save your profile. Try again."
+    "saveError": "We could not save your profile. Try again.",
+    "cancelPhoto": "Cancel"
   },
   "preferences": {
     "title": "Preferences",
@@ -1627,7 +1628,8 @@
       "rateLimited": "Too many attempts. Wait a minute and try again.",
       "network": "We could not reach Verso. Check your connection.",
       "generic": "Something went wrong. Try again."
-    }
+    },
+    "emailLinkFailed": "That link is invalid or has expired. Ask for the change again."
   },
   "deleteAccount": {
     "title": "Delete account",

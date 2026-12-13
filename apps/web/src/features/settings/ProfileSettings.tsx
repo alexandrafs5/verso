@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { type Me, USERNAME_UNAVAILABLE_REASONS } from '@verso/shared';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -50,14 +50,24 @@ function PhotoBlock({ me }: { me: Me }) {
   const editor = useAvatarEditor(me);
   const refresh = useRefreshIdentity();
 
+  // Saving, removing and cancelling take their button away: focus goes to the first one left.
+  const block = useRef<HTMLDivElement>(null);
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (!refocus || editor.busy) return;
+    block.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
+    setRefocus(false);
+  }, [refocus, editor.busy]);
+
   async function run(action: () => Promise<boolean>, message: string) {
     if (!(await action())) return;
+    setRefocus(true);
     toast.success(message);
     refresh();
   }
 
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div ref={block} className="flex flex-col items-start gap-4">
       <h3 className="text-sm font-medium">{t('photoHeading')}</h3>
       <AvatarPicker
         editor={{
@@ -69,13 +79,26 @@ function PhotoBlock({ me }: { me: Me }) {
         }}
       />
       {editor.image ? (
-        <Button
-          type="button"
-          disabled={editor.busy}
-          onClick={() => void run(editor.save, t('photoSaved'))}
-        >
-          {tOnboarding('photo.save')}
-        </Button>
+        <div className="flex gap-2.5">
+          <Button
+            type="button"
+            disabled={editor.busy}
+            onClick={() => void run(editor.save, t('photoSaved'))}
+          >
+            {tOnboarding('photo.save')}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={editor.busy}
+            onClick={() => {
+              editor.cancel();
+              setRefocus(true);
+            }}
+          >
+            {t('cancelPhoto')}
+          </Button>
+        </div>
       ) : null}
       {editor.error ? (
         <AuthAlert tone="error">{tOnboarding(`photo.errors.${editor.error}`)}</AuthAlert>

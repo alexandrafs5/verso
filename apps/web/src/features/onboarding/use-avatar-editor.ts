@@ -40,6 +40,12 @@ export function useAvatarEditor(me: Me) {
     }
   }
 
+  /** Drops the chosen picture, keeping the saved one. */
+  function cancel() {
+    setImage(null);
+    setError(null);
+  }
+
   /** True when the chosen picture was saved. */
   async function save(): Promise<boolean> {
     if (!image) return false;
@@ -73,5 +79,5 @@ export function useAvatarEditor(me: Me) {
     }
   }
 
-  return { me, image, crop, setCrop, busy, error, choose, save, remove };
+  return { me, image, crop, setCrop, busy, error, choose, cancel, save, remove };
 }

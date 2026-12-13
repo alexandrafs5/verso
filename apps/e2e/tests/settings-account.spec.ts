@@ -25,6 +25,14 @@ test.describe('Settings → Account (M12.2)', () => {
     expect(await email(page.request)).toBe(next);
   });
 
+  test('a bad email link says so', async ({ page, user }) => {
+    void user;
+    const callback = encodeURIComponent('/settings/account?emailLink=1');
+    await page.goto(`/api/auth/verify-email?token=not-a-token&callbackURL=${callback}`);
+    await expect(page.getByText(/^That link is invalid or has expired\./)).toBeVisible();
+    await expect(page.getByText(/^Link confirmed\./)).toHaveCount(0);
+  });
+
   test('a taken address answers the same and sends nothing', async ({
     page,
     user,

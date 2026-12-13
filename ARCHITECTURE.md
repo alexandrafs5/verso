@@ -400,7 +400,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 - Genres (top 8) and authors (top 5) = from finished readings in range.
 - Records: longest book (page count), fastest read (pages/day from `startedOn` to `finishedOn`, both counted), highest-rated.
 - Calendar heatmap = pages per `localDate`.
-- Invalidation: every write that changes books, readings, sessions, ratings, editions or the yearly goal emits `library.changed` after commit; `stats` forgets that user's keys.
+- Invalidation: every write that changes books, readings, sessions, ratings, editions, the yearly goal or the time zone emits `library.changed` after commit; `stats` forgets that user's keys.
 
 ---
 
@@ -408,7 +408,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 
 | Module | Responsibilities | Main collaborators |
 | --- | --- | --- |
-| `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification and reset emails through `EmailProvider` | users, infra/email |
+| `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification, reset and email-change emails through `EmailProvider` | users, infra/email |
 | `users` | Me, settings, onboarding, username availability, avatar upload URL, delete account | infra/storage, catalog |
 | `catalog` | Book and author search, work and edition reads (cached), ISBN resolution, authors, series, the viewer's `libraryStatus` on those reads, persisting works and editions when added, manual book creation | infra/catalog, library (`LibraryStatusModule` only) |
 | `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal), annotations, reviews |
@@ -501,7 +501,7 @@ Conventions:
 
 ### Endpoints (F1)
 
-**Auth (Better Auth, under `/api/auth`)**: sign-up/email, sign-in/email, sign-in/social (google), sign-out, get-session, verify-email, send-verification-email, forget-password, reset-password.
+**Auth (Better Auth, under `/api/auth`)**: sign-up/email, sign-in/email, sign-in/social (google), sign-out, get-session, verify-email, send-verification-email, request-password-reset, reset-password, change-email, change-password, list-accounts, link-social, unlink-account.
 
 **Me and settings**
 

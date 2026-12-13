@@ -133,6 +133,17 @@ describe('DELETE /v1/me (integration)', () => {
     expect(await prisma.user.count({ where: { id: { in: [user.id, other.id] } } })).toBe(2);
   });
 
+  it('still deletes the account when storage fails', async () => {
+    const user = await createUser();
+    storage.failWith = new Error('storage is down');
+    try {
+      await remove({ username: user.username }, user.cookie).expect(204);
+    } finally {
+      storage.failWith = null;
+    }
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull();
+  });
+
   it('removes the account and private works, and keeps public works and other users', async () => {
     const user = await createUser();
     const other = await createUser();
