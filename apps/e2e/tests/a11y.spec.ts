@@ -574,7 +574,10 @@ test.describe('page titles', () => {
     await page.goto(`/library/${id}`);
     await expect(page).toHaveTitle('Frankenstein · Verso');
     // Client-side navigation must not leave the old title behind.
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Library' }).click();
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Library' })
+      .click();
     await expect(page).toHaveTitle('Library · Verso');
     await page.goto(`/works/${encodeURIComponent(WORKS.dracula.ref)}`);
     await expect(page).toHaveTitle('Dracula · Verso');
@@ -591,6 +594,35 @@ test.describe('page titles', () => {
 });
 
 test.describe('keyboard', () => {
+  test('the first Tab offers "Skip to content" and Enter moves focus past the header', async ({
+    page,
+    user,
+    browser,
+  }) => {
+    // Signed in, the profile swaps the visitor frame for the shell once the session loads, so
+    // the check waits for the account menu before it presses Tab.
+    const check = async (target: typeof page, path: string, ready: string, signedIn: boolean) => {
+      await target.goto(path);
+      await expect(target.getByRole('heading', { level: 1, name: ready })).toBeVisible();
+      if (signedIn) {
+        await expect(target.getByRole('button', { name: 'Account menu' })).toBeVisible();
+      }
+      await target.keyboard.press('Tab');
+      const skip = target.getByRole('link', { name: 'Skip to content' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      await target.keyboard.press('Enter');
+      await expect(target.locator('#content')).toBeFocused();
+    };
+    await check(page, '/library', 'Library', true);
+    await check(page, `/u/${user.username}`, user.name, true);
+
+    const guest = await (await browser.newContext()).newPage();
+    await check(guest, `/u/${user.username}`, user.name, false);
+    await check(guest, '/', 'Your library. Your ritual.', false);
+    await guest.context().close();
+  });
+
   test('sign-in is fully operable with the keyboard', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Email').focus();

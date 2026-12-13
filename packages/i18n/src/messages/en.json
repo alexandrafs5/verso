@@ -121,7 +121,8 @@
     "visitorNav": "Visitor navigation",
     "signIn": "Sign in",
     "signUp": "Sign up",
-    "wakingUp": "Waking up the server. This can take up to a minute."
+    "wakingUp": "Waking up the server. This can take up to a minute.",
+    "skipToContent": "Skip to content"
   },
   "search": {
     "label": "Search books",

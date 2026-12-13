@@ -121,7 +121,8 @@
     "visitorNav": "Navegación de visitante",
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
-    "wakingUp": "Despertando el servidor. Puede tardar hasta un minuto."
+    "wakingUp": "Despertando el servidor. Puede tardar hasta un minuto.",
+    "skipToContent": "Saltar al contenido"
   },
   "search": {
     "label": "Buscar libros",

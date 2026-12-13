@@ -93,6 +93,7 @@ Other screens change size and focus only. Their states stay as they are.
 - **No:** 44 px below 1200 px. It changes the desktop layout in a narrow window for no touch user.
 - **Yes:** real names in titles. They tell browser tabs apart.
 - **Yes:** skip link and translated 404. Both are cheap and user-visible.
+- **Yes:** on the landing the skip target is the hero content, not `main`. The header is part of the hero, inside `main`.
 - **No:** bigger calendar cells. A year of 44 px cells does not fit a screen.
 
 ## Risks
