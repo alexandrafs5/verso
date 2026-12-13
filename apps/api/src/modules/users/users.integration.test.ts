@@ -2,10 +2,12 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { meSchema, problemSchema, signedUploadSchema } from '@verso/shared';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
+import { LIBRARY_CHANGED } from '../../common/events/library-changed.js';
 import { EMAIL_PROVIDER, type EmailProvider } from '../../infra/email/email.provider.js';
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
 import { FILE_STORAGE, type FileStorage } from '../../infra/storage/file-storage.js';
@@ -100,6 +102,24 @@ describe('Users module: /v1/me endpoints (integration)', () => {
   afterAll(async () => {
     await cleanUsers();
     await app.close();
+  });
+
+  describe('PATCH /v1/me/settings time zone', () => {
+    it('tells the caches the library changed only when the zone changes', async () => {
+      const { cookie } = await createSession();
+      const changed = vi.fn();
+      app.get(EventEmitter2).on(LIBRARY_CHANGED, changed);
+      try {
+        await send('patch', '/v1/me/settings', cookie).send({ theme: 'DARK' }).expect(200);
+        expect(changed).not.toHaveBeenCalled();
+        await send('patch', '/v1/me/settings', cookie)
+          .send({ timeZone: 'America/Hermosillo' })
+          .expect(200);
+        expect(changed).toHaveBeenCalledTimes(1);
+      } finally {
+        app.get(EventEmitter2).off(LIBRARY_CHANGED, changed);
+      }
+    });
   });
 
   describe('GET /v1/me', () => {

@@ -119,6 +119,8 @@ export class UsersService {
         to: updated.profileVisibility,
       });
     }
+    // "Today" moves with the zone, so anything cached from it is stale.
+    if (updated.timeZone !== before.timeZone) await emitLibraryChanged(this.events, userId);
     return toMe(updated);
   }
 
