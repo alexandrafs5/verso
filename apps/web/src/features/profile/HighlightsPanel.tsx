@@ -80,7 +80,8 @@ function HighlightRow({ highlight }: { highlight: ProfileHighlight }) {
           </Link>
         </h3>
         <p className="mt-1 text-sm text-muted">
-          {position(highlight)} · <time dateTime={highlight.createdAt}>{format.day(highlight.createdAt)}</time>
+          {position(highlight)} ·{' '}
+          <time dateTime={highlight.createdAt}>{format.day(highlight.createdAt)}</time>
         </p>
         <blockquote className="mt-3 border-l-2 border-brass pl-4 font-serif text-lg">
           <CollapsibleText text={highlight.text} />
@@ -88,7 +89,10 @@ function HighlightRow({ highlight }: { highlight: ProfileHighlight }) {
         {highlight.notes.length > 0 ? (
           <ul aria-label={t('notes')} className="mt-3 space-y-2">
             {highlight.notes.map((note) => (
-              <li key={note.id} className="rounded-(--radius-card) bg-surface px-3 py-2 text-[15px]">
+              <li
+                key={note.id}
+                className="rounded-(--radius-card) bg-surface px-3 py-2 text-[15px]"
+              >
                 <CollapsibleText text={note.body} />
               </li>
             ))}

@@ -11,6 +11,15 @@ const REPORTED = ['document-title', 'label-content-name-mismatch'];
 
 /** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
 export async function scan(page: Page, extraSkip: string[] = []) {
+  // A fading dialog or toast reads as low contrast, so wait for finite animations to end.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .disableRules([...REPORTED, ...extraSkip])

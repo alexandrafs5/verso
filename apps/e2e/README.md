@@ -20,7 +20,7 @@ pnpm --filter @verso/e2e report        # open the last HTML report
 | Web (`next dev`)      | 3100 | Build output in `apps/web/.next-e2e`.                                        |
 
 - The API reads `OPEN_LIBRARY_BASE_URL` (test only, refused in production) to talk to the fake catalog.
-- Every test creates its own user (`support/users.ts`): account over the API, verification link read from Mailpit, onboarding completed. Nothing resets the database; drop `verso_e2e` yourself to start clean.
+- Every test creates its own user (`support/users.ts`): account over the API, verification link read from Mailpit, onboarding completed. Nothing resets the database; drop `verso_e2e` yourself to start clean, or set `E2E_DATABASE_URL` to a new database whose name ends in `_e2e`. Old data piles up and can fail list tests (the admin queue).
 - The `chromium` project runs desktop. Files named `*.mobile.spec.ts` run in the `mobile` project (Pixel 7).
 - Tests marked `test.fail()` document a known defect. They start failing the run once the defect is fixed: remove the marker then.
 

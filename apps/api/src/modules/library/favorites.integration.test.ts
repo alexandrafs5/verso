@@ -200,6 +200,9 @@ describe('favorites (HTTP, real Postgres)', () => {
 
     expect(results.map((res) => res.status)).toEqual([200, 200]);
     const list = await stored(me);
-    expect([[a, b], [c, b, a]]).toContainEqual(list);
+    expect([
+      [a, b],
+      [c, b, a],
+    ]).toContainEqual(list);
   });
 });

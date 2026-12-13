@@ -7,7 +7,11 @@ const COVER = 'aspect-[2/3] rounded-l-(--radius-cover-spine) rounded-r-(--radius
 export function ProfileSkeleton({ label }: { label?: string }) {
   return (
     <div className="w-full">
-      {label ? <p role="status" className="sr-only">{label}</p> : null}
+      {label ? (
+        <p role="status" className="sr-only">
+          {label}
+        </p>
+      ) : null}
       <div aria-hidden="true" className="space-y-10">
         <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
           <Skeleton className="size-24 rounded-full md:size-28" />

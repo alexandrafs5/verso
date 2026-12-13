@@ -2,6 +2,8 @@
 
 Verso is a personal-first reading platform ("Goodreads done right"): library, reading progress and streaks, highlights/bookmarks/notes, reviews, stats, private/public profiles. Portfolio project, ~5 users, runs entirely on free tiers.
 
+**Status (2026-12-12):** M0 to M12.2 are built. F1 still needs M12.3 (accessibility), M12.4 (Playwright in CI; the suite exists), M12.5 (deploy) and M12.6 (README). F1.5 is not started: no service worker, manifest or push.
+
 ## Read before working
 
 - `ARCHITECTURE.md` — stack, layout, data model, domain classes, API, jobs. **Source of truth for how things are built.**
@@ -25,7 +27,8 @@ pnpm db:migrate               # prisma migrate dev
 pnpm db:seed
 pnpm lint && pnpm typecheck
 pnpm test                     # unit + integration (needs Postgres running)
-pnpm test:e2e                 # Playwright, full local stack
+pnpm test:e2e                 # Playwright, full local stack (see apps/e2e/README.md)
+pnpm format                   # Prettier; CI does not check it
 pnpm --filter api <script>    # run a script in one app
 ```
 
@@ -41,7 +44,7 @@ Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` must pa
 - Cross-module access only through the other module's exported service. Side effects across modules through events. Six recorded exceptions, five read only and one that writes (ARCHITECTURE.md §7): `LibraryListRepository` reads catalog, reading and tag tables for `GET /v1/library`, `GET /v1/library/archived`, `GET /v1/library/hidden`, `GET /v1/library/{id}` and `GET /v1/home`; `StatsRepository` reads reading, library and catalog tables for `GET /v1/me/stats*`; `ProfilesRepository` reads user, social, library, catalog, reading, review and annotation tables for `GET /v1/users/{username}*`; `ReviewsRepository` reads user and library tables for `GET /v1/works/{ref}/reviews`; `NotificationsRepository` reads the actor's user row for `GET /v1/notifications`; `AdminManualBooksRepository` reads and writes catalog, library, reading, annotation and review tables for the manual book merge (`POST /v1/admin/manual-books/{id}/merge`), the only write exception.
 - Every endpoint validates input with Zod schemas from `packages/shared`. Errors as problem+json with a stable `code`.
 - Every read of another user's content goes through `ProfileAccessPolicy` / `VisibilityResolver`. Every mutation checks ownership.
-- External services only through their interfaces (`CatalogProvider`, `JobQueue`, `EmailProvider`, `FileStorage`, `PushSender`). Tests use fakes.
+- External services only through their interfaces (`CatalogProvider`, `JobQueue`, `EmailProvider`, `FileStorage`; `PushSender` arrives with F1.5). Tests use fakes.
 - Ratings are integers 0–100. Percentages are basis points 0–10000. Dates for sessions are local dates in the user's time zone.
 
 **Frontend (apps/web):**
@@ -61,6 +64,7 @@ Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` must pa
 - New or changed domain logic needs unit tests (Vitest) in the same PR.
 - New endpoints need an integration test, including the unauthorized and forbidden cases.
 - Access-control rules (private profiles, hidden books, visibility inheritance) always get tests.
+- A change a user can see also ships or updates a Playwright test in `apps/e2e`.
 - Don't mock Prisma; integration tests use the real local Postgres.
 
 ## Git workflow

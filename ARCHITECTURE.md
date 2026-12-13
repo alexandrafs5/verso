@@ -1,6 +1,6 @@
 # Verso — Software Architecture
 
-> Status: approved for F1 · Last updated: 2026-12-10
+> Status: approved for F1 · Last updated: 2026-12-12
 > Companion docs: `docs/DESIGN.md` (screens, visual identity), `ROADMAP.md` (task order), `CLAUDE.md` (rules for AI-assisted coding).
 
 Verso is a personal-first reading platform. This document describes **how it is built**: stack, repository layout, data model, backend modules and classes, API, background jobs, security, testing and deployment.
@@ -77,6 +77,8 @@ flowchart LR
   GHA -->|POST /internal/cron/tick| API
 ```
 
+The service worker and Web Push in the diagram are F1.5 and are not built yet.
+
 ### Request path and cookies
 
 The browser only ever talks to the web origin (e.g. `verso-app.vercel.app`). `next.config` rewrites `/api/:path*` to the Render API. Session cookies are therefore **first-party** (`SameSite=Lax; Secure; HttpOnly`), which avoids third-party cookie blocking in Safari without owning a domain.
@@ -138,19 +140,20 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (push) do not exist yet.
+Folders of later milestones (`infra/push`, F1.5) do not exist yet.
 
 ```
 apps/api/src/
 ├─ main.ts                     bootstrap: helmet, CORS, pino, global pipes/filters
 ├─ app.module.ts
-├─ common/                     cross-cutting: guards, filters, interceptors, pagination, errors
+├─ common/                     cross-cutting: errors, filters, pipes, events, origin check, rate limit
+├─ config/                     environment schemas
 ├─ infra/
 │  ├─ prisma/                  PrismaService, transaction helper
 │  ├─ jobs/                    JobQueue interface + PgBossJobQueue
 │  ├─ email/                   EmailProvider interface + BrevoEmailProvider + SmtpEmailProvider (Mailpit, local only)
 │  ├─ storage/                 FileStorage interface + SupabaseFileStorage
-│  ├─ push/                    PushSender (web-push, VAPID)
+│  ├─ push/                    PushSender (web-push, VAPID; F1.5, not built)
 │  └─ catalog/                 CatalogProvider interface + OpenLibraryProvider + ExternalCacheRepository
 └─ modules/
    ├─ auth/  users/  catalog/  library/  reading/  annotations/
@@ -185,13 +188,14 @@ apps/web/src/
 │  ├─ onboarding/[step]/
 │  ├─ (app)/                               authenticated shell: top bar (desktop), bottom tabs (< 768px)
 │  │  ├─ home/  search/  works/[ref]/  authors/[ref]/  series/[id]/
-│  │  ├─ library/  library/[userBookId]/  books/new/
-│  │  ├─ stats/  notifications/  settings/[section]/
-│  │  ├─ import/goodreads/  admin/manual-books/
+│  │  ├─ library/  library/[id]/  books/new/
+│  │  ├─ stats/  notifications/  settings/{profile,account,preferences,privacy,tags,goal,data,delete}/
+│  │  ├─ import/  admin/  admin/manual-books/[workId]/
 │  ├─ u/[username]/                        public profile for visitors and readers (SSR header + Open Graph image), outside (app)
-│  ├─ manifest.ts  sw.ts  opengraph-image.tsx
+│  └─ manifest.ts  sw.ts                    F1.5, not built
 ├─ components/
 │  ├─ ui/                      shadcn primitives restyled with Verso tokens
+│  ├─ shell/                   top bar, bottom tabs, avatar menu, waking banner
 │  └─ verso/                   BookCover, GeneratedCover, RatingInput, RatingDisplay, ProgressBar,
 │                              AddToLibraryButton, StatusDropdown, LockToggle, TagChip, Streak, ...
 ├─ features/                   per-domain hooks and components (library/, reading/, social/, ...)
@@ -228,7 +232,6 @@ erDiagram
   User ||--o{ Follow : "follower / following"
   User ||--o{ FollowRequest : "requester / target"
   User ||--o{ Notification : receives
-  User ||--o{ PushSubscription : has
   User ||--o{ ImportJob : runs
 
   Work ||--o{ Edition : has
@@ -297,7 +300,6 @@ Conventions: primary keys are UUID v7 strings (`id`); timestamps are `timestampt
 | `Follow` | `followerId`, `followingId`, `createdAt`; PK (`followerId`, `followingId`); CHECK no self-follow; deleting either user cascades (SPEC 40) |
 | `FollowRequest` | `id`, `requesterId`, `targetId`, `createdAt`; unique pair; CHECK no self-request; deleted on accept/decline/cancel; deleting either user cascades (SPEC 40) |
 | `Notification` | `id` (UUID v7), `userId` (recipient), `type` (FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED, IMPORT_FINISHED, MANUAL_BOOK_APPROVED), `actorId` (nullable), `data` (jsonb: `{ requestId }` for FOLLOW_REQUEST, `{ importId }`, `{ workId, title }`), `readAt`, `createdAt`; indexes (`userId`, `createdAt` desc, `id` desc) and (`userId`, `readAt`); deleting the recipient or the actor cascades (SPEC 48) |
-| `PushSubscription` | `userId`, `endpoint` (unique), `p256dh`, `auth`, `userAgent` |
 
 **Imports:**
 
@@ -314,6 +316,7 @@ pg-boss creates and owns its own `pgboss` schema.
 
 | Phase | Tables |
 | --- | --- |
+| F1.5 PWA | `PushSubscription` (`userId`, `endpoint` unique, `p256dh`, `auth`, `userAgent`). `User.reminderEnabled` and `reminderTime` already exist and stay unused until then |
 | F2 Wrapped | `WrappedSnapshot` (`userId`, `year`, `data` jsonb, `generatedAt`); `User.quoteOfYear` per year via `WrappedSnapshot` |
 | F3 Feed | `Activity` (`actorId`, `type`, `entityType`, `entityId`, `createdAt`), `ActivityLike`, `ActivityComment` |
 | F4 Clubs | `Club` (visibility PUBLIC/INVITE_ONLY, `inviteCode`), `ClubMember` (role CREATOR/MEMBER), `ClubBook` (dates, weekly goals, `chapters` jsonb), `ClubMemberProgress` (chapter reached), `ClubThread` (per chapter), `ClubPost`, `ClubVote`, `ClubVoteOption`, `ClubBallot` |
@@ -417,7 +420,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 | `reviews` | The review of a library book: read, write, delete (routes and `UserBook` lock live in `library`, SPEC 34); the public review list of a work page, `GET /v1/works/{ref}/reviews` (SPEC 45) | catalog (resolves the ref), social (`ProfileAccessPolicy`); reads user and library tables |
 | `stats` | Stats and calendar queries, their cache and its invalidation | users (the yearly goal); reads reading, library and catalog tables |
 | `social` | Public profiles, user search, follow, requests, followers lists, remove follower, privacy policies | notifications |
-| `notifications` | In-app notifications, unread count, push subscriptions, dispatch to push | infra/push, infra/jobs |
+| `notifications` | In-app notifications, unread count; push subscriptions and dispatch in F1.5 | infra/jobs |
 | `imports` | Goodreads upload, shelf detection, mapping, background processing, review queue | catalog, library, users, infra/jobs |
 | `exports` | Library export as CSV or JSON (SPEC 57): each owning module reads its own tables through an exported service, the file is built in memory (synchronous at this scale) | library, catalog, reading, annotations, reviews |
 | `admin` | Manual books queue: approve, reject, merge (SPEC 51) | catalog (`CatalogService`), auth guards |
@@ -462,7 +465,7 @@ interface FileStorage { createUploadUrl(path: string, contentType: string): Prom
 interface PushSender { send(subscription: PushSubscriptionData, payload: PushPayload): Promise<'sent' | 'gone'>; }
 ```
 
-Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (prod) / `SmtpEmailProvider` (Mailpit, local), `SupabaseFileStorage`, `WebPushSender`. Tests use in-memory fakes of each.
+Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (prod) / `SmtpEmailProvider` (Mailpit, local), `SupabaseFileStorage`. `PushSender` and `WebPushSender` are F1.5 and not built. Tests use in-memory fakes of each.
 
 ### Open Library integration
 
@@ -616,10 +619,11 @@ Push (F1.5, P5): `POST /v1/push/subscriptions` · `DELETE /v1/push/subscriptions
 | Job | Trigger | What it does |
 | --- | --- | --- |
 | `import.goodreads` | Mapping confirmed | Processes rows in batches of 20; per row: ISBN13 → ISBN10 → title + author search; creates UserBook, Reading(s), rating, review, tags; marks NEEDS_REVIEW when no confident match; throttled to ~1 Open Library request/second; updates counters; notifies on completion |
-| `email.send` | Auth events | Sends via `EmailProvider`, retries 3× with backoff |
-| `push.send` | Notification created (user has subscriptions) | Sends Web Push; deletes subscriptions that return 404/410 |
-| `reminders.daily` | Cron tick (hourly) | For users with `reminderEnabled` whose local `reminderTime` falls in the past hour and no session today: enqueue `push.send` |
+| `push.send` (F1.5, not built) | Notification created (user has subscriptions) | Sends Web Push; deletes subscriptions that return 404/410 |
+| `reminders.daily` (F1.5, not built) | Cron tick (hourly) | For users with `reminderEnabled` whose local `reminderTime` falls in the past hour and no session today: enqueue `push.send` |
 | `maintenance.cleanup` | Cron tick (daily) | Delete expired `ExternalCache`, notifications older than 90 days; list the Supabase bucket (keep-alive). The tick enqueues it every hour with `singletonSeconds: 86400`, so it runs once per day. Steps are independent; the job fails after all ran if one failed. Deletes the items of import jobs `COMPLETED` or `FAILED` more than 30 days ago; the job and its counters stay (SPEC 56) |
+
+Auth emails are not a job: `AuthEmailService` sends them through `EmailProvider` without awaiting and retries a failed send 3 times (after 1, 4 and 16 s); the last failure is logged. Retries live in memory, so a restart drops them and the reader asks for a new link.
 
 **Import job (SPEC 55).** Payload `{ importJobId }`, `singletonKey` `import:<id>`. `ImportRunner` claims the job with one atomic update (`QUEUED`, or `RUNNING` with no heartbeat for 5 minutes), then reads the next 20 `PENDING` items until none is left. Per row, in one transaction: item result, counters and `heartbeatAt`; so a restart continues from the first `PENDING` item. Matching: ISBN13, then ISBN10 (a hit is always accepted), then a strict title and author search. `LibraryImportService` writes the `UserBook`, readings, rating, private review and tags (new tags take the shelf color, `SLATE` by default); a book already in the library is `SKIPPED`. Open Library failures are tried 3 times, 5 s apart, then the row is `NEEDS_REVIEW` (`PROVIDER_UNAVAILABLE`); any other row error is `IMPORT_ERROR`; the job is `FAILED` only for a missing mapping or user. The worker waits `IMPORT_ROW_INTERVAL_MS` (default 1000) between rows. The job finishes with one guarded `RUNNING` to `COMPLETED` update, which emits `import.finished`. `ImportsTickTask` enqueues every `QUEUED` or `RUNNING` import with no heartbeat (or, before the first claim, no update) in 5 minutes. pg-boss gives a worker one job per polling interval, so with many imports queued a job can wait 10 s per job ahead of it.
 
@@ -637,7 +641,7 @@ The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`
 - **Rate limiting:** auth routes (`/api/auth/*`) use Better Auth's built-in rate limiter (in-memory, single instance): 10 per 60 s per IP per path, `get-session` exempt, switch and max through `AUTH_RATE_LIMIT_ENABLED` / `AUTH_RATE_LIMIT_MAX`. `/v1` limits use `@nestjs/throttler`, counted per user (`UserThrottlerGuard`, after `SessionGuard`), 60 s window, 429 problem+json `RATE_LIMITED` with `Retry-After`: search 60/min, catalog reads (works, editions, authors, series, ISBN) 120/min, writes (any non-GET without its own bucket) 120/min, username availability 30/min, avatar upload URL 10/min, library export 10/min (SPEC 57). Other plain reads are unlimited. A controller opts in with `@UseGuards(SessionGuard, UserThrottlerGuard)` and moves a route to a bucket with `@RateLimit(...)` (`common/rate-limit`). Counters are in-memory (single instance).
 - **Input:** Zod validation on every body, query and param; CSV size and row limits (5 MB, 5,000 rows).
 - **Uploads:** signed upload URLs with path scoped to the user (`avatars/{userId}/…`, `covers/{userId}/…`), images only, max 2 MB; the web compresses to WebP before upload.
-- **Headers:** `helmet` on the API; Next.js security headers (CSP allowing Open Library covers and the Supabase storage host).
+- **Headers:** `helmet` on the API. The web sends a CSP and the usual security headers from `next.config` (`lib/security-headers.ts`): images from Open Library (and archive.org, where its covers redirect), Supabase and Google photos; uploads to Supabase. The CSP has no nonces, so inline scripts are allowed. A new external host must be added there.
 - **Secrets:** environment variables only; `.env.example` documents them; nothing secret in the repo (it's public).
 - **Cron endpoint:** shared secret header, constant-time comparison.
 
@@ -662,11 +666,11 @@ The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`
 | Level | Tool | Scope | Runs |
 | --- | --- | --- | --- |
 | Unit | Vitest | Domain classes and shared helpers; target ≥ 90% line coverage on `domain/` and `packages/shared` | Every PR |
-| Integration (API) | Vitest + Supertest + real Postgres | Services, repositories, guards and access rules through HTTP, using fakes for `CatalogProvider`, `EmailProvider`, `FileStorage`, `PushSender` | Every PR (Postgres service container) |
-| Component | Vitest + Testing Library | Key components: RatingInput, ProgressBar, AddToLibraryButton, LockToggle | Every PR |
+| Integration (API) | Vitest + Supertest + real Postgres | Services, repositories, guards and access rules through HTTP, using fakes for `CatalogProvider`, `EmailProvider`, `FileStorage`, `JobQueue` | Every PR (Postgres service container) |
+| Component | Vitest + Testing Library | RatingInput, ProgressBar and the screens under `features/` | Every PR |
 | End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally before every PR (`pnpm test:e2e`); in CI from M12.4 |
 
-E2E journeys: sign up → onboarding → add book → log progress → finish → rate and review · private profile → follow request → accept → content visible · Goodreads import of a 10-row fixture CSV · change edition mid-reading converts progress · archive and restore.
+E2E journeys: sign up → onboarding → add book → log progress → finish → rate and review · private profile → follow request → accept → content visible · Goodreads import of a 10-row fixture CSV · change edition mid-reading converts progress · archive and restore. The suite also covers the other screens, mobile layouts (`*.mobile.spec.ts`) and axe scans (`a11y.spec.ts`).
 
 ---
 
@@ -683,16 +687,19 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `BREVO_API_KEY`, `EMAIL_FROM` | api | Verified single sender |
 | `SMTP_URL` | api | Local only (Mailpit) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | api | Server only, never in the web bundle |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | api (+ public key in web) | Generated once with `web-push generate-vapid-keys` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | api (+ public key in web) | F1.5, not read yet. Generated once with `web-push generate-vapid-keys` |
+| `NODE_ENV`, `PORT` | api | `production` turns on the production checks; port 4000 locally |
+| `IMPORT_ROW_INTERVAL_MS` | api | Pause between import rows, default 1000; tests set 0 |
+| `OPEN_LIBRARY_BASE_URL` | api | E2E only (fake Open Library); refused in production |
 | `CRON_SECRET` | api + GitHub secret | Tick authentication; 16+ characters, required in production. Unset: every tick answers 401 |
 | `JOBS_ENABLED` | api | `true` (default) starts pg-boss on boot; `false` uses the in-memory fake (tests) |
 | `API_URL` | GitHub secret | Base URL the cron-tick workflow calls |
 | `OPEN_LIBRARY_CONTACT` | api | Contact in the Open Library User-Agent. Required in production; defaults to a placeholder elsewhere |
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription (F1.5, not read yet) |
 | `NEXT_PUBLIC_WEB_URL` | web (optional) | Public origin for absolute links in shared-profile previews; the request host when empty |
 
-**Local development:** `docker compose up` starts Postgres 16 and Mailpit (UI at `localhost:8025`); `pnpm dev` runs web (`:3000`) and API (`:4000`) through Turborepo; `pnpm db:migrate` and `pnpm db:seed` (seed: one admin, two users, a few books with sessions, highlights and follows).
+**Local development:** `docker compose up` starts Postgres 16 and Mailpit (UI at `localhost:8025`); `pnpm dev` runs web (`:3000`) and API (`:4000`) through Turborepo; `pnpm db:migrate` and `pnpm db:seed`. The seed loads the genre list and, on a local database outside production only, sample data: `admin@`, `maria@` and `tom@verso.local` (password `verso-dev-password`; tom is private) with a few books, sessions, a highlight, a review and follows.
 
 ---
 
@@ -715,7 +722,7 @@ Migrations are forward-only; never edit a migration after it's merged.
 ## 15. Observability
 
 - Structured JSON logs with `pino` (request id, user id, route, duration); Render keeps recent logs.
-- `GET /health` answers `{ status: "ok" }`. Database and job queue status arrive with M9.1.
+- `GET /health` answers `{ status: "ok" }`. It does not check the database or the job queue.
 - Errors are logged with stack traces server-side; the client only sees problem+json.
 - Sentry's free tier is a candidate for later; not in F1.
 

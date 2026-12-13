@@ -52,7 +52,9 @@ export function FavoritesDialog({ username, current, onClose, opener }: Favorite
   const tCommon = useTranslations('common');
   const authorLine = useAuthorLine();
   const [tagFilter, setTagFilter] = useState<{ id: string; name: string } | null>(null);
-  const library = useLibrary(tagFilter ? { ...LIBRARY_PARAMS, tags: [tagFilter.id] } : LIBRARY_PARAMS);
+  const library = useLibrary(
+    tagFilter ? { ...LIBRARY_PARAMS, tags: [tagFilter.id] } : LIBRARY_PARAMS,
+  );
   const save = useSaveFavorites(username);
   const [selected, setSelected] = useState<ProfileBook[]>(current);
   const [error, setError] = useState<string | null>(null);

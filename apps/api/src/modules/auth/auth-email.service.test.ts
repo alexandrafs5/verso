@@ -1,7 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryEmailProvider } from '../../infra/email/in-memory-email.provider.js';
-import { AuthEmailService, resolveEmailLocale } from './auth-email.service.js';
+import {
+  AuthEmailService,
+  EMAIL_RETRY_DELAYS_MS,
+  resolveEmailLocale,
+} from './auth-email.service.js';
 
 describe('resolveEmailLocale', () => {
   it('prefers Accept-Language over the user locale', () => {
@@ -28,7 +32,10 @@ describe('AuthEmailService', () => {
   const url = 'http://localhost:3000/api/auth/verify-email?token=secret-token';
   const user = { email: 'maria@example.com', name: 'Maria', locale: 'en' };
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   const request = (acceptLanguage: string) =>
     new Request('http://localhost', { headers: { 'accept-language': acceptLanguage } });
@@ -61,13 +68,31 @@ describe('AuthEmailService', () => {
     expect(provider.sent[0]?.html).toContain('lang="es"');
   });
 
+  it('retries a failed send and logs nothing when a retry works', async () => {
+    vi.useFakeTimers();
+    const provider = new InMemoryEmailProvider();
+    const send = vi.spyOn(provider, 'send').mockRejectedValueOnce(new Error('timeout'));
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    new AuthEmailService(provider).sendVerification(user, url);
+    await vi.advanceTimersByTimeAsync(EMAIL_RETRY_DELAYS_MS[0]);
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(provider.sent).toHaveLength(1);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   it('logs failures without the recipient address or the URL', async () => {
+    vi.useFakeTimers();
     const provider = new InMemoryEmailProvider();
     provider.failWith = new Error(`rejected ${user.email} for ${url}`);
     const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
+    const send = vi.spyOn(provider, 'send');
     new AuthEmailService(provider).sendVerification(user, url);
-    await vi.waitFor(() => expect(logged).toHaveBeenCalledTimes(1));
+    await vi.runAllTimersAsync();
+    expect(send).toHaveBeenCalledTimes(EMAIL_RETRY_DELAYS_MS.length + 1);
+    expect(logged).toHaveBeenCalledTimes(1);
 
     const line = String(logged.mock.calls[0]?.[0]);
     expect(line).not.toContain(user.email);

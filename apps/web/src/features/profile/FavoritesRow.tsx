@@ -49,11 +49,7 @@ export function FavoritesRow({
       <div className="mb-3 flex items-center justify-between gap-3">
         <SectionLabel id="profile-favorites">{t('heading')}</SectionLabel>
         {isOwner && favorites.length > 0 ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(event) => openDialog(event.currentTarget)}
-          >
+          <Button variant="ghost" size="sm" onClick={(event) => openDialog(event.currentTarget)}>
             {t('change')}
           </Button>
         ) : null}
