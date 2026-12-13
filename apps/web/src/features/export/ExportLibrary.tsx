@@ -42,16 +42,22 @@ function DownloadButton({ format }: { format: ExportFormat }) {
   });
 
   return (
-    <Button
-      variant="secondary"
-      // Not `disabled`: the button keeps the keyboard focus while the file is prepared.
-      aria-disabled={download.isPending}
-      className="aria-disabled:opacity-60"
-      onClick={() => {
-        if (!download.isPending) download.mutate();
-      }}
-    >
-      {download.isPending ? t('exportPreparing') : t(LABELS[format])}
-    </Button>
+    <>
+      <Button
+        variant="secondary"
+        // Not `disabled`: the button keeps the keyboard focus while the file is prepared.
+        aria-disabled={download.isPending}
+        className="aria-disabled:opacity-60"
+        onClick={() => {
+          if (!download.isPending) download.mutate();
+        }}
+      >
+        {download.isPending ? t('exportPreparing') : t(LABELS[format])}
+      </Button>
+      {/* A changed button label is not announced; the region stays mounted so this is. */}
+      <span role="status" className="sr-only">
+        {download.isPending ? t('exportPreparing') : ''}
+      </span>
+    </>
   );
 }

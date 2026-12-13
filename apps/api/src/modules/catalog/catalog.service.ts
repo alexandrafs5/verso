@@ -416,10 +416,6 @@ export class CatalogService {
     };
   }
 
-  /**
-   * The work a user wants to add: a saved work they can see, or an Open Library work that is not
-   * saved yet. Reads only.
-   */
   /** What the export writes about each saved edition, by edition id (SPEC 57). */
   async editionsForExport(editionIds: string[]): Promise<Map<string, CatalogBook>> {
     const editions = await this.repo.findEditionsForExport(editionIds);
@@ -444,6 +440,10 @@ export class CatalogService {
     );
   }
 
+  /**
+   * The work a user wants to add: a saved work they can see, or an Open Library work that is not
+   * saved yet. Reads only.
+   */
   async findWorkForLibrary(userId: string, ref: string): Promise<LibraryTarget> {
     const parsed = parseRef(ref, 'W');
     if (!parsed) throw invalidRef();

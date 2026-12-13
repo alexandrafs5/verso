@@ -52,6 +52,7 @@ describe('Settings: export', () => {
     await userEvent.click(screen.getByRole('button', { name: t.exportCsv }));
     const busy = screen.getByRole('button', { name: t.exportPreparing });
     expect(busy).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(t.exportPreparing);
     await userEvent.click(busy);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: t.exportJson })).toHaveAttribute(

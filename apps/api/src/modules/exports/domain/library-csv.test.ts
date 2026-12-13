@@ -108,6 +108,13 @@ describe('toLibraryCsv', () => {
     expect(rows[0]).toMatchObject({ author: "'@author", shelves: ["'+tag"] });
   });
 
+  it('puts only ISBN characters inside the ISBN formula', () => {
+    const { rows } = parse([
+      book({ edition: { ...book().edition, isbn10: '"&cmd', isbn13: '080213390X' } }),
+    ]);
+    expect(rows[0]).toMatchObject({ isbn10: null, isbn13: '080213390X' });
+  });
+
   it('marks archived and hidden books', () => {
     const csv = toLibraryCsv(
       [book({ archivedAt: '2026-01-01T00:00:00.000Z', hiddenFromProfile: true })],

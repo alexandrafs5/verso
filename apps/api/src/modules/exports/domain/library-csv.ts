@@ -44,8 +44,12 @@ const text = (value: string): string => escapeCell(FORMULA_START.test(value) ? `
 
 const number = (value: number | null): string => (value === null ? '' : String(value));
 
-/** Goodreads wraps ISBNs as `="..."` so a spreadsheet keeps the leading zeros. */
-const isbn = (value: string | null): string => escapeCell(`="${value ?? ''}"`);
+/**
+ * Goodreads wraps ISBNs as `="..."` so a spreadsheet keeps the leading zeros. That is a formula, and
+ * the value comes from the catalog: only ISBN characters may go inside it.
+ */
+const isbn = (value: string | null): string =>
+  escapeCell(`="${value && /^[0-9Xx]+$/.test(value) ? value : ''}"`);
 
 const slashed = (date: string | null): string => date?.replaceAll('-', '/') ?? '';
 

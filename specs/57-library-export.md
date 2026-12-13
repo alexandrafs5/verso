@@ -101,7 +101,7 @@ In this order:
 
 The file is RFC 4180, CRLF, UTF-8 with a BOM.
 
-A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet does not run it as a formula. The two ISBN cells are the exception, because Verso builds them.
+A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so a spreadsheet does not run it as a formula. The two ISBN cells are the exception: Verso builds that formula and puts only digits and `X` inside it.
 
 ### Response
 
@@ -118,8 +118,8 @@ Settings → Data, order: Import, Export, Archived books.
 - Heading "Export your library".
 - One line: "Download a copy of your books. The CSV works with other apps; the JSON also has your highlights, notes and reading sessions."
 - Two secondary buttons: "Download CSV" and "Download JSON".
-- While a download runs, its button is disabled and reads "Preparing…". The other button stays usable.
-- A failure shows the toast "We could not export your library. Try again.".
+- While a download runs, its button is `aria-disabled` (it keeps the focus), is announced and reads "Preparing…". The other button stays usable.
+- A failure shows the toast "We could not export your library. Try again." (429 shows the usual rate limit toast).
 - The browser saves the file under the name the API sends.
 
 ## Implementation plan
@@ -136,7 +136,7 @@ Settings → Data, order: Import, Export, Archived books.
 
 - [ ] `?format=json` answers a file that matches the `LibraryExport` schema, with archived and hidden books.
 - [ ] `?format=csv` answers one row per book with the columns above.
-- [ ] `GoodreadsCsvParser` reads an exported CSV with no row errors, and `ShelfMapper` gives back each book's status.
+- [ ] `GoodreadsCsvParser` reads an exported CSV with no row errors, and `ShelfMapper` gives back each book's status (see Risks for shelf-like tag names).
 - [ ] A title that starts with `=` is written with a leading `'`.
 - [ ] No export holds another user's book, note or review.
 - [ ] Without a session the endpoint answers 401.
@@ -172,6 +172,8 @@ Settings → Data, order: Import, Export, Archived books.
 | Risk | Mitigation |
 | --- | --- |
 | Importing the CSV again loses annotations, sessions, fine ratings and the archived and hidden flags | The screen line says what only the JSON has; the Verso columns keep the values for the reader |
+| A tag named `dnf`, `abandoned` or `did-not-finish` on a book that is not abandoned makes the import suggest Abandoned; tags named `read`, `to-read` or `currently-reading` are not imported | The mapping step lets the user set the shelf to Tag; the JSON keeps every tag |
+| On re-import, a formula-guarded `'` stays in the text, a finished book without a date takes `Date Added` as its finish date, and a huge file can pass the import limits (5 MB, 5,000 rows) | Accepted: rare at this scale, and the JSON keeps the exact values |
 | A very large library makes a slow request on Render Free | Accepted at this scale; one query per table, no per-book queries |
 
 ## What is **not** in this spec

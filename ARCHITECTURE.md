@@ -138,7 +138,7 @@ verso/
 
 ### apps/api
 
-This is the target layout. Folders of later milestones (push, imports, exports) do not exist yet.
+This is the target layout. Folders of later milestones (push) do not exist yet.
 
 ```
 apps/api/src/
