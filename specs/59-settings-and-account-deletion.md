@@ -1,6 +1,6 @@
 # SPEC 59 — Settings sections and account deletion
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 10, SPEC 11, SPEC 42, SPEC 44, SPEC 50, SPEC 55
 > **Date:** 2026-12-12
 > **Objective:** Complete S13 with Profile, Account, Preferences and Delete account, and add "Edit profile" to the own profile (ROADMAP M12.2).
@@ -78,32 +78,32 @@ Behaviour of `DELETE /v1/me`:
 
 ## Acceptance criteria
 
-- [ ] `/settings` opens Profile; the navigation lists the eight sections in order.
-- [ ] A saved name, username and bio show on the profile page after reload.
-- [ ] A taken username shows an error and changes nothing.
-- [ ] A photo can be uploaded, cropped and removed.
-- [ ] "Edit profile" shows on the own profile only, not for another reader or a visitor.
-- [ ] Email changes only after both links are opened.
-- [ ] After a password change the new password signs in, the old one does not, and other sessions end.
-- [ ] An account without a password is offered the set-password link.
-- [ ] Google cannot be unlinked when it is the only sign-in method.
-- [ ] Language and theme changes apply at once, survive reload and apply in a second browser after sign-in.
-- [ ] `DELETE /v1/me` with a wrong username deletes nothing.
-- [ ] After deletion the profile answers 404, sign-in fails, private manual works are gone and approved works remain.
-- [ ] A visitor on any `/settings/*` route is sent to sign-in.
-- [ ] All new copy exists in English and Spanish.
-- [ ] The e2e files of step 10 and the full e2e suite pass.
+- [x] `/settings` opens Profile; the navigation lists the eight sections in order.
+- [x] A saved name, username and bio show on the profile page after reload.
+- [x] A taken username shows an error and changes nothing.
+- [x] A photo can be uploaded, cropped and removed.
+- [x] "Edit profile" shows on the own profile only, not for another reader or a visitor.
+- [x] Email changes only after both links are opened.
+- [x] After a password change the new password signs in, the old one does not, and other sessions end.
+- [x] An account without a password is offered the set-password link.
+- [x] Google cannot be unlinked when it is the only sign-in method.
+- [x] Language and theme changes apply at once, survive reload and apply in a second browser after sign-in.
+- [x] `DELETE /v1/me` with a wrong username deletes nothing.
+- [x] After deletion the profile answers 404, sign-in fails, private manual works are gone and approved works remain.
+- [x] A visitor on any `/settings/*` route is sent to sign-in.
+- [x] All new copy exists in English and Spanish.
+- [x] The e2e files of step 10 and the full e2e suite pass.
 
 ### UI states: Profile, Account, Preferences, Delete account
 
-- [ ] **Normal:** every field filled with stored values.
-- [ ] **Loading:** skeletons shaped like the form.
-- [ ] **Empty:** N/A, a settings form always has values.
-- [ ] **Error:** message and Retry when `GET /v1/me` or the account list fails; failed saves keep the draft.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** top tabs scroll sideways, the page does not.
-- [ ] **Desktop:** left sub-navigation.
+- [x] **Normal:** every field filled with stored values.
+- [x] **Loading:** skeletons shaped like the form.
+- [x] **Empty:** N/A, a settings form always has values.
+- [x] **Error:** message and Retry when `GET /v1/me` or the account list fails; failed saves keep the draft.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** top tabs scroll sideways, the page does not.
+- [x] **Desktop:** left sub-navigation.
 
 ## Decisions
 
