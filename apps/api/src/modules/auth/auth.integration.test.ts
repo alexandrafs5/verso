@@ -553,6 +553,7 @@ describe('Better Auth + guards (integration)', () => {
     it('still signs the user up when the provider rejects, and logs no address or URL', async () => {
       const email = uniqueEmail();
       mailbox.failWith = new Error(`rejected ${email}`);
+      app.get(AuthEmailService).retryDelaysMs = [];
       const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
       const res = await signUp(email);

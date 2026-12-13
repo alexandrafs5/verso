@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   EMAIL_PROVIDER,
   type EmailLocale,
+  type EmailMessage,
   type EmailProvider,
 } from '../../infra/email/email.provider.js';
 import {
@@ -11,6 +12,9 @@ import {
 import { accountExistsEmail } from '../../infra/email/templates/account-exists.js';
 import { passwordResetEmail } from '../../infra/email/templates/password-reset.js';
 import { verificationEmail } from '../../infra/email/templates/verification.js';
+
+/** Waits before each of the three retries of a failed send. */
+export const EMAIL_RETRY_DELAYS_MS = [1_000, 4_000, 16_000] as const;
 
 const SUPPORTED: readonly EmailLocale[] = ['en', 'es'];
 
@@ -47,6 +51,9 @@ export function resolveEmailLocale(
 @Injectable()
 export class AuthEmailService {
   private readonly logger = new Logger(AuthEmailService.name);
+
+  /** A field so tests of the whole app can fail at once. */
+  retryDelaysMs: readonly number[] = EMAIL_RETRY_DELAYS_MS;
 
   constructor(@Inject(EMAIL_PROVIDER) private readonly provider: EmailProvider) {}
 
@@ -95,9 +102,21 @@ export class AuthEmailService {
     url: string,
     content: { subject: string; html: string; text: string },
   ): void {
-    this.provider.send({ to, ...content }).catch((error: unknown) => {
+    this.sendWithRetry({ to, ...content }).catch((error: unknown) => {
       this.logger.error(`Failed to send ${kind} email: ${describeError(error, [to, url])}`);
     });
+  }
+
+  /** In memory on purpose: a queued job would delay the link and store its token. */
+  private async sendWithRetry(message: EmailMessage): Promise<void> {
+    for (const delay of this.retryDelaysMs) {
+      try {
+        return await this.provider.send(message);
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+    await this.provider.send(message);
   }
 }
 
