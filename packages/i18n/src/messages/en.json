@@ -675,7 +675,7 @@
     "title": "Settings",
     "navLabel": "Settings sections",
     "loading": "Loading your settings",
-    "errorHeading": "We couldn't load your settings",
+    "errorHeading": "We couldn’t load your settings",
     "errorBody": "Check your connection and try again."
   },
   "goalPage": {
@@ -1618,7 +1618,7 @@
     "googleUnlinked": "Google unlinked",
     "linkError": "We could not link that Google account. Use the one with the same email as your Verso account.",
     "accountsLoading": "Loading your sign-in methods",
-    "accountsErrorHeading": "We couldn't load your sign-in methods",
+    "accountsErrorHeading": "We couldn’t load your sign-in methods",
     "accountsErrorBody": "Check your connection and try again.",
     "errors": {
       "wrongPassword": "That is not your current password",

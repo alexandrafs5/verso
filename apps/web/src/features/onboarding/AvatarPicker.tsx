@@ -51,7 +51,7 @@ export function AvatarPicker({ editor }: { editor: ReturnType<typeof useAvatarEd
         <span
           role="img"
           aria-label={t('photo.initialsAlt', { initials: initialsOf(me.name) })}
-          className="inline-flex size-32 items-center justify-center rounded-(--radius-round) bg-tobacco font-serif text-[52px] text-(--cover-ink)"
+          className="inline-flex size-32 items-center justify-center rounded-(--radius-round) bg-(--tag-tobacco) font-serif text-[52px] text-(--cover-ink)"
         >
           {initialsOf(me.name)}
         </span>
