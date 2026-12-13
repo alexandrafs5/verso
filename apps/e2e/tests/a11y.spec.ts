@@ -51,6 +51,23 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page);
     });
 
+    test('author and series pages', async ({ page, user }) => {
+      void user;
+      await page.goto(`/works/${encodeURIComponent(WORKS.pride.ref)}`);
+      await page.getByRole('link', { name: 'Part of Jane Austen Novels' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Jane Austen Novels' }),
+      ).toBeVisible();
+      await expect(page).toHaveTitle('Jane Austen Novels · Verso');
+      await expect(page.getByRole('listitem').first()).toBeVisible();
+      await scan(page);
+
+      await page.goto(`/works/${encodeURIComponent(WORKS.dracula.ref)}`);
+      await page.getByRole('link', { name: 'Bram Stoker' }).first().click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Bram Stoker' })).toBeVisible();
+      await scan(page);
+    });
+
     test('onboarding steps', async ({ page }) => {
       const { newUser, registerVerified, signInApi } = await import('../support/users');
       const user = newUser('a11y');

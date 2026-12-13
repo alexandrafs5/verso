@@ -1,6 +1,6 @@
 # SPEC 60 — Accessibility and responsive pass
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 05, SPEC 23, SPEC 56, SPEC 58, SPEC 59
 > **Date:** 2026-12-12
 > **Objective:** Close the known WCAG 2.1 AA and responsive defects on every screen (ROADMAP M12.3).

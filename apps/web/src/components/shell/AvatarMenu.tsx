@@ -39,7 +39,7 @@ export function AvatarMenu({ user, onSignOut }: AvatarMenuProps) {
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex size-[34px] items-center justify-center rounded-(--radius-round) bg-tobacco font-serif text-lg leading-none text-[var(--cover-ink)]"
+            className="inline-flex size-[34px] items-center justify-center rounded-(--radius-round) bg-(--tag-tobacco) font-serif text-lg leading-none text-[var(--cover-ink)]"
           >
             {initialsOf(user.name)}
           </span>

@@ -3,11 +3,10 @@ import type { Page } from '@playwright/test';
 import { expect } from '../fixtures';
 
 /**
- * Rules reported to the project, not hidden: each has its own test in `a11y.spec.ts` or a note here.
- * - document-title: no page sets a <title> (see "every page has a document title").
+ * Rules reported to the project, not hidden: each has a note here.
  * - label-content-name-mismatch: the avatar button shows initials but is named "Account menu".
  */
-const REPORTED = ['document-title', 'label-content-name-mismatch'];
+const REPORTED = ['label-content-name-mismatch'];
 
 /** Waits for the finite animations to end: a dialog that fades or grows reads wrong. */
 export const settle = (page: Page) =>
