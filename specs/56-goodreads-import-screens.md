@@ -1,6 +1,6 @@
 # SPEC 56 — Goodreads import screens, review list and old-item cleanup (M11.4)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 55 (import job), SPEC 54 (upload and mapping endpoints), SPEC 53 (parser and mapper), SPEC 50 (manual books), SPEC 49 (maintenance cleanup), SPEC 48 (notifications)
 > **Date:** 2026-12-12
 > **Objective:** A user can import their Goodreads library from the screen `/import` (upload, map shelves, watch progress, resolve unmatched books), and old import items are deleted after 30 days.
@@ -138,36 +138,36 @@ Each step leaves the system green and is committed on its own.
 
 API:
 
-- [ ] `GET /v1/imports/latest` returns the newest job of the session user, `{ job: null }` with none, 401 without a session, never another user's job.
-- [ ] `GET /v1/imports/{id}/items?status=NEEDS_REVIEW` returns only that job's review rows in row order with a working cursor; 404 for another user; 401 without a session; 400 for another status.
-- [ ] `PICK` adds the chosen work with the row's status, readings, rating, private review and tags, and moves both counters.
-- [ ] `MANUAL` creates a private pending manual book and adds it the same way; a taken or invalid ISBN still creates the book; a failure leaves the row `NEEDS_REVIEW`.
-- [ ] A second resolve of one item, also in parallel, adds one book and answers 409.
-- [ ] Resolve on a job that is not `COMPLETED` is 409; on another user's job 404; without a session 401.
-- [ ] A mapping with a tag color creates the tag with that color; without a color, Slate; an existing tag keeps its color.
-- [ ] Cleanup deletes the items of jobs finished more than 30 days ago only; the job row stays and reports `reviewExpired` true; running jobs keep their items; a failure of another cleanup step does not stop it.
+- [x] `GET /v1/imports/latest` returns the newest job of the session user, `{ job: null }` with none, 401 without a session, never another user's job.
+- [x] `GET /v1/imports/{id}/items?status=NEEDS_REVIEW` returns only that job's review rows in row order with a working cursor; 404 for another user; 401 without a session; 400 for another status.
+- [x] `PICK` adds the chosen work with the row's status, readings, rating, private review and tags, and moves both counters.
+- [x] `MANUAL` creates a private pending manual book and adds it the same way; a taken or invalid ISBN still creates the book; a failure leaves the row `NEEDS_REVIEW`.
+- [x] A second resolve of one item, also in parallel, adds one book and answers 409.
+- [x] Resolve on a job that is not `COMPLETED` is 409; on another user's job 404; without a session 401.
+- [x] A mapping with a tag color creates the tag with that color; without a color, Slate; an existing tag keeps its color.
+- [x] Cleanup deletes the items of jobs finished more than 30 days ago only; the job row stays and reports `reviewExpired` true; running jobs keep their items; a failure of another cleanup step does not stop it.
 
 Screen:
 
-- [ ] A user uploads the fixture, changes one shelf to a tag with a color, starts the import and reaches the summary without reloading.
-- [ ] Reloading `/import` during and after a job shows the same job and step.
-- [ ] A non-CSV file and a CSV without the required columns each show an inline error.
-- [ ] Both review actions remove the row, update the cards, and the book shows in the library.
-- [ ] Each entry point opens `/import`.
-- [ ] A visitor without a session is sent to sign in.
-- [ ] All new strings exist in EN and ES.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm test:e2e` pass.
+- [x] A user uploads the fixture, changes one shelf to a tag with a color, starts the import and reaches the summary without reloading.
+- [x] Reloading `/import` during and after a job shows the same job and step.
+- [x] A non-CSV file and a CSV without the required columns each show an inline error.
+- [x] Both review actions remove the row, update the cards, and the book shows in the library.
+- [x] Each entry point opens `/import`.
+- [x] A visitor without a session is sent to sign in.
+- [x] All new strings exist in EN and ES.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm test:e2e` pass.
 
 ### UI states: `/import`
 
-- [ ] **Normal:** each of the four steps renders with real data.
-- [ ] **Loading:** skeletons for the page and the review list; busy state while uploading and resolving.
-- [ ] **Empty:** step 1 with no job; "Everything is matched" with no review rows.
-- [ ] **Error:** latest job, upload, mapping save, review list, search and resolve errors, each with a way to retry.
-- [ ] **Light theme:** legible, tokens only.
-- [ ] **Dark theme:** legible, tokens only.
-- [ ] **Mobile:** no horizontal scroll at phone width; shelf rows and review rows stack.
-- [ ] **Desktop:** content up to 760 px.
+- [x] **Normal:** each of the four steps renders with real data.
+- [x] **Loading:** skeletons for the page and the review list; busy state while uploading and resolving.
+- [x] **Empty:** step 1 with no job; "Everything is matched" with no review rows.
+- [x] **Error:** latest job, upload, mapping save, review list, search and resolve errors, each with a way to retry.
+- [x] **Light theme:** legible, tokens only.
+- [x] **Dark theme:** legible, tokens only.
+- [x] **Mobile:** no horizontal scroll at phone width; shelf rows and review rows stack.
+- [x] **Desktop:** content up to 760 px.
 
 ### Tests that must pass
 
