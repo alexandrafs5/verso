@@ -1,6 +1,6 @@
 # SPEC 58 — Landing page and wake-up ping (M12.1)
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 04 (generated cover), SPEC 09 (wake-up ping hook)
 > **Date:** 2026-12-12
 > **Objective:** A visitor to `/` sees the Verso landing page, server rendered in English or Spanish, while the API wakes up in the background.
@@ -62,17 +62,17 @@ New i18n namespace `landing` in `packages/i18n/src/messages/{en,es}.json`. Book 
 
 ## Acceptance criteria
 
-- [ ] `/` returns server-rendered HTML that contains the headline.
-- [ ] An anonymous visitor sees the header, hero, features, preview, "Why Verso", call to action and footer.
-- [ ] Both "Create account" buttons open `/sign-up`. Both "Sign in" links open `/sign-in`.
-- [ ] Loading `/` sends one `GET /api/health`.
-- [ ] A signed-in user opening `/` ends on `/home`.
-- [ ] The page shows Spanish copy and Spanish screenshots with the Spanish locale.
-- [ ] The hero is dark in light and dark themes. The sections below follow the theme. The final call to action and the footer keep fixed colors.
-- [ ] No horizontal scroll at 390 px.
-- [ ] The axe scan of `/` passes in light and dark.
-- [ ] `landing.spec.ts`, `landing.mobile.spec.ts` and `a11y.spec.ts` pass.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` passes.
+- [x] `/` returns server-rendered HTML that contains the headline.
+- [x] An anonymous visitor sees the header, hero, features, preview, "Why Verso", call to action and footer.
+- [x] Both "Create account" buttons open `/sign-up`. Both "Sign in" links open `/sign-in`.
+- [x] Loading `/` sends one `GET /api/health`.
+- [x] A signed-in user opening `/` ends on `/home`.
+- [x] The page shows Spanish copy and Spanish screenshots with the Spanish locale.
+- [x] The hero is dark in light and dark themes. The sections below follow the theme. The final call to action and the footer keep fixed colors.
+- [x] No horizontal scroll at 390 px.
+- [x] The axe scan of `/` passes in light and dark.
+- [x] `landing.spec.ts`, `landing.mobile.spec.ts` and `a11y.spec.ts` pass.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` passes.
 
 ### UI states
 
