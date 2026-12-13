@@ -77,7 +77,13 @@ export function createAuth(prisma: PrismaService, env: AuthEnv, authEmail: AuthE
       // An unverified sign-in attempt (403) re-sends the verification email.
       sendOnSignIn: true,
       sendVerificationEmail: ({ user, url }, request) => {
-        authEmail.sendVerification(user, url, request);
+        // Better Auth reuses this hook for the new address of an email change. Only that send
+        // comes from the verify-email endpoint: opening the approval link.
+        if (request && new URL(request.url).pathname.endsWith('/verify-email')) {
+          authEmail.sendNewEmailVerification(user, url, request);
+        } else {
+          authEmail.sendVerification(user, url, request);
+        }
         return Promise.resolve();
       },
     },
@@ -90,6 +96,14 @@ export function createAuth(prisma: PrismaService, env: AuthEnv, authEmail: AuthE
         }
       : {},
     user: {
+      // The current address approves first, so a stolen session cannot take the account (SPEC 59).
+      changeEmail: {
+        enabled: true,
+        sendChangeEmailConfirmation: ({ user, url }, request) => {
+          authEmail.sendEmailChangeApproval(user, url, request);
+          return Promise.resolve();
+        },
+      },
       additionalFields: {
         // Read-only for clients: changed only in the database until the admin flow exists.
         role: { type: 'string', defaultValue: 'USER', input: false },

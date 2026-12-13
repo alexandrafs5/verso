@@ -400,7 +400,7 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 - Genres (top 8) and authors (top 5) = from finished readings in range.
 - Records: longest book (page count), fastest read (pages/day from `startedOn` to `finishedOn`, both counted), highest-rated.
 - Calendar heatmap = pages per `localDate`.
-- Invalidation: every write that changes books, readings, sessions, ratings, editions or the yearly goal emits `library.changed` after commit; `stats` forgets that user's keys.
+- Invalidation: every write that changes books, readings, sessions, ratings, editions, the yearly goal or the time zone emits `library.changed` after commit; `stats` forgets that user's keys.
 
 ---
 
@@ -408,8 +408,8 @@ Computed from SQL reads of `ReadingSession` and `Reading` and aggregated by pure
 
 | Module | Responsibilities | Main collaborators |
 | --- | --- | --- |
-| `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification and reset emails through `EmailProvider` | users, infra/email |
-| `users` | Me, settings, onboarding, username availability, avatar upload URL, delete account | infra/storage |
+| `auth` | Mounts Better Auth at `/api/auth/*`; `SessionGuard` (sets `req.user`), `AdminGuard`, `@CurrentUser()` decorator; sends verification, reset and email-change emails through `EmailProvider` | users, infra/email |
+| `users` | Me, settings, onboarding, username availability, avatar upload URL, delete account | infra/storage, catalog |
 | `catalog` | Book and author search, work and edition reads (cached), ISBN resolution, authors, series, the viewer's `libraryStatus` on those reads, persisting works and editions when added, manual book creation | infra/catalog, library (`LibraryStatusModule` only) |
 | `library` | UserBooks, status changes (via `ReadingLifecycle`), tags, favorites, goals, archive and delete, Home aggregate | catalog, reading, users (the yearly goal), annotations, reviews |
 | `reading` | Readings, sessions, progress, streak | — (`library` depends on it) |
@@ -488,7 +488,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 
 REST, JSON, versioned under `/v1`. The contract is the Zod schemas of `packages/shared`; generating OpenAPI from them (`/docs` in development) is planned and not built.
 
-**Not built yet:** push (F1.5), account deletion (M12.2).
+**Not built yet:** push (F1.5).
 
 The API uses the global prefix `/api`, so `/v1/home` below is served at `/api/v1/home` and Better Auth at `/api/auth/*`. The web rewrite maps `/api/:path*` → `${API_URL}/api/:path*` one to one. Only `/health` and `/internal/cron/tick` live outside the prefix.
 
@@ -501,7 +501,7 @@ Conventions:
 
 ### Endpoints (F1)
 
-**Auth (Better Auth, under `/api/auth`)**: sign-up/email, sign-in/email, sign-in/social (google), sign-out, get-session, verify-email, send-verification-email, forget-password, reset-password.
+**Auth (Better Auth, under `/api/auth`)**: sign-up/email, sign-in/email, sign-in/social (google), sign-out, get-session, verify-email, send-verification-email, request-password-reset, reset-password, change-email, change-password, list-accounts, link-social, unlink-account.
 
 **Me and settings**
 
@@ -515,7 +515,8 @@ Conventions:
 | POST | `/v1/me/avatar/upload-url` | Signed upload URL (Supabase) |
 | PUT | `/v1/me/favorites` | Four favorites (SPEC 42, `library` module): `{ workRefs }`, 0–4 distinct local work ids, the order is the position; replaces the whole list. 200 `{ favorites }` (`ProfileBook[]`). 422 `FAVORITE_NOT_IN_LIBRARY` for a work not in an active book of the caller or in a book hidden from the profile; 400 `VALIDATION_ERROR` for a repeat, more than four or a catalog ref; 401. Counts against `writes`. Two writes of one user are serialized by an advisory lock |
 | GET / PUT | `/v1/me/goals/{year}` | Yearly goal. `PUT` landed with onboarding step 6 (M2.5). `GET` (M5.6, library module) answers `{ year, targetBooks \| null, finished }`: 200 with a null target when none is set, 400 `GOAL_YEAR_INVALID` for a year other than the current or next one |
-| DELETE | `/v1/me` | Delete account (requires typed username) |
+| DELETE | `/v1/me` | Delete account (SPEC 59): body `{ username }`, the caller's own, case ignored. 204. Cascades every owned row, then removes the private manual works nobody else holds and the avatar and unused cover files (both best effort). Approved public works stay without a creator. 400 `USERNAME_MISMATCH` or `VALIDATION_ERROR`, 401. Counts against `writes` |
+| POST | `/api/auth/change-email` | Better Auth (SPEC 59): a link to the current address, then one to the new address. A taken address answers the same and sends nothing |
 
 **Catalog**
 

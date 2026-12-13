@@ -23,6 +23,7 @@ export type SeriesRow = Prisma.SeriesGetPayload<{
 }>;
 
 const PUBLIC = { catalogStatus: 'PUBLIC' } as const;
+const PRIVATE = { catalogStatus: 'PRIVATE' } as const;
 
 /** A concurrent add can win each unique key once, so a few attempts are plenty. */
 const SAVE_ATTEMPTS = 5;
@@ -34,6 +35,42 @@ const SAVE_ATTEMPTS = 5;
 @Injectable()
 export class CatalogRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /** Manual works only this user can see (SPEC 59). */
+  async privateWorkIds(userId: string): Promise<string[]> {
+    const works = await this.prisma.work.findMany({
+      where: { createdById: userId, ...PRIVATE },
+      select: { id: true },
+    });
+    return works.map((work) => work.id);
+  }
+
+  /**
+   * Deletes the private works among `ids` that nobody has in a library, with their editions and
+   * the authors and series left without works (SPEC 59).
+   */
+  async deleteUnusedPrivateWorks(ids: string[]): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const works = await tx.work.findMany({
+        where: { id: { in: ids }, ...PRIVATE, userBooks: { none: {} } },
+        select: { id: true, seriesId: true, authors: { select: { authorId: true } } },
+      });
+      await tx.work.deleteMany({ where: { id: { in: works.map((work) => work.id) } } });
+      const authorIds = works.flatMap((work) => work.authors.map((author) => author.authorId));
+      await tx.author.deleteMany({ where: { id: { in: authorIds }, works: { none: {} } } });
+      const seriesIds = works.flatMap((work) => (work.seriesId ? [work.seriesId] : []));
+      await tx.series.deleteMany({ where: { id: { in: seriesIds }, works: { none: {} } } });
+    });
+  }
+
+  /** The URLs among `urls` that some edition shows as its cover. */
+  async usedCoverUrls(urls: string[]): Promise<string[]> {
+    const editions = await this.prisma.edition.findMany({
+      where: { coverUrl: { in: urls } },
+      select: { coverUrl: true },
+    });
+    return editions.flatMap((edition) => (edition.coverUrl ? [edition.coverUrl] : []));
+  }
 
   /** An edition that already uses this ISBN-13, on any work. */
   findEditionByIsbn13(isbn13: string): Promise<{ id: string } | null> {

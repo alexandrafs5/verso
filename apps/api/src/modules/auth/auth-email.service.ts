@@ -4,6 +4,10 @@ import {
   type EmailLocale,
   type EmailProvider,
 } from '../../infra/email/email.provider.js';
+import {
+  changeEmailApprovalEmail,
+  newEmailVerificationEmail,
+} from '../../infra/email/templates/change-email.js';
 import { accountExistsEmail } from '../../infra/email/templates/account-exists.js';
 import { passwordResetEmail } from '../../infra/email/templates/password-reset.js';
 import { verificationEmail } from '../../infra/email/templates/verification.js';
@@ -58,6 +62,22 @@ export class AuthEmailService {
     const locale = resolveEmailLocale(request?.headers.get('accept-language'), user.locale);
     this.dispatch('password reset', user.email, url, {
       ...passwordResetEmail(locale, { name: user.name, url }),
+    });
+  }
+
+  /** To the current address: the first of the two links of an email change. */
+  sendEmailChangeApproval(user: AuthEmailRecipient, url: string, request?: Request): void {
+    const locale = resolveEmailLocale(request?.headers.get('accept-language'), user.locale);
+    this.dispatch('email change approval', user.email, url, {
+      ...changeEmailApprovalEmail(locale, { name: user.name, url }),
+    });
+  }
+
+  /** To the new address (`user.email`): the second link of an email change. */
+  sendNewEmailVerification(user: AuthEmailRecipient, url: string, request?: Request): void {
+    const locale = resolveEmailLocale(request?.headers.get('accept-language'), user.locale);
+    this.dispatch('new email verification', user.email, url, {
+      ...newEmailVerificationEmail(locale, { name: user.name, url }),
     });
   }
 

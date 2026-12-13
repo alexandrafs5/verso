@@ -21,6 +21,15 @@ describe('socialRedirectPlugin', () => {
     expect(location.href).toBe('https://accounts.google.com/o/oauth2');
   });
 
+  it('follows the provider when linking an account', () => {
+    const location = stubLocation();
+    socialRedirectPlugin.hooks.onSuccess({
+      data: { url: 'https://accounts.google.com/o/oauth2', redirect: true },
+      request: { url: 'http://localhost:3000/api/auth/link-social' },
+    });
+    expect(location.href).toBe('https://accounts.google.com/o/oauth2');
+  });
+
   it('does not follow the callback after email sign-in', () => {
     const location = stubLocation();
     socialRedirectPlugin.hooks.onSuccess({

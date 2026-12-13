@@ -286,6 +286,8 @@ test.describe('admin queue in Spanish', () => {
     await createManualBook(creator.request, { title });
 
     await createAdminUser(page.request);
+    // The stored language wins over the browser's (SPEC 59).
+    await mutate(page.request, 'PATCH', '/api/v1/me/settings', { locale: 'es' });
     await page.goto('/admin');
     await expect(page.getByRole('heading', { name: 'Libros manuales', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: `Revisar «${title}»` }).click();

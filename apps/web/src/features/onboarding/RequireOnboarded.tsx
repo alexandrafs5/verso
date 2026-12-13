@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 import { ErrorState } from '@/components/verso/ErrorState';
 import { useMe } from '@/features/me/use-me';
+import { PreferenceSync } from '@/features/settings/PreferenceSync';
 import { ApiError } from '@/lib/api-client';
 import { OnboardingLoading } from './OnboardingLoading';
 import { firstIncompleteStep, stepPath } from './steps';
@@ -42,5 +43,10 @@ export function RequireOnboarded({ children }: { children: ReactNode }) {
   }
 
   if (!me || signedOut || incomplete) return <OnboardingLoading />;
-  return <>{children}</>;
+  return (
+    <>
+      <PreferenceSync settings={me.settings} />
+      {children}
+    </>
+  );
 }

@@ -3,28 +3,39 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { focusRing, isActive } from '@/components/shell/nav';
 import { cn } from '@/lib/utils';
 
-/** Only the sections that exist. Later tasks of S13 add theirs here. */
+/** The S13 sections, in the order they are listed. */
 const SECTIONS = [
+  { href: '/settings/profile', label: 'profileSettings.title' },
+  { href: '/settings/account', label: 'accountSettings.title' },
+  { href: '/settings/preferences', label: 'preferences.title' },
   { href: '/settings/privacy', label: 'privacyPage.title' },
   { href: '/settings/tags', label: 'tagsPage.title' },
   { href: '/settings/goal', label: 'goalPage.title' },
   { href: '/settings/data', label: 'dataPage.title' },
+  { href: '/settings/delete', label: 'deleteAccount.title' },
 ] as const;
 
 /** S13: sub-navigation on the left, as top tabs on phones. */
 export function SettingsShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the tabs scroll sideways: bring the current one into view.
+  useEffect(() => {
+    const current = nav.current?.querySelector('[aria-current="page"]');
+    current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [pathname]);
 
   return (
     <div>
       <h1>{t('settings.title')}</h1>
       <div className="mt-7 flex flex-col gap-6 md:grid md:grid-cols-[200px_minmax(0,1fr)] md:items-start md:gap-14">
-        <nav aria-label={t('settings.navLabel')} className="shrink-0 overflow-x-auto">
+        <nav ref={nav} aria-label={t('settings.navLabel')} className="shrink-0 overflow-x-auto">
           <ul className="flex gap-5 border-b border-border md:flex-col md:gap-0.5 md:border-b-0">
             {SECTIONS.map((section) => {
               const active = isActive(pathname, section.href);

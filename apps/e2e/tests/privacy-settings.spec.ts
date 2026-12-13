@@ -19,16 +19,19 @@ const settings = async (page: Page) =>
     .settings;
 
 test.describe('Settings → Privacy (M8.5)', () => {
-  test('is the first section and /settings opens it', async ({ page, user }) => {
+  test('is listed after Preferences and shows the saved values', async ({ page, user }) => {
     void user;
-    await page.goto('/settings');
-    await expect(page).toHaveURL(/\/settings\/privacy$/);
+    await page.goto('/settings/privacy');
     const nav = page.getByRole('navigation', { name: 'Settings sections' });
-    expect(await nav.getByRole('link').allInnerTexts()).toEqual([
+    await expect(nav.getByRole('link')).toHaveText([
+      'Profile',
+      'Account',
+      'Preferences',
       'Privacy',
       'Tags',
       'Yearly goal',
       'Data',
+      'Delete account',
     ]);
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
       'aria-current',
@@ -240,7 +243,7 @@ test.describe('Settings → Privacy in Spanish', () => {
     void user;
     const id = await addBook(page.request, WORKS.emma, 'READ');
     await hideBook(page.request, id);
-    await page.goto('/settings');
+    await page.goto('/settings/privacy');
     await expect(page.getByRole('heading', { level: 2, name: 'Privacidad' })).toBeVisible();
     await expect(page.getByRole('radiogroup', { name: 'Visibilidad del perfil' })).toBeVisible();
     await expect(

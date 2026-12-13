@@ -1,7 +1,9 @@
 'use client';
 
 import type { ProfileHeader as Header } from '@verso/shared';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { FollowButton } from './FollowButton';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileCounts } from './ProfileCounts';
@@ -30,7 +32,13 @@ export function ProfileHeader({
         ) : null}
         <ProfileCounts header={header} />
       </div>
-      <FollowButton header={header} confirmed={confirmed} />
+      {header.relationship === 'SELF' ? (
+        <Button asChild variant="secondary">
+          <Link href="/settings/profile">{t('editProfile')}</Link>
+        </Button>
+      ) : (
+        <FollowButton header={header} confirmed={confirmed} />
+      )}
     </header>
   );
 }

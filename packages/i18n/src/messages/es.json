@@ -673,7 +673,10 @@
   },
   "settings": {
     "title": "Ajustes",
-    "navLabel": "Secciones de ajustes"
+    "navLabel": "Secciones de ajustes",
+    "loading": "Cargando tus ajustes",
+    "errorHeading": "No pudimos cargar tus ajustes",
+    "errorBody": "Revisa tu conexión e inténtalo de nuevo."
   },
   "goalPage": {
     "title": "Meta anual",
@@ -1267,7 +1270,8 @@
       "removeConfirmYes": "Quitar",
       "removeConfirmNo": "Cancelar",
       "actionError": "No pudimos completarlo. Inténtalo de nuevo."
-    }
+    },
+    "editProfile": "Editar perfil"
   },
   "privacyPage": {
     "title": "Privacidad",
@@ -1562,5 +1566,87 @@
       "github": "GitHub",
       "rights": "© {year} Verso"
     }
+  },
+  "profileSettings": {
+    "title": "Perfil",
+    "intro": "Cómo te ven otros lectores.",
+    "photoHeading": "Foto",
+    "photoSaved": "Foto actualizada",
+    "photoRemoved": "Foto eliminada",
+    "usernameLinkHint": "Si lo cambias, cambia el enlace de tu perfil.",
+    "save": "Guardar cambios",
+    "saved": "Perfil actualizado",
+    "saveError": "No pudimos guardar tu perfil. Inténtalo de nuevo.",
+    "cancelPhoto": "Cancelar"
+  },
+  "preferences": {
+    "title": "Preferencias",
+    "intro": "Cómo se ve y cuenta Verso para ti. Cada cambio se guarda al momento.",
+    "languageLabel": "Idioma",
+    "themeLabel": "Tema",
+    "themeSystem": "Sistema",
+    "themeSystemDescription": "Sigue a tu dispositivo.",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
+    "timeZoneLabel": "Zona horaria",
+    "timeZoneHint": "Decide a qué día pertenece una sesión de lectura.",
+    "saved": "Preferencias actualizadas",
+    "saveError": "No pudimos guardar el cambio. Inténtalo de nuevo."
+  },
+  "accountSettings": {
+    "title": "Cuenta",
+    "intro": "Tu correo y cómo inicias sesión.",
+    "emailHeading": "Correo",
+    "currentEmail": "Correo actual: {email}",
+    "newEmail": "Correo nuevo",
+    "changeEmail": "Cambiar correo",
+    "emailSent": "Revisa {email} para aprobar el cambio.",
+    "emailLinkDone": "Enlace confirmado. Tu correo es {email}. Si todavía no ha cambiado, abre el enlace que enviamos a tu dirección nueva.",
+    "passwordHeading": "Contraseña",
+    "currentPassword": "Contraseña actual",
+    "currentPasswordRequired": "Escribe tu contraseña actual",
+    "changePassword": "Cambiar contraseña",
+    "passwordChanged": "Contraseña cambiada",
+    "noPassword": "Inicias sesión con Google. Para añadir una contraseña, te enviamos un enlace.",
+    "emailLink": "Enviarme un enlace",
+    "checkInbox": "Revisa tu correo",
+    "googleHeading": "Google",
+    "googleLinked": "Vinculado.",
+    "googleNotLinked": "Sin vincular.",
+    "googleOnlyMethod": "Crea una contraseña antes de desvincularlo.",
+    "linkGoogle": "Vincular Google",
+    "unlinkGoogle": "Desvincular Google",
+    "googleUnlinked": "Google desvinculado",
+    "linkError": "No pudimos vincular esa cuenta de Google. Usa la que tenga el mismo correo que tu cuenta de Verso.",
+    "accountsLoading": "Cargando tus formas de acceso",
+    "accountsErrorHeading": "No pudimos cargar tus formas de acceso",
+    "accountsErrorBody": "Revisa tu conexión e inténtalo de nuevo.",
+    "errors": {
+      "wrongPassword": "Esa no es tu contraseña actual",
+      "sameEmail": "Ese ya es tu correo",
+      "notFresh": "Vuelve a iniciar sesión para hacerlo.",
+      "rateLimited": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "network": "No pudimos conectar con Verso. Revisa tu conexión.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "emailLinkFailed": "Ese enlace no es válido o ha caducado. Pide el cambio otra vez."
+  },
+  "deleteAccount": {
+    "title": "Eliminar cuenta",
+    "intro": "Cierra tu cuenta de Verso para siempre.",
+    "removedIntro": "Esto elimina:",
+    "removed": {
+      "library": "Tu biblioteca, calificaciones, etiquetas y metas",
+      "sessions": "Tu historial y sesiones de lectura",
+      "notes": "Tus reseñas, subrayados, marcadores y notas",
+      "followers": "Tu perfil, seguidores y seguidos",
+      "manual": "Los libros que añadiste a mano y siguen siendo privados"
+    },
+    "irreversible": "No se puede deshacer.",
+    "exportFirst": "Exporta antes tu biblioteca",
+    "confirmLabel": "Escribe {username} para confirmar",
+    "submit": "Eliminar mi cuenta",
+    "deleting": "Eliminando…",
+    "failed": "No pudimos eliminar tu cuenta. Inténtalo de nuevo."
   }
 }

@@ -42,6 +42,18 @@ describe('AuthEmailService', () => {
     expect(provider.sent[0]?.text).toContain(url);
   });
 
+  it('sends both email change links to the address each one is for', async () => {
+    const provider = new InMemoryEmailProvider();
+    const service = new AuthEmailService(provider);
+    service.sendEmailChangeApproval(user, url, request('es'));
+    service.sendNewEmailVerification({ ...user, email: 'new@example.com' }, url, request('en'));
+    await vi.waitFor(() => expect(provider.sent).toHaveLength(2));
+    expect(provider.sent.map((m) => [m.to, m.subject])).toEqual([
+      [user.email, 'Aprueba el cambio de correo'],
+      ['new@example.com', 'Confirm your new email address'],
+    ]);
+  });
+
   it('sends the password-reset email in the user locale without Accept-Language', async () => {
     const provider = new InMemoryEmailProvider();
     new AuthEmailService(provider).sendPasswordReset({ ...user, locale: 'es' }, url);

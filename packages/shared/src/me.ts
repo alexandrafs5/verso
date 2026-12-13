@@ -77,6 +77,10 @@ export const updateSettingsSchema = z.strictObject({
   timeZone: timeZoneSchema.optional(),
 });
 
+/** Body of `DELETE /v1/me`: the caller types their username to confirm (SPEC 59). */
+export const deleteAccountSchema = z.strictObject({ username: z.string().min(1).max(255) });
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
 export const usernameAvailabilitySchema = z.object({
   available: z.boolean(),
   reason: z.enum(USERNAME_UNAVAILABLE_REASONS).optional(),
