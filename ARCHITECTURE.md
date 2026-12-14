@@ -31,7 +31,7 @@ Two constraints shape every decision:
 | Scheduling | **GitHub Actions cron** → `POST /internal/cron/tick` | Render Free sleeps, so in-process schedulers can't be trusted |
 | File storage | **Supabase Storage Free** | Avatars and manual covers; no card required |
 | Email | **Brevo HTTP API Free** (local: Mailpit) | Render Free blocks SMTP ports; Brevo works over HTTPS |
-| Catalog source | Open Library API (no key) | Free; works/editions model matches ours |
+| Catalog source | Open Library API (no key); Wikidata and Wikipedia complete it (ADR-011) | Free; works/editions model matches ours |
 | Validation & contracts | Zod schemas in `packages/shared`, OpenAPI generated from them | One source of truth for web, API and docs |
 | Tests | Vitest (unit, integration), Playwright (e2e) | Fast, TS-native |
 | CI | GitHub Actions (public repo) | Free, unlimited minutes for public repos |
@@ -71,6 +71,7 @@ flowchart LR
   API --> NEON
   API --> SUPA
   API --> OL
+  API --> WM["Wikidata and Wikipedia"]
   API --> BREVO
   API --> PUSH
   PUSH --> SW
@@ -108,6 +109,7 @@ pg-boss's built-in scheduler only runs while the process is awake, so **no busin
 | Brevo Free | 300 emails/day | A few per week | Single verified sender (the Verso Gmail address) |
 | GitHub Actions | Unlimited minutes for public repos | CI + hourly cron | Keep the repo public |
 | Open Library | Free, no key, asks for a descriptive User-Agent | Search and metadata | Cache responses in Postgres; batch imports at ~1 req/s |
+| Wikidata and Wikipedia | Free, no key, asks for a descriptive User-Agent | Work pages only | Cache 30 days; best effort, 3 s budget |
 
 If any free tier changes, each integration sits behind an interface (`EmailProvider`, `FileStorage`, `JobQueue`, `CatalogProvider`), so swapping a provider touches one class.
 
@@ -154,7 +156,8 @@ apps/api/src/
 │  ├─ email/                   EmailProvider interface + BrevoEmailProvider + SmtpEmailProvider (Mailpit, local only)
 │  ├─ storage/                 FileStorage interface + SupabaseFileStorage
 │  ├─ push/                    PushSender (web-push, VAPID; F1.5, not built)
-│  └─ catalog/                 CatalogProvider interface + OpenLibraryProvider + ExternalCacheRepository
+│  ├─ catalog/                 CatalogProvider interface + OpenLibraryProvider + ExternalCacheRepository
+│  └─ enrichment/              BookEnrichmentProvider interface + WikimediaProvider
 └─ modules/
    ├─ auth/  users/  catalog/  library/  reading/  annotations/
    ├─ reviews/  stats/  social/  notifications/  imports/  exports/
@@ -455,6 +458,10 @@ interface CatalogProvider {
   getAuthor(olAuthorKey: string): Promise<ExternalAuthor>;
 }
 
+interface BookEnrichmentProvider {
+  findWork(olWorkKey: string, locale: Locale): Promise<WorkEnrichment | null>; // never throws
+}
+
 interface JobQueue {
   enqueue<T>(name: JobName, data: T, opts?: { singletonKey?: string; startAfter?: Date; singletonSeconds?: number }): Promise<void>;
   work<T>(name: JobName, handler: (data: T) => Promise<void>): void;
@@ -465,7 +472,7 @@ interface FileStorage { createUploadUrl(path: string, contentType: string): Prom
 interface PushSender { send(subscription: PushSubscriptionData, payload: PushPayload): Promise<'sent' | 'gone'>; }
 ```
 
-Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (prod) / `SmtpEmailProvider` (Mailpit, local), `SupabaseFileStorage`. `PushSender` and `WebPushSender` are F1.5 and not built. Tests use in-memory fakes of each.
+Implementations: `OpenLibraryProvider`, `WikimediaProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (prod) / `SmtpEmailProvider` (Mailpit, local), `SupabaseFileStorage`. `PushSender` and `WebPushSender` are F1.5 and not built. Tests use in-memory fakes of each.
 
 ### Open Library integration
 
@@ -474,17 +481,20 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 - Series: Open Library has no series field, but its work subjects carry `series:<name>` tags. The work page derives `series` from them (id `ol:<name>`, position `null`, `series:` subjects removed from the genres). `GET /v1/series/ol:<name>` merges three first-page searches, because the tags are uneven: `subject:"series:<name>"` (trusted), the `series` field, and the series name in titles by the main author. The union keeps a text match only with the main author, at least 5 editions and a title that is not a bundle or a split book. Duplicates are merged, the 1-edition tail is dropped and the works are ordered by release year. Only the subject search can fail the request. UUID ids keep reading the local `Series` table (SPEC 18).
 - Original language: Open Library has no such field either. Each edition carries `isOriginalLanguage`, derived from the `translated_from` of the list (most frequent value), else the language of the oldest dated edition. The web picks the default edition from it (SPEC 18).
 - Author works: `getAuthor` reads 3 pages (60 works) of `author_key:<key>` sorted by edition count, drops non-books and split books, moves collections and omnibus volumes to `moreWorks` (SPEC 62), merges duplicates and orders by release year (`typicalYear`, from the edition years, which ignores one stray early date, then `firstPublishYear`). Series from subjects use the same order (SPEC 18).
-- Descriptions and bios: converted to plain text in the API. Open Library has no translation, so the page shows an edition blurb in the UI language when one exists (`EditionDto.description`), else the work description.
+- Descriptions and bios: converted to plain text in the API. Open Library has no translation, so the page shows an edition blurb in the UI language when one exists (`EditionDto.description`), else the work description. A Wikipedia summary comes before both (second source, below).
 - Editions: Open Library gives no popularity data, so `GET /v1/works/{ref}/editions` ranks provider editions by completeness (cover, ISBN, page count, publisher, year, language), keeping the provider order for ties (SPEC 18).
 - Work: `/works/{key}.json`; editions: `/works/{key}/editions.json`; ISBN: `/isbn/{isbn}.json`; authors: `/authors/{key}.json`.
 - Covers: use **cover-ID URLs** (`covers.openlibrary.org/b/id/{id}-M.jpg`), not ISBN-based cover lookups, which are rate-limited.
 - All calls send `User-Agent: Verso/1.0 (<OPEN_LIBRARY_CONTACT>)`, time out at 8 s, and are cached in `ExternalCache` (search 1 day, works/editions/ISBN/authors 30 days). `OPEN_LIBRARY_CONTACT` is required in production.
-- Second source (SPEC 63, ADR-011): `BookEnrichmentProvider` (`WikimediaProvider`) completes `GET /v1/works/{ref}?locale=` for works with an Open Library key, matched by Wikidata P648 only. The Wikipedia summary in the locale replaces the description (`descriptionSource` carries the link), the Wikidata year replaces ours, and its genres are added only when ours give no chip (`domain/enrichment-merge.ts`). Calls run next to the Open Library one, time out at 3 s, send the same `User-Agent` and never fail the request. Answers and misses are cached 30 days.
 - The cache is fail-open: a cache read or write error is logged and the call goes to Open Library. Cached payloads are the mapped Verso types and are validated on read; an invalid one is a miss. Misses (ISBN not found) and errors are not cached.
 - Errors are typed: `CatalogNotFoundError` (404 or malformed key) and `CatalogUnavailableError` (timeout, network, 429, 5xx, unexpected shape). The ISBN lookup returns `null` instead of throwing on 404. M3.3 maps both to problem+json codes.
 - Search results skip docs whose key is not a work (`OL…W`), so a page can have fewer than 20 results and still not be the last. An empty page means there are no more results.
 - Work references in the API are either a local UUID or `ol:OL123W`. Pages can render an Open Library work that isn't in our database yet; it is persisted (work + chosen edition + authors + mapped genres, never a series) only when a user adds it. Existing rows are never overwritten, and an edition whose ISBN-13 is already saved is stored without it (SPEC 20).
-- Saved works: `GET /v1/works/{ref}` takes title, subtitle, description, year and authors from the local row, and cover, genres and series from the provider, with the local values as the fallback. A provider failure never fails that request. In search, author and series results, a row whose work (or a duplicate merged into it) is in the viewer's library takes the local work id as its `ref` (SPEC 20).
+- Saved works: `GET /v1/works/{ref}` takes title, subtitle, description, year and authors from the local row (the second source may replace description and year), and cover, genres and series from the provider, with the local values as the fallback. A provider failure never fails that request. In search, author and series results, a row whose work (or a duplicate merged into it) is in the viewer's library takes the local work id as its `ref` (SPEC 20).
+
+### Wikimedia enrichment
+
+- SPEC 63, ADR-011: `BookEnrichmentProvider` (`WikimediaProvider`) completes `GET /v1/works/{ref}?locale=` for works with an Open Library key, matched by Wikidata P648 only. The Wikipedia summary in the locale replaces the description (`descriptionSource` carries the link), the Wikidata year replaces ours, and its genres are added only when ours give no chip (`domain/enrichment-merge.ts`). Calls run next to the Open Library one, share one 3 s budget, send the same `User-Agent` and never fail the request. Answers and misses are cached 30 days.
 
 ---
 
@@ -528,7 +538,7 @@ Conventions:
 | --- | --- | --- |
 | GET | `/v1/search/books?q=&genre=` | Works, one per book, with edition count and the viewer's `libraryStatus` (`{ userBookId, status, readCount, editionRef }` or null; also on work, author and series reads); response is `{ items, moreMatches, nextCursor }`, where `moreMatches` is the folded 1-edition tail plus collections (SPEC 62); `genre` filters by subject (S3 genre chips). At least one of `q` and `genre` is required: `genre` alone searches the subject only, most editions first (SPEC 18) |
 | GET | `/v1/search/users?q=&cursor=&limit=` | User search (SPEC 44, `social` module). `q` is trimmed, one leading `@` is removed, 2–200 characters, else 400 `VALIDATION_ERROR`. Matches by prefix, ignoring case, the username, the name or a later word of the name; `%`, `_` and `\` match themselves. Leaves out the caller, accounts without a username and accounts still onboarding. Order: exact username, username prefix, name match, then username and id. 200 `{ items, nextCursor, total }`, each item `{ id, username, name, image, profileVisibility }`; a private profile shows only the flag (the web draws the lock), never bio, email or counts. `limit` 1–60, default 24; the cursor is an opaque offset (400 `INVALID_CURSOR` when malformed). Counts against the `search` bucket; 401 without a session |
-| GET | `/v1/works/{ref}` | Work page data |
+| GET | `/v1/works/{ref}?locale=` | Work page data; `locale` is `en` (default) or `es`, anything else 400 `VALIDATION_ERROR` |
 | GET | `/v1/works/{ref}/editions?language=` | Edition selector |
 | GET | `/v1/works/{ref}/reviews?cursor=&limit=` | Public reviews of a work (SPEC 45, `reviews` module), newest first. 200 `{ items, nextCursor }`, each item `{ id, author: { username, name, image }, rating, body, containsSpoilers, createdAt, updatedAt }`; `rating` is the author's 0–100 or null; `containsSpoilers` is true when a public review never answered. A review shows only when `ProfileAccessPolicy.canShowOnWorkPage` is true (review PUBLIC, book neither hidden nor archived, author profile PUBLIC); follower status gives no exception. `limit` 1–30, default 10; the cursor is opaque (400 `INVALID_CURSOR` when malformed). A work nobody saved answers an empty page and persists nothing; invalid ref 400 `INVALID_REF`, unknown or unviewable local work 404 `CATALOG_NOT_FOUND`; 401 without a session |
 | GET | `/v1/authors/{ref}` | Author page with `works`, and `moreWorks`: collections and omnibus volumes (SPEC 62) |

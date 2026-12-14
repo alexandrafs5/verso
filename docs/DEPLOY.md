@@ -56,7 +56,7 @@ Do not start through `pnpm`: it can restore the development dependencies first. 
 | `CRON_SECRET`                              | new random value, 16+ characters       |
 | `OPEN_LIBRARY_CONTACT`                     | an email address you control           |
 
-Leave `SMTP_URL`, `OPEN_LIBRARY_BASE_URL`, `AUTH_RATE_LIMIT_ENABLED`, `AUTH_RATE_LIMIT_MAX`, `JOBS_ENABLED` and
+Leave `SMTP_URL`, `OPEN_LIBRARY_BASE_URL`, `WIKIMEDIA_BASE_URL`, `AUTH_RATE_LIMIT_ENABLED`, `AUTH_RATE_LIMIT_MAX`, `JOBS_ENABLED` and
 `IMPORT_ROW_INTERVAL_MS` unset: the defaults are the production values. Render sets `PORT`.
 The API refuses to start in production when `BREVO_API_KEY`, `CRON_SECRET` or `OPEN_LIBRARY_CONTACT` is missing.
 

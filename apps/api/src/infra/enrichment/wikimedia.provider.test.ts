@@ -57,6 +57,11 @@ describe('WikimediaProvider', () => {
     );
   });
 
+  it('ignores a date before year 1', async () => {
+    const { provider } = setup(() => sparql(row({ date: value('-0700-01-01T00:00:00Z') })));
+    expect((await provider.findWork('OL1W', 'en'))?.year).toBeNull();
+  });
+
   it('has no summary without an article in that language', async () => {
     const { provider, fetchImpl } = setup(found);
     expect((await provider.findWork('OL468431W', 'en'))?.summary).toBeNull();

@@ -7,7 +7,8 @@ import type { BookEnrichmentProvider, WorkEnrichment } from './book-enrichment-p
 
 const WIKIDATA_URL = 'https://query.wikidata.org/sparql';
 const wikipediaUrl = (locale: Locale): string => `https://${locale}.wikipedia.org`;
-const REQUEST_TIMEOUT_MS = 3000;
+/** One budget for both calls: a waking server is announced after 3 s (ARCHITECTURE §2). */
+const DEADLINE_MS = 3000;
 export const ENRICHMENT_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 const bindingSchema = z.object({ value: z.string() }).optional();
@@ -73,32 +74,34 @@ export class WikimediaProvider implements BookEnrichmentProvider {
   async findWork(olWorkKey: string, locale: Locale): Promise<WorkEnrichment | null> {
     // The key goes inside a query, so only the Open Library shape passes.
     if (!/^OL\d+W$/.test(olWorkKey)) return null;
+    const signal = AbortSignal.timeout(DEADLINE_MS);
     const facts = await this.cached(`wd:work:${olWorkKey}`, factsSchema, () =>
-      this.loadFacts(olWorkKey),
+      this.loadFacts(olWorkKey, signal),
     );
     if (!facts) return null;
 
     const title = facts.titles[locale];
     const summary = title
       ? await this.cached(`wp:summary:${locale}:${title}`, cachedSummarySchema, () =>
-          this.loadSummary(locale, title),
+          this.loadSummary(locale, title, signal),
         )
       : null;
     return { year: facts.year, genres: facts.genres, summary };
   }
 
-  private async loadFacts(olWorkKey: string): Promise<Facts | null> {
+  private async loadFacts(olWorkKey: string, signal: AbortSignal): Promise<Facts | null> {
     const base = this.options.baseUrl;
     const url = base ? `${base}/sparql` : WIKIDATA_URL;
     const params = new URLSearchParams({ format: 'json', query: workQuery(olWorkKey) });
-    const body = workResultSchema.parse(await this.getJson(`${url}?${params}`));
+    const body = workResultSchema.parse(await this.getJson(`${url}?${params}`, signal));
     const all = body.results.bindings;
     const rows = all.filter((row) => row.item.value === all[0]?.item.value);
     if (rows.length === 0) return null;
 
     const years = rows.flatMap((row) => {
       const year = Number.parseInt(row.date?.value ?? '', 10);
-      return Number.isFinite(year) ? [year] : [];
+      // Ancient dates are negative and often only a century: ours reads better.
+      return year > 0 ? [year] : [];
     });
     return {
       year: years.length > 0 ? Math.min(...years) : null,
@@ -113,11 +116,12 @@ export class WikimediaProvider implements BookEnrichmentProvider {
   private async loadSummary(
     locale: Locale,
     title: string,
+    signal: AbortSignal,
   ): Promise<z.infer<typeof cachedSummarySchema> | null> {
     const base = this.options.baseUrl;
     const host = base ? `${base}/${locale}` : wikipediaUrl(locale);
     const path = encodeURIComponent(title.replaceAll(' ', '_'));
-    const body = await this.getJson(`${host}/api/rest_v1/page/summary/${path}`);
+    const body = await this.getJson(`${host}/api/rest_v1/page/summary/${path}`, signal);
     if (body === null) return null;
     const page = summarySchema.parse(body);
     const text = page.extract?.trim();
@@ -126,10 +130,10 @@ export class WikimediaProvider implements BookEnrichmentProvider {
   }
 
   /** Null for a 404. Any other failure throws, so it is not cached. */
-  private async getJson(url: string): Promise<unknown> {
+  private async getJson(url: string, signal: AbortSignal): Promise<unknown> {
     const response = await (this.options.fetchImpl ?? fetch)(url, {
       headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
     });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Wikimedia responded with ${response.status}`);

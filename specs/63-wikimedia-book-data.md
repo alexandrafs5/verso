@@ -1,6 +1,6 @@
 # SPEC 63 — Book data from Wikidata and Wikipedia
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 18, SPEC 62
 > **Date:** 2026-12-14
 > **Objective:** Complete Open Library book pages with a description in the reader's language, the right first year and a missing genre, from Wikidata and Wikipedia (ROADMAP M13.2).
@@ -46,22 +46,22 @@ No database change. `GET /v1/works/{ref}` accepts `locale` (`en` or `es`). `Work
 
 ## Acceptance criteria
 
-- [ ] A Spanish reader sees the Spanish description of a matched book, with a link to Wikipedia.
-- [ ] A book without a match looks as today.
-- [ ] When Wikimedia is down or slow, the page still loads with Open Library data.
-- [ ] A matched book shows the Wikidata year.
-- [ ] Unit, integration (with the unauthorized case) and e2e tests pass.
+- [x] A Spanish reader sees the Spanish description of a matched book, with a link to Wikipedia.
+- [x] A book without a match looks as today.
+- [x] When Wikimedia is down or slow, the page still loads with Open Library data.
+- [x] A matched book shows the Wikidata year.
+- [x] Unit, integration (with the unauthorized case) and e2e tests pass.
 
 ### UI states: description source line
 
-- [ ] **Normal:** "From Wikipedia" link under the description.
-- [ ] **Loading:** part of the page skeleton.
-- [ ] **Empty:** no line when the text is not from Wikipedia.
-- [ ] **Error:** falls back to Open Library text, no message.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** wraps, no sideways scroll.
-- [ ] **Desktop:** aligned with the description.
+- [x] **Normal:** "From Wikipedia" link under the description.
+- [x] **Loading:** part of the page skeleton.
+- [x] **Empty:** no line when the text is not from Wikipedia.
+- [x] **Error:** falls back to Open Library text, no message.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** wraps, no sideways scroll.
+- [x] **Desktop:** aligned with the description.
 
 ## Decisions
 

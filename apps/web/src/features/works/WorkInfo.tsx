@@ -31,14 +31,16 @@ export function WorkInfo({ work, description, librarySlot, editionSlot }: WorkIn
       {librarySlot}
       {editionSlot}
       {description ? (
-        <Synopsis
-          className="max-w-[620px]"
-          text={description}
-          readMoreLabel={t('readMore')}
-          readLessLabel={t('readLess')}
-        />
+        <div>
+          <Synopsis
+            className="max-w-[620px]"
+            text={description}
+            readMoreLabel={t('readMore')}
+            readLessLabel={t('readLess')}
+          />
+          <DescriptionSource source={work.descriptionSource} />
+        </div>
       ) : null}
-      <DescriptionSource source={work.descriptionSource} />
     </div>
   );
 }

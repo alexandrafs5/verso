@@ -718,6 +718,23 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       });
     });
 
+    it('completes a saved Open Library work too', async () => {
+      fresh();
+      const key = `OL${Date.now()}W`;
+      const saved = await prisma.work.create({
+        data: {
+          id: uuidv7(),
+          title: `${TAG} saved`,
+          olWorkKey: key,
+          source: 'OPEN_LIBRARY',
+          catalogStatus: 'PUBLIC',
+          firstPublishYear: 1999,
+        },
+      });
+      enrichment.addWork(key, 'en', { year: 1955 });
+      expect(await service.getWork(userId, saved.id)).toMatchObject({ firstPublishYear: 1955 });
+    });
+
     it('serves an unpersisted Open Library work with author names and writes nothing', async () => {
       fresh();
       provider.addWork(olWork(['OL1A'])).addAuthor(olAuthor('OL1A', 'Juan Rulfo'));

@@ -179,14 +179,16 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
         <BookTags book={book} />
 
         {description ? (
-          <Synopsis
-            className="max-w-[620px]"
-            text={description}
-            readMoreLabel={t('work.readMore')}
-            readLessLabel={t('work.readLess')}
-          />
+          <div>
+            <Synopsis
+              className="max-w-[620px]"
+              text={description}
+              readMoreLabel={t('work.readMore')}
+              readLessLabel={t('work.readLess')}
+            />
+            <DescriptionSource source={work?.descriptionSource ?? null} />
+          </div>
         ) : null}
-        <DescriptionSource source={work?.descriptionSource ?? null} />
       </div>
 
       <LogProgress

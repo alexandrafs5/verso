@@ -201,7 +201,7 @@ export class CatalogService {
     const local = await this.repo.findWorkByOlKey(parsed.key);
     if (local && canView(local, userId)) return this.localDetail(userId, local, locale);
 
-    // Both sources at once: the second one never fails and adds no wait of its own.
+    // Both sources at once. The second one never fails and gives up after 3 s.
     const [work, extra] = await Promise.all([
       mapCatalogErrors(() => this.provider.getWork(parsed.key)),
       this.enrichment.findWork(parsed.key, locale),
