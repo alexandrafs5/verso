@@ -11,6 +11,20 @@ import {
   WEB_URL,
 } from './support/env';
 
+/**
+ * E2E_PROD=1 runs the suite on the production build (compiled API and `next start`), as CI does.
+ * The API keeps NODE_ENV=development: production refuses SMTP and the fake catalog.
+ */
+const prod = process.env['E2E_PROD'] === '1';
+
+const apiCommand = prod
+  ? 'pnpm --filter @verso/api build && pnpm --filter @verso/api start'
+  : 'pnpm --filter @verso/api exec node --import @swc-node/register/esm-register src/main.ts';
+
+const webCommand = prod
+  ? `pnpm --filter @verso/web build && pnpm --filter @verso/web exec next start --port ${WEB_PORT}`
+  : `pnpm --filter @verso/web exec next dev --port ${WEB_PORT}`;
+
 const apiEnv = {
   NODE_ENV: 'development',
   PORT: String(API_PORT),
@@ -75,19 +89,18 @@ export default defineConfig({
       timeout: 15_000,
     },
     {
-      command:
-        'node support/prepare-db.mjs && pnpm --filter @verso/api exec node --import @swc-node/register/esm-register src/main.ts',
+      command: `node support/prepare-db.mjs && ${apiCommand}`,
       url: `${API_URL}/health`,
       env: { ...apiEnv, E2E_DATABASE_URL },
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: prod ? 300_000 : 120_000,
     },
     {
-      command: 'pnpm --filter @verso/web exec next dev --port ' + WEB_PORT,
+      command: webCommand,
       url: `${WEB_URL}/sign-in`,
       env: { API_URL, NEXT_DIST_DIR: '.next-e2e', NEXT_TELEMETRY_DISABLED: '1' },
       reuseExistingServer: false,
-      timeout: 180_000,
+      timeout: prod ? 600_000 : 180_000,
     },
   ],
 });
