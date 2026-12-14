@@ -3,6 +3,7 @@ import {
   type BookEnrichmentProvider,
   type EnrichedSeries,
   EnrichmentUnavailableError,
+  type SeriesMember,
 } from '../../infra/enrichment/book-enrichment-provider.js';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -85,6 +86,9 @@ import {
 const EMPTY_PAGE_LIMIT = 3;
 
 const WIKIDATA_SERIES_ID = /^wd:(Q\d{1,12})$/;
+
+/** Books of one series page: five Open Library searches at most. */
+const SERIES_MEMBER_LIMIT = 100;
 
 /** Pages of 20 works read for an author page. */
 const AUTHOR_WORK_PAGES = 3;
@@ -503,9 +507,16 @@ export class CatalogService {
     }
     if (!series) throw notFound();
 
-    const members = orderSeriesMembers(series.members);
-    const found = await this.worksByKey(members.map((member) => member.olWorkKey));
-    const listed = members.flatMap((member) => found.get(member.olWorkKey) ?? []);
+    const members = orderSeriesMembers(series.members).slice(0, SERIES_MEMBER_LIMIT);
+    const found = await this.worksByKey(members.flatMap((member) => member.olWorkKeys));
+    // One row per book: the first of its works Open Library lists.
+    const byKey = new Map<string, SeriesMember>();
+    const listed = members.flatMap((member) => {
+      const work = member.olWorkKeys.flatMap((key) => found.get(key) ?? [])[0];
+      if (!work) return [];
+      byKey.set(work.olWorkKey, member);
+      return [work];
+    });
     const { keep } = await this.sortOutNoise(userId, listed);
     if (keep.length === 0) throw notFound();
 
@@ -513,7 +524,6 @@ export class CatalogService {
       userId,
       keep.map((work) => ({ ...work, mergedKeys: [work.olWorkKey] })),
     );
-    const byKey = new Map(members.map((member) => [member.olWorkKey, member]));
     return {
       id,
       name: series.name,

@@ -109,7 +109,7 @@ pg-boss's built-in scheduler only runs while the process is awake, so **no busin
 | Brevo Free | 300 emails/day | A few per week | Single verified sender (the Verso Gmail address) |
 | GitHub Actions | Unlimited minutes for public repos | CI + hourly cron | Keep the repo public |
 | Open Library | Free, no key, asks for a descriptive User-Agent | Search and metadata | Cache responses in Postgres; batch imports at ~1 req/s |
-| Wikidata and Wikipedia | Free, no key, asks for a descriptive User-Agent | Work pages only | Cache 30 days; best effort, 3 s budget |
+| Wikidata and Wikipedia | Free, no key, asks for a descriptive User-Agent | Work and series pages | Cache 30 days; best effort, 3 s budget |
 
 If any free tier changes, each integration sits behind an interface (`EmailProvider`, `FileStorage`, `JobQueue`, `CatalogProvider`), so swapping a provider touches one class.
 
@@ -495,9 +495,9 @@ Implementations: `OpenLibraryProvider`, `WikimediaProvider`, `PgBossJobQueue`, `
 
 ### Wikimedia enrichment
 
-- Series (SPEC 64): a work with a Wikidata series (P179, number P1545) links to `wd:Q<n>` instead of the tag series. `GET /v1/series/wd:Q<n>` lists the members with an Open Library work id, numbered ones first and then by year (`domain/series-order.ts`), with titles, covers and authors from one Open Library `key:` search per 20 books. A member Open Library does not list is left out, and the noise rules apply. Unknown or empty series: 404; Wikidata down: 503 `CATALOG_UNAVAILABLE`. Without Wikidata data the tag series works as before.
 
 - SPEC 63, ADR-011: `BookEnrichmentProvider` (`WikimediaProvider`) completes `GET /v1/works/{ref}?locale=` for works with an Open Library key, matched by Wikidata P648 only. The Wikipedia summary in the locale replaces the description (`descriptionSource` carries the link), the Wikidata year replaces ours, and its genres are added only when ours give no chip (`domain/enrichment-merge.ts`). Calls run next to the Open Library one, share one 3 s budget, send the same `User-Agent` and never fail the request. Answers and misses are cached 30 days.
+- Series (SPEC 64): a work with a Wikidata series (P179, number P1545) links to `wd:Q<n>` instead of the tag series. `GET /v1/series/wd:Q<n>` lists the members with an Open Library work id, one row per book, at most 100, numbered ones first and then by year (`domain/series-order.ts`), with titles, covers and authors from one Open Library `key:` search per 20 books. A member Open Library does not list is left out, and the noise rules apply. Unknown or empty series: 404; Wikidata down: 503 `CATALOG_UNAVAILABLE`. Without Wikidata data the tag series works as before.
 
 ---
 
@@ -545,7 +545,7 @@ Conventions:
 | GET | `/v1/works/{ref}/editions?language=` | Edition selector |
 | GET | `/v1/works/{ref}/reviews?cursor=&limit=` | Public reviews of a work (SPEC 45, `reviews` module), newest first. 200 `{ items, nextCursor }`, each item `{ id, author: { username, name, image }, rating, body, containsSpoilers, createdAt, updatedAt }`; `rating` is the author's 0–100 or null; `containsSpoilers` is true when a public review never answered. A review shows only when `ProfileAccessPolicy.canShowOnWorkPage` is true (review PUBLIC, book neither hidden nor archived, author profile PUBLIC); follower status gives no exception. `limit` 1–30, default 10; the cursor is opaque (400 `INVALID_CURSOR` when malformed). A work nobody saved answers an empty page and persists nothing; invalid ref 400 `INVALID_REF`, unknown or unviewable local work 404 `CATALOG_NOT_FOUND`; 401 without a session |
 | GET | `/v1/authors/{ref}` | Author page with `works`, and `moreWorks`: collections and omnibus volumes (SPEC 62) |
-| GET | `/v1/series/{id}` | Series page. `id` is a UUID (local series) or `ol:<name>` (derived from Open Library subjects) |
+| GET | `/v1/series/{id}` | Series page. `id` is a UUID (local series), `ol:<name>` (derived from Open Library subjects) or `wd:Q<n>` (Wikidata, SPEC 64) |
 | GET | `/v1/isbn/{isbn}` | Barcode scan → work ref |
 | POST | `/v1/books/manual` | Create a manual book (SPEC 50, `ManualBookService` in the `catalog` module). Body `{ title, authors[1-10], pageCount?, isbn?, publisher?, year?, language?, description?, genres? (slugs of the fixed list, max 5), series? { name, position? }, coverPath? }`. One transaction creates a `Work` (`source` MANUAL, `catalogStatus` PRIVATE, `reviewStatus` PENDING, `createdById` the caller), one `Edition` (`format` OTHER), a new `Author` row per name and a new `Series` row for a series name (no matching by name). A valid ISBN-10 is stored with its ISBN-13. 201 `{ workRef, editionRef }` (bare UUIDs). 400 `VALIDATION_ERROR` or `INVALID_ISBN`; 403 `FORBIDDEN` for a `coverPath` that is not under `covers/{callerId}/`; 409 `MANUAL_ISBN_TAKEN`; 401 without a session. The creator reads and adds it (`canView`); everyone else gets 404 `CATALOG_NOT_FOUND`, and search never lists it. `writes` bucket |
 | POST | `/v1/books/manual/cover-upload-url` | Signed cover upload (SPEC 50). Body `{ contentType (image/jpeg, image/png or image/webp), size (up to 2 MiB) }`. 200 `{ path, uploadUrl, token }` with `path` `covers/{userId}/{uuid}.{jpg|png|webp}`; 503 `STORAGE_UNAVAILABLE` when storage is not configured. `writes` bucket |

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { orderSeriesMembers } from './series-order';
 
 const member = (olWorkKey: string, position: number | null, year: number | null) => ({
-  olWorkKey,
+  olWorkKeys: [olWorkKey],
   position,
   year,
 });
@@ -17,6 +17,13 @@ describe('orderSeriesMembers', () => {
       member('early', null, 2001),
       member('one', 1, 1997),
     ]);
-    expect(out.map((m) => m.olWorkKey)).toEqual(['half', 'one', 'two', 'early', 'late', 'undated']);
+    expect(out.map((m) => m.olWorkKeys[0])).toEqual([
+      'half',
+      'one',
+      'two',
+      'early',
+      'late',
+      'undated',
+    ]);
   });
 });

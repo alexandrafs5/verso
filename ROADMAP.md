@@ -64,7 +64,7 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7 (SPEC 23).
 - [x] **M4.6** Archive, restore, delete permanently (dialog of S8, opened from the S7 card menu and the work page until S8 exists); Settings → Data → archived books (SPEC 24).
 
-Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") and series stored in our own tables.
+Deferred to the end of F1 or F1.5 (SPEC 20): series stored in our own tables (positions came in M13.3).
 
 **Done when:** you can add books in any status, organize them with tags, and archive or delete them.
 

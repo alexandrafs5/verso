@@ -51,6 +51,9 @@ describe('refs', () => {
     expect(seriesIdSchema.safeParse(`ol:${'a'.repeat(121)}`).success).toBe(false);
     expect(seriesIdSchema.safeParse(`ol:a${String.fromCharCode(7)}b`).success).toBe(false);
     expect(seriesIdSchema.safeParse('not-a-series').success).toBe(false);
+    expect(seriesIdSchema.safeParse('wd:Q8337').success).toBe(true);
+    expect(seriesIdSchema.safeParse('wd:8337').success).toBe(false);
+    expect(seriesIdSchema.safeParse('wd:Q1} ?x').success).toBe(false);
   });
 });
 

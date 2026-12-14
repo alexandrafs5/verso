@@ -317,9 +317,9 @@ test.describe('Wikidata series (S3, S6)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Lantern Cycle' })).toBeVisible();
     const books = page.getByRole('region', { name: 'Books in this series' }).getByRole('listitem');
     await expect(books).toHaveCount(2);
-    await expect(books.nth(0)).toContainText('1');
+    await expect(books.nth(0).getByText('1', { exact: true })).toBeVisible();
     await expect(books.nth(0)).toContainText('The Lighthouse Keeper');
-    await expect(books.nth(1)).toContainText('2');
+    await expect(books.nth(1).getByText('2', { exact: true })).toBeVisible();
     await expect(books.nth(1)).toContainText('Middlemarch');
   });
 

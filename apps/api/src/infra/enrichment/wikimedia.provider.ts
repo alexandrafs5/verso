@@ -35,6 +35,7 @@ const memberResultSchema = z.object({
   results: z.object({
     bindings: z.array(
       z.object({
+        item: z.object({ value: z.string() }),
         name: z.object({ value: z.string() }),
         ol: z.object({ value: z.string() }),
         ordinal: bindingSchema,
@@ -48,7 +49,7 @@ const seriesSchema = z.object({
   name: z.string(),
   members: z.array(
     z.object({
-      olWorkKey: z.string(),
+      olWorkKeys: z.array(z.string()),
       position: z.number().nullable(),
       year: z.number().nullable(),
     }),
@@ -92,9 +93,10 @@ const toYear = (dates: (string | undefined)[]): number | null => {
 const inEnglish = (label: string): string =>
   `FILTER(LANG(${label}) = "en" || LANG(${label}) = "mul")`;
 
-const seriesQuery = (seriesId: string): string => `SELECT ?name ?ol ?ordinal ?date WHERE {
+const seriesQuery = (seriesId: string): string => `SELECT ?item ?name ?ol ?ordinal ?date WHERE {
   wd:${seriesId} rdfs:label ?name ${inEnglish('?name')}
   ?item p:P179 ?statement . ?statement ps:P179 wd:${seriesId} . ?item wdt:P648 ?ol .
+  FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }
   OPTIONAL { ?statement pq:P1545 ?ordinal }
   OPTIONAL { ?item wdt:P577 ?date }
 }`;
@@ -107,6 +109,7 @@ const workQuery = (
   OPTIONAL { ?item wdt:P136 ?genre . ?genre rdfs:label ?genreLabel FILTER(LANG(?genreLabel) = "en") }
   OPTIONAL {
     ?item p:P179 ?statement . ?statement ps:P179 ?series .
+    FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }
     ?series rdfs:label ?seriesLabel ${inEnglish('?seriesLabel')}
     OPTIONAL { ?statement pq:P1545 ?ordinal }
   }
@@ -176,13 +179,13 @@ export class WikimediaProvider implements BookEnrichmentProvider {
     const rows = body.results.bindings.filter((row) => /^OL\d+W$/.test(row.ol.value));
     const first = rows[0];
     if (!first) return null;
-    const keys = [...new Set(rows.map((row) => row.ol.value))];
+    const items = [...new Set(rows.map((row) => row.item.value))];
     return {
       name: first.name.value,
-      members: keys.map((key) => {
-        const own = rows.filter((row) => row.ol.value === key);
+      members: items.map((item) => {
+        const own = rows.filter((row) => row.item.value === item);
         return {
-          olWorkKey: key,
+          olWorkKeys: [...new Set(own.map((row) => row.ol.value))].sort(),
           position:
             own.map((row) => toPosition(row.ordinal?.value)).find((n) => n !== null) ?? null,
           year: toYear(own.map((row) => row.date?.value)),
@@ -203,7 +206,7 @@ export class WikimediaProvider implements BookEnrichmentProvider {
     const rows = all.filter((row) => row.item.value === all[0]?.item.value);
     if (rows.length === 0) return null;
 
-    // A numbered series first; then the lowest id, so the choice never changes between reads.
+    // A numbered series first; then by id, so the choice never changes between reads.
     const series = rows
       .flatMap((row) =>
         row.series && row.seriesLabel

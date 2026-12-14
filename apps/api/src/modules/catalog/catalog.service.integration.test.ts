@@ -712,14 +712,16 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       enrichment.series.set('Q5', {
         name: 'Comala',
         members: [
-          { olWorkKey: 'OL3W', position: null, year: 1990 },
-          { olWorkKey: 'OL2W', position: 2, year: null },
-          { olWorkKey: 'OL9W', position: 3, year: null },
-          { olWorkKey: 'OL1W', position: 1, year: 1955 },
+          { olWorkKeys: ['OL3W'], position: null, year: 1990 },
+          // The same book twice in Open Library gives one row.
+          { olWorkKeys: ['OL2W', 'OL4W'], position: 2, year: null },
+          { olWorkKeys: ['OL9W'], position: 3, year: null },
+          { olWorkKeys: ['OL1W'], position: 1, year: 1955 },
         ],
       });
       const row = (key: string) => ({ ...searchResult(key, `Book ${key}`), editionCount: 1 });
-      provider.canned.set(worksByKeyQuery(['OL1W', 'OL2W', 'OL9W', 'OL3W']), [
+      provider.canned.set(worksByKeyQuery(['OL1W', 'OL2W', 'OL4W', 'OL9W', 'OL3W']), [
+        row('OL4W'),
         row('OL3W'),
         row('OL1W'),
         row('OL2W'),

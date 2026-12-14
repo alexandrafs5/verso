@@ -13,7 +13,8 @@ export type WorkEnrichment = {
 };
 
 export type SeriesMember = {
-  olWorkKey: string;
+  /** Open Library works of this one book. It often has more than one. */
+  olWorkKeys: string[];
   /** Number in the series; decimals such as 0.5 happen. */
   position: number | null;
   year: number | null;

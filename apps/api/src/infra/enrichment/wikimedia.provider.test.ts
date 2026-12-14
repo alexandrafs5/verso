@@ -79,7 +79,8 @@ describe('WikimediaProvider', () => {
   });
 
   it('lists the books of a series, once each, with numbers and years', async () => {
-    const member = (ol: string, extra: Record<string, unknown> = {}) => ({
+    const member = (ol: string, extra: Record<string, unknown> = {}, item = ol) => ({
+      item: value(item),
       name: value('Harry Potter'),
       ol: value(ol),
       ...extra,
@@ -90,13 +91,14 @@ describe('WikimediaProvider', () => {
         member('OL2W', { ordinal: value('0.5'), date: value('2007-01-01T00:00:00Z') }),
         member('OL3W', { ordinal: value('1-3') }),
         member('OL4M', { ordinal: value('4') }),
+        member('OL5W', {}, 'OL2W'),
       ),
     );
     const expected = {
       name: 'Harry Potter',
       members: [
-        { olWorkKey: 'OL2W', position: 0.5, year: 2007 },
-        { olWorkKey: 'OL3W', position: null, year: null },
+        { olWorkKeys: ['OL2W', 'OL5W'], position: 0.5, year: 2007 },
+        { olWorkKeys: ['OL3W'], position: null, year: null },
       ],
     };
     await expect(provider.listSeries('Q8337')).resolves.toEqual(expected);

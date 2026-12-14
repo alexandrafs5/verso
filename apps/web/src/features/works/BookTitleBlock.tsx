@@ -2,7 +2,7 @@
 
 import type { WorkDetail } from '@verso/shared';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { authorHref, seriesHref } from '@/features/catalog/hrefs';
 import { AUTHORS_SHOWN } from '@/lib/use-author-line';
@@ -20,6 +20,7 @@ type BookTitleBlockProps = {
 /** Title, authors, series, year and genres: the head of S3 and S8 (design prototype). */
 export function BookTitleBlock({ title, subtitle, authors, work }: BookTitleBlockProps) {
   const t = useTranslations('work');
+  const format = useFormatter();
   const series = work?.series ?? null;
   const year = work?.firstPublishYear ?? null;
   const hasGenres = (work?.genres.length ?? 0) > 0;
@@ -68,7 +69,7 @@ export function BookTitleBlock({ title, subtitle, authors, work }: BookTitleBloc
             >
               {series.position === null
                 ? t('seriesPart', { name: series.name })
-                : t('seriesBook', { position: series.position, name: series.name })}
+                : t('seriesBook', { position: format.number(series.position), name: series.name })}
             </Link>
           ) : null}
         </div>
