@@ -1,0 +1,51 @@
+import { mapWorkGenres, type WorkDetail } from '@verso/shared';
+import { describe, expect, it } from 'vitest';
+import { applyEnrichment } from './enrichment-merge';
+
+const detail: WorkDetail = {
+  ref: 'ol:OL1W',
+  title: 'The Great Gatsby',
+  subtitle: null,
+  description: 'From Open Library.',
+  descriptionSource: null,
+  firstPublishYear: 1920,
+  coverUrl: null,
+  authors: [],
+  genres: [],
+  series: null,
+  source: 'OPEN_LIBRARY',
+  libraryStatus: null,
+};
+const summary = { text: 'Una novela.', url: 'https://es.wikipedia.org/wiki/X' };
+const extra = { year: 1925, genres: ['historical novel', 'tragedy'], summary };
+
+describe('applyEnrichment', () => {
+  it('leaves the work as it is without a match', () => {
+    expect(applyEnrichment(detail, null)).toBe(detail);
+  });
+
+  it('takes the summary with its source, and the year', () => {
+    expect(applyEnrichment(detail, extra)).toMatchObject({
+      description: 'Una novela.',
+      descriptionSource: { name: 'WIKIPEDIA', url: summary.url },
+      firstPublishYear: 1925,
+    });
+  });
+
+  it('keeps our text and year when the source has none', () => {
+    const out = applyEnrichment(detail, { year: null, genres: [], summary: null });
+    expect(out).toMatchObject({
+      description: 'From Open Library.',
+      descriptionSource: null,
+      firstPublishYear: 1920,
+    });
+  });
+
+  it('adds a genre of the fixed list only when ours give no chip', () => {
+    expect(mapWorkGenres(applyEnrichment(detail, extra).genres).map((c) => c.slug)).toEqual([
+      'historical-fiction',
+    ]);
+    const own = { ...detail, genres: ['Romance'] };
+    expect(applyEnrichment(own, extra).genres).toEqual(['Romance']);
+  });
+});

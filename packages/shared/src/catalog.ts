@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { libraryStatusSchema } from './library';
+import { localeSchema } from './me';
 import { authorRefSchema, editionRefSchema, UUID_RE, workRefSchema } from './refs';
 
 export const EDITION_FORMATS = ['PAPERBACK', 'HARDCOVER', 'EBOOK', 'OTHER'] as const;
@@ -45,6 +46,9 @@ export const editionsQuerySchema = z.object({
     .optional(),
 });
 
+/** The reader's language, for the texts that exist in more than one (SPEC 63). */
+export const workQuerySchema = z.object({ locale: localeSchema.default('en') });
+
 export const authorLinkSchema = z.object({
   ref: authorRefSchema,
   name: z.string(),
@@ -71,6 +75,8 @@ export const workDetailSchema = z.object({
   title: z.string(),
   subtitle: z.string().nullable(),
   description: z.string().nullable(),
+  /** Set when the description comes from Wikipedia: its licence asks for the link (SPEC 63). */
+  descriptionSource: z.object({ name: z.literal('WIKIPEDIA'), url: z.string().url() }).nullable(),
   firstPublishYear: z.number().int().nullable(),
   coverUrl: z.string().nullable(),
   authors: z.array(authorLinkSchema),
@@ -131,6 +137,7 @@ export const searchBooksResponseSchema = z.object({
 export type WorkRef = z.infer<typeof workRefSchema>;
 export type AuthorRef = z.infer<typeof authorRefSchema>;
 export type SearchBooksQuery = z.infer<typeof searchBooksQuerySchema>;
+export type WorkQuery = z.infer<typeof workQuerySchema>;
 export type EditionsQuery = z.infer<typeof editionsQuerySchema>;
 export type AuthorLink = z.infer<typeof authorLinkSchema>;
 export type WorkSummary = z.infer<typeof workSummarySchema>;

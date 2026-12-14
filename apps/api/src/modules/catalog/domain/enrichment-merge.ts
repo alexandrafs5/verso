@@ -1,0 +1,24 @@
+import { mapWorkGenres, type WorkDetail } from '@verso/shared';
+import type { WorkEnrichment } from '../../../infra/enrichment/book-enrichment-provider.js';
+
+/** The same cap as the Open Library subjects (SPEC 18). */
+const MAX_GENRES = 30;
+
+/**
+ * Which value wins between the catalog and the second source (SPEC 63): its summary and year
+ * replace ours; its genres count only when ours give no chip.
+ */
+export function applyEnrichment(detail: WorkDetail, extra: WorkEnrichment | null): WorkDetail {
+  if (!extra) return detail;
+  const added =
+    mapWorkGenres(detail.genres).length === 0
+      ? mapWorkGenres(extra.genres).flatMap((chip) => (chip.slug ? [chip.subject] : []))
+      : [];
+  return {
+    ...detail,
+    description: extra.summary?.text ?? detail.description,
+    descriptionSource: extra.summary ? { name: 'WIKIPEDIA', url: extra.summary.url } : null,
+    firstPublishYear: extra.year ?? detail.firstPublishYear,
+    genres: [...added, ...detail.genres].slice(0, MAX_GENRES),
+  };
+}

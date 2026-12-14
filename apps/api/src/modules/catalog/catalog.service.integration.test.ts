@@ -12,6 +12,7 @@ import type {
 import { mapSearchDoc } from '../../infra/catalog/open-library-mappers.js';
 import { loadFixture } from '../../infra/catalog/test-fixtures.js';
 import { InMemoryCatalogProvider } from '../../infra/catalog/in-memory-catalog.provider.js';
+import { InMemoryEnrichmentProvider } from '../../infra/enrichment/in-memory-enrichment.provider.js';
 import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LibraryStatusRepository } from '../library/library-status.repository.js';
@@ -103,9 +104,16 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
     await close();
   });
 
+  let enrichment: InMemoryEnrichmentProvider;
   const fresh = () => {
     provider = new RecordingProvider();
-    service = new CatalogService(new CatalogRepository(prisma), provider, libraryStatus(prisma));
+    enrichment = new InMemoryEnrichmentProvider();
+    service = new CatalogService(
+      new CatalogRepository(prisma),
+      provider,
+      libraryStatus(prisma),
+      enrichment,
+    );
   };
 
   describe('searchBooks', () => {
@@ -514,6 +522,7 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
         new CatalogRepository(prisma),
         provider,
         new LibraryStatusService(repo, new ReadingService(readingRepo)),
+        enrichment,
       );
       const first = await inLibrary(userId);
       const second = await inLibrary(userId);
@@ -685,6 +694,28 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       birthYear: null,
       deathYear: null,
       photoUrl: null,
+    });
+
+    it('completes an Open Library work in the asked language', async () => {
+      fresh();
+      provider.addWork(olWork(['OL1A'])).addAuthor(olAuthor('OL1A', 'Juan Rulfo'));
+      enrichment.addWork('OL1W', 'es', {
+        year: 1954,
+        genres: ['novel', 'ghost story', 'horror fiction'],
+        summary: { text: 'Una novela.', url: 'https://es.wikipedia.org/wiki/Pedro' },
+      });
+
+      expect(await service.getWork(userId, 'ol:OL1W', 'es')).toMatchObject({
+        description: 'Una novela.',
+        descriptionSource: { name: 'WIKIPEDIA', url: 'https://es.wikipedia.org/wiki/Pedro' },
+        firstPublishYear: 1954,
+        genres: ['Fiction', 'Horror'],
+      });
+      expect(await service.getWork(userId, 'ol:OL1W')).toMatchObject({
+        description: 'A novel.',
+        descriptionSource: null,
+        firstPublishYear: 1955,
+      });
     });
 
     it('serves an unpersisted Open Library work with author names and writes nothing', async () => {

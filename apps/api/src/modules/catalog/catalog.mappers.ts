@@ -51,6 +51,7 @@ export function localWorkToDetail(row: WorkRow): WorkDetail {
     title: row.title,
     subtitle: row.subtitle,
     description: row.description,
+    descriptionSource: null,
     firstPublishYear: row.firstPublishYear,
     coverUrl: null,
     authors: localAuthors(row),
@@ -93,6 +94,7 @@ export function externalWorkToDetail(work: ExternalWork, authors: AuthorLink[]):
     subtitle: work.subtitle,
     // Open Library descriptions carry Markdown; the cache stores them raw, so clean on the way out.
     description: plainDescription(work.description),
+    descriptionSource: null,
     firstPublishYear: work.firstPublishYear,
     coverUrl: work.coverUrl,
     authors,

@@ -189,6 +189,14 @@ describe('Catalog endpoints (HTTP, real Postgres, fake provider)', () => {
     }
   });
 
+  it('accepts a supported locale on a work and rejects any other', async () => {
+    const { cookie } = await createSession();
+    const ok = await get('/works/ol:OL1W?locale=es', cookie);
+    expect(ok.status).toBe(200);
+    expect(workDetailSchema.parse(ok.body).descriptionSource).toBeNull();
+    expectProblem(await get('/works/ol:OL1W?locale=fr', cookie), 400, 'VALIDATION_ERROR');
+  });
+
   it('searches books and validates the query', async () => {
     const { cookie } = await createSession();
     const ok = await get('/search/books?q=Pedro', cookie);

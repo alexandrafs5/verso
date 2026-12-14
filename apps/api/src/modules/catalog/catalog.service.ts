@@ -1,6 +1,11 @@
+import {
+  BOOK_ENRICHMENT_PROVIDER,
+  type BookEnrichmentProvider,
+} from '../../infra/enrichment/book-enrichment-provider.js';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type AuthorDetail,
+  type Locale,
   type AuthorLink,
   type EditionDto,
   ErrorCode,
@@ -54,6 +59,7 @@ import {
 } from './domain/catalog-ref.js';
 import { plainDescription } from './domain/description-text.js';
 import { rankEditions } from './domain/edition-rank.js';
+import { applyEnrichment } from './domain/enrichment-merge.js';
 import { classifyTitle, type NoiseVerdict } from './domain/noise.js';
 import { sortByReleaseYear } from './domain/release-order.js';
 import {
@@ -125,6 +131,7 @@ export class CatalogService {
     @Inject(CatalogRepository) private readonly repo: CatalogRepository,
     @Inject(CATALOG_PROVIDER) private readonly provider: CatalogProvider,
     @Inject(LibraryStatusService) private readonly library: LibraryStatusService,
+    @Inject(BOOK_ENRICHMENT_PROVIDER) private readonly enrichment: BookEnrichmentProvider,
   ) {}
 
   // Account deletion (SPEC 59). Read the ids before the user row goes: it clears the creator.
@@ -180,34 +187,39 @@ export class CatalogService {
     };
   }
 
-  async getWork(userId: string, ref: string): Promise<WorkDetail> {
+  async getWork(userId: string, ref: string, locale: Locale = 'en'): Promise<WorkDetail> {
     const parsed = parseRef(ref, 'W');
     if (!parsed) throw invalidRef();
 
     if (parsed.kind === 'local') {
       const row = await this.repo.findWorkById(parsed.id);
       if (!row || !canView(row, userId)) throw notFound();
-      return this.localDetail(userId, row);
+      return this.localDetail(userId, row, locale);
     }
 
     // A work persisted earlier wins over Open Library, and the web gets its local id.
     const local = await this.repo.findWorkByOlKey(parsed.key);
-    if (local && canView(local, userId)) return this.localDetail(userId, local);
+    if (local && canView(local, userId)) return this.localDetail(userId, local, locale);
 
-    const work = await mapCatalogErrors(() => this.provider.getWork(parsed.key));
+    // Both sources at once: the second one never fails and adds no wait of its own.
+    const [work, extra] = await Promise.all([
+      mapCatalogErrors(() => this.provider.getWork(parsed.key)),
+      this.enrichment.findWork(parsed.key, locale),
+    ]);
     const authors = await this.resolveAuthors(work.authorKeys);
-    return externalWorkToDetail(work, authors);
+    return applyEnrichment(externalWorkToDetail(work, authors), extra);
   }
 
   /** A saved work, with the viewer's status. Open Library works keep their provider data. */
-  private async localDetail(userId: string, row: WorkRow): Promise<WorkDetail> {
-    const [detail, matches] = await Promise.all([
+  private async localDetail(userId: string, row: WorkRow, locale: Locale): Promise<WorkDetail> {
+    const [detail, extra, matches] = await Promise.all([
       row.olWorkKey
         ? this.withProviderData(row.id, row.olWorkKey, localWorkToDetail(row))
         : localWorkToDetail(row),
+      row.olWorkKey ? this.enrichment.findWork(row.olWorkKey, locale) : null,
       this.library.find(userId, { workIds: [row.id] }),
     ]);
-    return { ...detail, libraryStatus: matches.forWork(row.id) };
+    return { ...applyEnrichment(detail, extra), libraryStatus: matches.forWork(row.id) };
   }
 
   /** Never fails the request: without the provider the page shows the local data. */

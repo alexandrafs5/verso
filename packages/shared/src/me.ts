@@ -29,6 +29,7 @@ export const progressStyleSchema = z.enum(PROGRESS_STYLES);
 export const visibilitySchema = z.enum(VISIBILITIES);
 export type Visibility = z.infer<typeof visibilitySchema>;
 export const localeSchema = z.enum(LOCALES);
+export type Locale = (typeof LOCALES)[number];
 export const themeSchema = z.enum(THEMES);
 
 export const settingsSchema = z.object({
