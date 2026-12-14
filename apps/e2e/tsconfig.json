@@ -1,0 +1,6 @@
+{
+  "extends": "@verso/config/tsconfig.node.json",
+  // "DOM" types the callbacks that Playwright runs inside the browser (page.evaluate).
+  "compilerOptions": { "noEmit": true, "lib": ["ES2023", "DOM"] },
+  "include": ["**/*.ts"]
+}

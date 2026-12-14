@@ -1,0 +1,36 @@
+name: Cron tick
+
+# Render Free sleeps, so no business schedule can depend on the API process.
+# This hourly call wakes the API and lets it enqueue whatever is due (ARCHITECTURE §2, ADR-009).
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the tick endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ secrets.API_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$API_URL" ]; then
+            echo "Set the CRON_SECRET and API_URL repository secrets." >&2
+            exit 1
+          fi
+          # The first attempt may hit a cold start (up to ~1 minute), so retry on any failure.
+          curl --silent --show-error --fail-with-body \
+            --request POST \
+            --header "x-cron-secret: $CRON_SECRET" \
+            --retry 5 --retry-all-errors --retry-delay 15 \
+            --max-time 90 \
+            "${API_URL%/}/internal/cron/tick"

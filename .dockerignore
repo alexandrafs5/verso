@@ -1,0 +1,14 @@
+.git
+.claude
+.turbo
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.next
+**/.next-e2e
+**/.turbo
+**/dist
+**/coverage
+**/playwright-report
+**/test-results

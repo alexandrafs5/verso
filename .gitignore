@@ -6,3 +6,7 @@ node_modules/
 dist/
 .turbo/
 coverage/
+next-env.d.ts
+.next-e2e/
+playwright-report/
+test-results/

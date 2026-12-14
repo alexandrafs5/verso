@@ -1,0 +1,12 @@
+node_modules
+.next
+.next-e2e
+playwright-report
+test-results
+dist
+.turbo
+coverage
+pnpm-lock.yaml
+docs/design
+*.md
+apps/api/src/generated

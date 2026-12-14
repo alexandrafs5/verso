@@ -1,0 +1,229 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A pull request that only changes documents has nothing to build or test.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # A push to main or develop always runs everything.
+          if [ -z "$BASE_SHA" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE_SHA...HEAD")
+          if echo "$files" | grep -qvE '^(docs|specs|\.claude)/|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verso
+          POSTGRES_PASSWORD: verso
+          POSTGRES_DB: verso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verso -d verso"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://verso:verso@localhost:5432/verso
+      DIRECT_DATABASE_URL: postgresql://verso:verso@localhost:5432/verso
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else
+      # The API fails to boot without an email provider. SMTP is never contacted in tests (fake provider).
+      SMTP_URL: smtp://localhost:1025
+      EMAIL_FROM: Verso <no-reply@verso.local>
+      TURBO_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Apply migrations
+        run: pnpm --filter @verso/api db:deploy
+
+      - name: Test (unit + integration)
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # What the deploy does: production dependencies only, then the compiled API (SPEC 61).
+      # npm runs the script so that pnpm does not restore the development dependencies first.
+      - name: Start the compiled API in production mode
+        working-directory: apps/api
+        env:
+          NODE_ENV: production
+          PORT: '4000'
+          BETTER_AUTH_URL: http://localhost:3000
+          WEB_ORIGIN: http://localhost:3000
+          BREVO_API_KEY: ci-placeholder-never-called
+          CRON_SECRET: ci-only-cron-secret-not-used-anywhere-else
+          OPEN_LIBRARY_CONTACT: ci@verso.local
+        run: |
+          pnpm install --frozen-lockfile --prod
+          npm run start > "$RUNNER_TEMP/api.log" 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 \
+            http://localhost:4000/health || { cat "$RUNNER_TEMP/api.log"; exit 1; }
+
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Each shard has its own database and mailbox, and runs one worker (playwright.config.ts).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verso
+          POSTGRES_PASSWORD: verso
+          POSTGRES_DB: verso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verso -d verso"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: '1'
+          MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      E2E_PROD: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @verso/e2e exec playwright install --with-deps chromium
+
+      - name: End to end tests
+        run: pnpm --filter @verso/e2e exec playwright test --shard=${{ matrix.shard }}/3
+
+      - name: Upload the report and traces
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          retention-days: 7
+
+  # The image Render builds: it must migrate an empty database and answer /health (SPEC 66).
+  docker:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verso
+          POSTGRES_PASSWORD: verso
+          POSTGRES_DB: verso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verso -d verso"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker build --file apps/api/Dockerfile --tag verso-api .
+
+      # Placeholder secrets only. NODE_ENV=production comes from the image.
+      - name: Start the container
+        run: |
+          docker run --detach --name verso-api --network host \
+            --env PORT=4000 \
+            --env DATABASE_URL=postgresql://verso:verso@localhost:5432/verso \
+            --env DIRECT_DATABASE_URL=postgresql://verso:verso@localhost:5432/verso \
+            --env BETTER_AUTH_SECRET=ci-only-secret-not-used-anywhere-else \
+            --env BETTER_AUTH_URL=http://localhost:3000 \
+            --env WEB_ORIGIN=http://localhost:3000 \
+            --env BREVO_API_KEY=ci-placeholder-never-called \
+            --env 'EMAIL_FROM=Verso <no-reply@verso.local>' \
+            --env CRON_SECRET=ci-only-cron-secret-not-used-anywhere-else \
+            --env OPEN_LIBRARY_CONTACT=ci@verso.local \
+            verso-api
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 \
+            http://localhost:4000/health || { docker logs verso-api; exit 1; }
