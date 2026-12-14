@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
-// Regenerates the landing page screenshots (SPEC 58) on the e2e stack. Not a test run.
+// Regenerates the landing page (SPEC 58) and README (SPEC 67) screenshots on the e2e stack. Not a test run.
 export default defineConfig({
   ...base,
   testDir: './capture',
