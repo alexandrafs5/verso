@@ -1,6 +1,6 @@
 # SPEC 67 — README for recruiters
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 58, SPEC 66
 > **Date:** 2026-12-14
 > **Objective:** Replace the one-line README with a page that shows a recruiter what Verso is, how it is built and how to run it (ROADMAP M12.6).
@@ -52,13 +52,13 @@ This feature introduces no new data structures, no migration and no dependency.
 
 ## Acceptance criteria
 
-- [ ] `README.md` has the ten sections of the scope, in order.
-- [ ] `pnpm --filter @verso/e2e capture:readme` writes six PNGs to `docs/screenshots/`, and the README shows all of them.
-- [ ] No screenshot shows an error state, a skeleton, the Next.js indicator or the test wording of the fake catalog.
-- [ ] No screenshot and no README line holds real user data or a secret.
-- [ ] Every relative link in the README points to a file in the repository.
+- [x] `README.md` has the ten sections of the scope, in order.
+- [x] `pnpm --filter @verso/e2e capture:readme` writes six PNGs to `docs/screenshots/`, and the README shows all of them.
+- [x] No screenshot shows an error state, a skeleton, the Next.js indicator or the test wording of the fake catalog.
+- [x] No screenshot and no README line holds real user data or a secret.
+- [x] Every relative link in the README points to a file in the repository.
 - [ ] The Mermaid diagram renders on GitHub.
-- [ ] The run steps work on a fresh clone.
+- [x] The run steps work on a fresh clone.
 - [ ] `pnpm lint && pnpm typecheck && pnpm test` pass, and the CI jobs are green.
 
 ## Decisions

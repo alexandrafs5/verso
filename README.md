@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/alexandrafs5/verso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alexandrafs5/verso/actions/workflows/ci.yml)
 
-Verso is a personal reading platform: a library, reading progress and streaks, highlights, reviews, stats and reader profiles. It is a portfolio project built with production habits (typed contracts, layered backend, tests on every pull request) under one hard rule: it runs entirely on free tiers, with no credit card.
+Verso is a personal reading platform: a library, reading progress and streaks, highlights, reviews, stats and reader profiles. It is a portfolio project built with production habits (typed contracts, layered backend, tests on every code change) under one hard rule: it runs entirely on free tiers, with no credit card.
 
 ## Live demo
 
@@ -61,6 +61,7 @@ flowchart LR
   CRON["GitHub Actions<br/>hourly tick"]
 
   UI -->|same origin| WEB
+  UI -->|direct upload, signed URL| FILES
   WEB -->|rewrite| API
   API --> DB
   API --> FILES
@@ -100,7 +101,7 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 
-docker compose up -d          # Postgres and Mailpit
+docker compose up -d --wait   # Postgres and Mailpit
 pnpm --filter @verso/api db:generate
 pnpm db:migrate
 pnpm db:seed                  # genres and sample data; prints the sample sign-in
@@ -120,7 +121,7 @@ pnpm --filter @verso/e2e exec playwright install chromium   # once
 pnpm test:e2e                                           # browser tests, see apps/e2e/README.md
 ```
 
-Integration tests run against a real Postgres. Browser tests run the whole app against a fake catalog, without network access. CI runs lint, types, tests, the production build, the Playwright suite and a check of the API container image.
+Integration tests run against a real Postgres. Browser tests run the whole app against a fake catalog, without network access. On pull requests that change code, CI runs lint, types, tests, the production build, the Playwright suite and a check of the API container image.
 
 ## Decisions
 
@@ -148,4 +149,4 @@ Each one has its context and consequences in [docs/adr](docs/adr/README.md).
 - [docs/DEPLOY.md](docs/DEPLOY.md): production checklist.
 - [specs/](specs): one spec per piece of work.
 
-Work is spec-driven: each task gets a written spec that a person approves before an AI coding assistant implements it, and every pull request passes CI and review.
+Work is spec-driven: each task gets a written spec that a person approves before an AI coding assistant implements it, and every pull request is reviewed.
