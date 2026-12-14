@@ -121,7 +121,8 @@
     "visitorNav": "Visitor navigation",
     "signIn": "Sign in",
     "signUp": "Sign up",
-    "wakingUp": "Waking up the server. This can take up to a minute."
+    "wakingUp": "Waking up the server. This can take up to a minute.",
+    "skipToContent": "Skip to content"
   },
   "search": {
     "label": "Search books",
@@ -1648,5 +1649,41 @@
     "submit": "Delete my account",
     "deleting": "Deleting…",
     "failed": "We could not delete your account. Try again."
+  },
+  "titles": {
+    "home": "Home",
+    "library": "Library",
+    "book": "Book",
+    "search": "Search",
+    "work": "Book",
+    "author": "Author",
+    "series": "Series",
+    "stats": "Statistics",
+    "import": "Import from Goodreads",
+    "newBook": "Add a book manually",
+    "notifications": "Notifications",
+    "admin": "Manual books",
+    "adminBook": "Review manual book",
+    "account": "Account settings",
+    "data": "Data settings",
+    "delete": "Delete account",
+    "goal": "Yearly goal",
+    "preferences": "Preferences",
+    "privacy": "Privacy settings",
+    "profileSettings": "Profile settings",
+    "tags": "Tags",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "forgotPassword": "Forgot password",
+    "resetPassword": "Reset password",
+    "verifyEmail": "Verify your email",
+    "onboarding": "Set up your account",
+    "notFound": "Page not found"
+  },
+  "notFound": {
+    "heading": "Page not found",
+    "body": "This page does not exist, or you cannot see it.",
+    "home": "Go to Home",
+    "start": "Go to the start page"
   }
 }

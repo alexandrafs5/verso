@@ -61,7 +61,7 @@ export function ReadingCard({ book }: { book: HomeReadingItem }) {
         <Link
           href={bookHref(book.userBookId)}
           className={cn(
-            'rounded-(--radius-chip) font-serif text-2xl leading-[1.1] font-medium break-words text-foreground hover:text-accent-text',
+            'rounded-(--radius-chip) font-serif text-2xl leading-[1.1] font-medium break-words text-foreground hover:text-accent-text pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center',
             focusRing,
           )}
         >

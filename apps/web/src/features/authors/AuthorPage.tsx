@@ -9,6 +9,7 @@ import { isCatalogNotFound, isRateLimited } from '@/features/catalog/catalog-err
 import { AuthorHeader } from './AuthorHeader';
 import { AuthorWorksGrid } from './AuthorWorksGrid';
 import { useAuthor } from './use-author';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 // The shell already pads and centers the content (max 1200px).
 const PAGE = 'w-full';
@@ -43,6 +44,7 @@ function AuthorView({ authorRef }: { authorRef: string }) {
   const t = useTranslations('author');
   const router = useRouter();
   const author = useAuthor(authorRef);
+  useDocumentTitle(author.data?.name);
 
   if (author.isPending) return <AuthorSkeleton />;
 

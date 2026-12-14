@@ -226,7 +226,7 @@ function LogProgressContent({
                 max={today}
                 aria-invalid={dateError ? true : undefined}
                 aria-describedby={dateError ? `${dateId}-error` : undefined}
-                className="w-auto md:h-10"
+                className="w-auto md:pointer-fine:h-10"
                 {...register('date')}
               />
             </div>

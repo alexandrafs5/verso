@@ -121,7 +121,8 @@
     "visitorNav": "Navegación de visitante",
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
-    "wakingUp": "Despertando el servidor. Puede tardar hasta un minuto."
+    "wakingUp": "Despertando el servidor. Puede tardar hasta un minuto.",
+    "skipToContent": "Saltar al contenido"
   },
   "search": {
     "label": "Buscar libros",
@@ -1648,5 +1649,41 @@
     "submit": "Eliminar mi cuenta",
     "deleting": "Eliminando…",
     "failed": "No pudimos eliminar tu cuenta. Inténtalo de nuevo."
+  },
+  "titles": {
+    "home": "Inicio",
+    "library": "Biblioteca",
+    "book": "Libro",
+    "search": "Buscar",
+    "work": "Libro",
+    "author": "Autor",
+    "series": "Serie",
+    "stats": "Estadísticas",
+    "import": "Importar de Goodreads",
+    "newBook": "Añadir un libro a mano",
+    "notifications": "Notificaciones",
+    "admin": "Libros manuales",
+    "adminBook": "Revisar libro manual",
+    "account": "Ajustes de la cuenta",
+    "data": "Ajustes de datos",
+    "delete": "Eliminar cuenta",
+    "goal": "Objetivo anual",
+    "preferences": "Preferencias",
+    "privacy": "Ajustes de privacidad",
+    "profileSettings": "Ajustes del perfil",
+    "tags": "Etiquetas",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear cuenta",
+    "forgotPassword": "Contraseña olvidada",
+    "resetPassword": "Restablecer contraseña",
+    "verifyEmail": "Verifica tu correo",
+    "onboarding": "Configura tu cuenta",
+    "notFound": "Página no encontrada"
+  },
+  "notFound": {
+    "heading": "Página no encontrada",
+    "body": "Esta página no existe o no puedes verla.",
+    "home": "Ir a Inicio",
+    "start": "Ir a la portada"
   }
 }

@@ -28,7 +28,7 @@ export function ProfileAvatar({
       aria-hidden="true"
       className={cn(
         size,
-        'inline-flex shrink-0 items-center justify-center rounded-(--radius-round) bg-tobacco font-serif text-5xl leading-none text-[var(--cover-ink)]',
+        'inline-flex shrink-0 items-center justify-center rounded-(--radius-round) bg-(--tag-tobacco) font-serif text-5xl leading-none text-[var(--cover-ink)]',
         className,
       )}
     >

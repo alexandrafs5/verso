@@ -174,6 +174,23 @@ describe('TagsSettings: list and create', () => {
     expect(nameField()).toBeInvalid();
   });
 
+  it('returns the focus to the field after a click on the button', async () => {
+    open([], (store) => ({
+      'POST /api/v1/tags': (init) => {
+        const created = tag(1, bodyOf(init) as Pick<Tag, 'name' | 'color'>);
+        store.tags = [created];
+        return json(created, 201);
+      },
+    }));
+    await screen.findByRole('heading', { name: t.emptyHeading });
+
+    await userEvent.type(nameField(), 'Mouse');
+    await userEvent.click(screen.getByRole('button', { name: t.create }));
+
+    expect(await screen.findByDisplayValue('Mouse')).toBeVisible();
+    await waitFor(() => expect(nameField()).toHaveFocus());
+  });
+
   it('stops creating at 50 tags and says why', async () => {
     open(Array.from({ length: 50 }, (_, index) => tag(index + 1)));
 

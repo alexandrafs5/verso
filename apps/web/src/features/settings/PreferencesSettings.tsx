@@ -150,7 +150,7 @@ function PreferencesForm({ me }: { me: Me }) {
           disabled={disabled}
           aria-describedby="time-zone-hint"
           onChange={(event) => save({ timeZone: event.target.value })}
-          className="h-11 w-full rounded-(--radius-input) border border-border bg-surface px-3 text-base text-foreground hover:border-muted focus-visible:border-ring disabled:opacity-50 md:h-10 md:text-sm"
+          className="h-11 w-full rounded-(--radius-input) border border-border bg-surface px-3 text-base text-foreground hover:border-muted focus-visible:border-ring disabled:opacity-50 md:pointer-fine:h-10 md:text-sm"
         >
           {timeZones(settings.timeZone).map((zone) => (
             <option key={zone} value={zone}>

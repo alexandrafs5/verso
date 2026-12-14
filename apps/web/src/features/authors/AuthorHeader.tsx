@@ -23,7 +23,7 @@ function AuthorPhoto({ author }: { author: Pick<AuthorDetail, 'name' | 'photoUrl
     <div
       role="img"
       aria-label={t('photoAlt', { name: author.name })}
-      className="flex size-28 shrink-0 items-center justify-center rounded-full bg-tobacco font-serif text-[46px] font-medium text-(--cover-ink)"
+      className="flex size-28 shrink-0 items-center justify-center rounded-full bg-(--tag-tobacco) font-serif text-[46px] font-medium text-(--cover-ink)"
     >
       <span aria-hidden="true">{authorInitials(author.name)}</span>
     </div>

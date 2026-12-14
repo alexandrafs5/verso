@@ -170,7 +170,7 @@ export function TopBarSearch({ className }: { className?: string }) {
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className={cn(
-          'h-10 w-56 rounded-(--radius-input) border border-border bg-background pr-14 pl-9 text-sm text-foreground lg:w-[260px]',
+          'h-11 pointer-fine:h-10 w-56 rounded-(--radius-input) border border-border bg-background pr-14 pl-9 text-sm text-foreground lg:w-[260px]',
           'placeholder:text-muted hover:border-muted focus-visible:border-ring',
           'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring',
         )}

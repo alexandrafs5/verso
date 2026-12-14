@@ -21,6 +21,7 @@ import { useWork } from './use-work';
 import { useWorkEditions } from './use-work-editions';
 import { WorkReviews } from './WorkReviews';
 import { WorkInfo } from './WorkInfo';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 // The shell already pads and centers the content (max 1200px).
 const PAGE = 'w-full';
@@ -37,7 +38,7 @@ function WorkSkeleton() {
           <Skeleton className="h-5 w-1/3" />
           <Skeleton className="h-5 w-1/2" />
           {/* The add to library control. */}
-          <Skeleton className="h-11 w-52 md:h-10" />
+          <Skeleton className="h-11 w-52 md:pointer-fine:h-10" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
@@ -53,6 +54,7 @@ function WorkView({ workRef }: { workRef: string }) {
   const locale = useLocale();
   const router = useRouter();
   const work = useWork(workRef);
+  useDocumentTitle(work.data?.title);
   const editions = useWorkEditions(workRef);
   // The edition on screen. For a book in the library the choice is also saved.
   const [selectedRef, setSelectedRef] = useState<string | null>(null);

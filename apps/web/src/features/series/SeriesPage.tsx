@@ -13,6 +13,7 @@ import { authorHref, workHref } from '@/features/catalog/hrefs';
 import { LibraryControl } from '@/features/library/LibraryControl';
 import { cn } from '@/lib/utils';
 import { useSeries } from './use-series';
+import { useDocumentTitle } from '@/lib/use-document-title';
 
 // The shell already pads and centers the content (max 1200px).
 const PAGE = 'mx-auto w-full max-w-[880px]';
@@ -37,7 +38,7 @@ function SeriesSkeleton() {
                 </div>
               </div>
               <div className="pb-4 pl-[100px] md:pb-0 md:pl-0">
-                <Skeleton className="h-11 w-44 md:h-9 md:w-40" />
+                <Skeleton className="h-11 w-44 md:pointer-fine:h-9 md:w-40" />
               </div>
             </li>
           ))}
@@ -112,6 +113,7 @@ function SeriesView({ seriesId }: { seriesId: string }) {
   const t = useTranslations('series');
   const router = useRouter();
   const series = useSeries(seriesId);
+  useDocumentTitle(series.data?.name);
 
   if (series.isPending) return <SeriesSkeleton />;
 
@@ -161,7 +163,7 @@ function SeriesView({ seriesId }: { seriesId: string }) {
         <Link
           href={authorHref(author.ref)}
           className={cn(
-            'mt-2 inline-block rounded-sm text-[17px] text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground',
+            'mt-2 inline-block rounded-sm text-[17px] text-foreground pointer-coarse:py-2.5 underline decoration-border underline-offset-4 hover:decoration-foreground',
             focusRing,
           )}
         >

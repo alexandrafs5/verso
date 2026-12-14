@@ -63,7 +63,7 @@ function GoalSkeleton() {
       </p>
       <Skeleton className="h-[57px] w-55" />
       <Skeleton className="mt-3.5 mb-6 h-5 w-72 max-w-full" />
-      <Button type="button" disabled className="h-[42px] px-[18px] md:h-[42px]">
+      <Button type="button" disabled className="h-11 px-[18px] md:pointer-fine:h-[42px]">
         {t('save')}
       </Button>
     </div>
@@ -156,7 +156,7 @@ function GoalForm({ today }: { today: string }) {
           {t('saveFailed')}
         </p>
       ) : null}
-      <Button type="submit" disabled={!canSave} className="h-[42px] px-[18px] md:h-[42px]">
+      <Button type="submit" disabled={!canSave} className="h-11 px-[18px] md:pointer-fine:h-[42px]">
         {t('save')}
       </Button>
     </form>

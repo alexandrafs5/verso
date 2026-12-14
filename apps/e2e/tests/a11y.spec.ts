@@ -4,6 +4,7 @@ import { answerRequest } from '../support/follows';
 import { mutate } from '../support/http';
 import { csvFixture, startImport } from '../support/imports-api';
 import { followUser } from '../support/profile-api';
+import { fullTitle, openScreen, seedScreens } from '../support/screens';
 import { createOnboardedUser, newUser } from '../support/users';
 import {
   addAnnotation,
@@ -30,7 +31,14 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('auth screens', async ({ page }) => {
-      for (const path of ['/sign-in', '/sign-up', '/forgot-password']) {
+      for (const path of [
+        '/sign-in',
+        '/sign-up',
+        '/forgot-password',
+        '/reset-password',
+        '/reset-password?token=abc',
+        '/verify-email',
+      ]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await scan(page);
@@ -48,6 +56,23 @@ for (const scheme of ['light', 'dark'] as const) {
       await startImport(page.request, csvFixture('goodreads-fake-catalog.csv'));
       await page.reload();
       await expect(page.getByRole('heading', { name: 'Map your shelves' })).toBeVisible();
+      await scan(page);
+    });
+
+    test('author and series pages', async ({ page, user }) => {
+      void user;
+      await page.goto(`/works/${encodeURIComponent(WORKS.pride.ref)}`);
+      await page.getByRole('link', { name: 'Part of Jane Austen Novels' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Jane Austen Novels' }),
+      ).toBeVisible();
+      await expect(page).toHaveTitle('Jane Austen Novels · Verso');
+      await expect(page.getByRole('listitem').first()).toBeVisible();
+      await scan(page);
+
+      await page.goto(`/works/${encodeURIComponent(WORKS.dracula.ref)}`);
+      await page.getByRole('link', { name: 'Bram Stoker' }).first().click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Bram Stoker' })).toBeVisible();
       await scan(page);
     });
 
@@ -523,17 +548,134 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-// Known defect: WCAG 2.4.2 (A). Remove test.fail() once pages set a title (metadata in layouts).
-test('every page has a document title', async ({ page, user }) => {
-  test.fail();
-  void user;
-  for (const path of ['/sign-in', '/home', '/library', '/search', '/settings/tags']) {
-    await page.goto(path);
-    expect(await page.title(), `${path} has no <title>`).not.toBe('');
-  }
+test.describe('not found', () => {
+  test('a visitor gets a translated page with one heading and a way out', async ({ page }) => {
+    await page.goto('/no-such-page');
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found · Verso');
+    await scan(page);
+    await page.getByRole('link', { name: 'Go to the start page' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('a signed-in reader goes back to Home', async ({ page, user }) => {
+    void user;
+    await page.goto('/no-such-page');
+    await page.getByRole('link', { name: 'Go to Home' }).click();
+    await expect(page).toHaveURL(/\/home$/);
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES', colorScheme: 'dark' });
+
+    test('is translated', async ({ page }) => {
+      await page.goto('/no-such-page');
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Página no encontrada' }),
+      ).toBeVisible();
+      await scan(page);
+    });
+  });
+});
+
+test.describe('page titles', () => {
+  test('every screen has its own title', async ({ page, browser }) => {
+    test.setTimeout(420_000);
+    const screens = await seedScreens(page, browser);
+    const groups = [
+      [page, screens.signedIn],
+      [screens.visitorPage, screens.visitor],
+      [screens.onboardingPage, screens.onboarding],
+    ] as const;
+    for (const [target, list] of groups) {
+      for (const [path, title] of list) {
+        await openScreen(target, path);
+        await expect(target, path).toHaveTitle(fullTitle(title));
+      }
+    }
+    await screens.close();
+  });
+
+  test('every screen with a header offers the skip link first', async ({ page, browser }) => {
+    test.setTimeout(420_000);
+    const screens = await seedScreens(page, browser);
+    const withHeader = screens.visitor.filter(([path]) => path === '/' || path.startsWith('/u/'));
+    const groups = [
+      // An unknown address has no header, so nothing to skip.
+      [page, screens.signedIn.filter(([path]) => path !== '/no-such-page')],
+      [screens.visitorPage, withHeader],
+    ] as const;
+    for (const [target, list] of groups) {
+      for (const [path] of list) {
+        await openScreen(target, path);
+        // The order of the page, not a key press: /search puts the focus in its field.
+        const first = await target.evaluate(() =>
+          document
+            .querySelector('body a[href], body button, body input, body select, body textarea')
+            ?.textContent?.trim(),
+        );
+        expect(first, path).toBe('Skip to content');
+      }
+    }
+    await screens.close();
+  });
+
+  test('book, work, author and series pages are titled by name', async ({ page, user }) => {
+    void user;
+    const id = await addBook(page.request, WORKS.frankenstein, 'READ');
+    await page.goto(`/library/${id}`);
+    await expect(page).toHaveTitle('Frankenstein · Verso');
+    // Client-side navigation must not leave the old title behind.
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Library' })
+      .click();
+    await expect(page).toHaveTitle('Library · Verso');
+    await page.goto(`/works/${encodeURIComponent(WORKS.dracula.ref)}`);
+    await expect(page).toHaveTitle('Dracula · Verso');
+    await page.getByRole('link', { name: 'Bram Stoker' }).first().click();
+    await expect(page).toHaveTitle('Bram Stoker · Verso');
+  });
+
+  test('titles are in Spanish for a Spanish reader', async ({ page, user }) => {
+    void user;
+    await mutate(page.request, 'PATCH', '/api/v1/me/settings', { locale: 'es' });
+    await page.goto('/library');
+    await expect(page).toHaveTitle('Biblioteca · Verso');
+  });
 });
 
 test.describe('keyboard', () => {
+  test('the first Tab offers "Skip to content" and Enter moves focus past the header', async ({
+    page,
+    user,
+    browser,
+  }) => {
+    // Signed in, the profile swaps the visitor frame for the shell once the session loads, so
+    // the check waits for the account menu before it presses Tab.
+    const check = async (target: typeof page, path: string, ready: string, signedIn: boolean) => {
+      await target.goto(path);
+      await expect(target.getByRole('heading', { level: 1, name: ready })).toBeVisible();
+      if (signedIn) {
+        await expect(target.getByRole('button', { name: 'Account menu' })).toBeVisible();
+      }
+      await target.keyboard.press('Tab');
+      const skip = target.getByRole('link', { name: 'Skip to content' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      await target.keyboard.press('Enter');
+      await expect(target.locator('#content')).toBeFocused();
+    };
+    await check(page, '/library', 'Library', true);
+    await check(page, `/u/${user.username}`, user.name, true);
+
+    const guest = await (await browser.newContext()).newPage();
+    await check(guest, `/u/${user.username}`, user.name, false);
+    await check(guest, '/', 'Your library. Your ritual.', false);
+    await guest.context().close();
+  });
+
   test('sign-in is fully operable with the keyboard', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Email').focus();

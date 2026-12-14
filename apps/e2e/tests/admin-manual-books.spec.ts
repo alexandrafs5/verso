@@ -6,7 +6,7 @@ import { mutate } from '../support/http';
 import { notificationsOf, unreadCountOf } from '../support/notifications';
 import { otherReader, uniqueLabel } from '../support/readers';
 
-const NOT_FOUND = 'This page could not be found.';
+const NOT_FOUND = 'This page does not exist, or you cannot see it.';
 
 /** Opens the review page of a pending book from the queue, as a reader would. */
 async function openFromQueue(page: Page, title: string) {

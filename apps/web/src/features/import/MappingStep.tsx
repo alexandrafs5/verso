@@ -147,7 +147,7 @@ function TagColorPicker({ label, value, onChange }: TagColorPickerProps) {
         <label
           key={color}
           className={cn(
-            'inline-flex size-11 cursor-pointer items-center justify-center rounded-(--radius-round) border-2 md:size-9',
+            'inline-flex size-11 cursor-pointer items-center justify-center rounded-(--radius-round) border-2 md:pointer-fine:size-9',
             color === value ? 'border-foreground' : 'border-transparent hover:border-border',
             'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring',
           )}

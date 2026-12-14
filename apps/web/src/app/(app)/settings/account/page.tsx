@@ -1,4 +1,7 @@
 import { AccountSettings } from '@/features/settings/AccountSettings';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = pageMetadata('account');
 
 type AccountRouteProps = {
   searchParams: Promise<{ emailLink?: string; linkError?: string; error?: string }>;

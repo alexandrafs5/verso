@@ -17,7 +17,7 @@ type TopBarProps = {
 };
 
 const iconButton = cn(
-  'inline-flex size-11 items-center justify-center rounded-(--radius-button) text-foreground hover:bg-background md:size-10',
+  'inline-flex size-11 items-center justify-center rounded-(--radius-button) text-foreground hover:bg-background md:pointer-fine:size-10',
   focusRing,
 );
 
@@ -45,7 +45,7 @@ export function TopBar({ user, onSignOut }: TopBarProps) {
         <Link
           href="/home"
           className={cn(
-            'rounded-(--radius-chip) font-serif text-[28px] leading-none font-medium text-foreground italic md:w-[180px] md:text-[30px]',
+            'rounded-(--radius-chip) font-serif text-[28px] leading-none font-medium text-foreground italic pointer-coarse:py-2 md:w-[180px] md:text-[30px]',
             showBack && 'hidden md:block',
             focusRing,
           )}
@@ -62,7 +62,7 @@ export function TopBar({ user, onSignOut }: TopBarProps) {
                     href={href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative inline-flex items-center px-0.5 text-sm font-medium transition-colors duration-150',
+                      'relative inline-flex items-center justify-center px-0.5 text-sm pointer-coarse:min-w-11 font-medium transition-colors duration-150',
                       active ? 'text-foreground' : 'text-muted hover:text-foreground',
                       active &&
                         'after:absolute after:inset-x-0 after:bottom-[-1px] after:h-px after:bg-brass',

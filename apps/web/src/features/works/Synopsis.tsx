@@ -55,7 +55,7 @@ export function Synopsis({ text, readMoreLabel, readLessLabel, className }: Syno
           aria-controls={id}
           onClick={() => setExpanded((value) => !value)}
           className={cn(
-            'mt-2 inline-flex min-h-11 items-center text-sm text-accent-text underline-offset-4 hover:underline md:min-h-0',
+            'mt-2 inline-flex min-h-11 items-center text-sm text-accent-text underline-offset-4 hover:underline pointer-coarse:min-w-11 md:pointer-fine:min-h-0',
             focusRing,
           )}
         >

@@ -13,7 +13,7 @@ import { NotificationList } from './NotificationList';
 import { useNotifications, useUnreadCount } from './use-notifications';
 
 const iconButton = cn(
-  'relative inline-flex size-11 items-center justify-center rounded-(--radius-button) text-foreground hover:bg-background md:size-10',
+  'relative inline-flex size-11 items-center justify-center rounded-(--radius-button) text-foreground hover:bg-background md:pointer-fine:size-10',
   focusRing,
 );
 

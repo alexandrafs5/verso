@@ -21,10 +21,10 @@ export const buttonVariants = cva(
       },
       // Touch targets are >= 44px on mobile; compact on pointer-first widths.
       size: {
-        default: 'h-11 px-4 md:h-10',
-        sm: 'h-11 px-3 md:h-8',
+        default: 'h-11 px-4 md:pointer-fine:h-10',
+        sm: 'h-11 px-3 md:pointer-fine:h-8',
         lg: 'h-12 px-6',
-        icon: 'size-11 md:size-10',
+        icon: 'size-11 md:pointer-fine:size-10',
       },
     },
     defaultVariants: { variant: 'primary', size: 'default' },

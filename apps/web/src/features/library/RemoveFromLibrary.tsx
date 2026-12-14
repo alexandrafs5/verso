@@ -48,7 +48,10 @@ export function RemoveFromLibrary({
       {libraryStatus ? (
         <Link
           href={bookHref(libraryStatus.userBookId)}
-          className={cn('text-sm text-accent-text underline-offset-4 hover:underline', focusRing)}
+          className={cn(
+            'text-sm text-accent-text underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center',
+            focusRing,
+          )}
         >
           {tWork('goToMyBook')}
         </Link>

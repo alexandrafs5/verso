@@ -1,4 +1,7 @@
 import { SignInForm } from '@/features/auth/SignInForm';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = pageMetadata('signIn');
 
 export default async function SignInPage({
   searchParams,

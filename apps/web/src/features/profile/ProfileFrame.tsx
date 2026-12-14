@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react';
 import { VisitorBar } from '@/components/shell/VisitorBar';
 import { AppFrame } from '@/components/shell/AppFrame';
+import { CONTENT_ID, SkipLink } from '@/components/shell/SkipLink';
 import { RequireOnboarded } from '@/features/onboarding/RequireOnboarded';
 import { useSession } from '@/lib/auth-client';
 import { signInPath } from './profile-params';
@@ -26,8 +27,13 @@ export function ProfileFrame({ username, children }: { username: string; childre
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <SkipLink />
       <VisitorBar signInHref={signInPath(username)} />
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-12 md:pb-[72px]">
+      <main
+        id={CONTENT_ID}
+        tabIndex={-1}
+        className="outline-none mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-12 md:pb-[72px]"
+      >
         {children}
       </main>
     </div>

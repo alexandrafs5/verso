@@ -81,7 +81,7 @@ export function OnboardingShell({
           </div>
         ) : null}
 
-        <div className="mt-12 flex items-center justify-between gap-3 border-t border-border pt-6">
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
           <div>
             {step > 1 ? (
               <Button
@@ -95,7 +95,7 @@ export function OnboardingShell({
               </Button>
             ) : null}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {isOptionalStep(step) ? (
               <Button
                 type="button"

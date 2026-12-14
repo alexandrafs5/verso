@@ -85,7 +85,10 @@ export function TagFilter({ tags, selected, onChange }: TagFilterProps) {
       ) : null}
       <Link
         href={TAGS_HREF}
-        className={cn(linkClass, 'ml-auto inline-flex min-h-11 items-center text-sm md:min-h-8')}
+        className={cn(
+          linkClass,
+          'ml-auto inline-flex min-h-11 items-center text-sm md:pointer-fine:min-h-8',
+        )}
       >
         {t('manageTags')}
       </Link>

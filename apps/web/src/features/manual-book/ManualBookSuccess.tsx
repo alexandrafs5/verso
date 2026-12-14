@@ -54,7 +54,7 @@ export function ManualBookSuccess({
         <p className="text-sm text-muted">{authorLine(authors)}</p>
         <p className="text-sm text-muted">{t('privateNote')}</p>
         {work.isPending ? (
-          <Skeleton className="h-11 w-52 md:h-10" />
+          <Skeleton className="h-11 w-52 md:pointer-fine:h-10" />
         ) : (
           <LibraryControl
             workRef={workRef}

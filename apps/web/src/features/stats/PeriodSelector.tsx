@@ -32,7 +32,7 @@ export function PeriodSelector({ period, today, onChange }: PeriodProps) {
           <label
             key={kind}
             className={cn(
-              'inline-flex h-11 cursor-pointer items-center rounded-(--radius-chip) px-3 text-[13px] font-medium text-muted md:h-9 md:px-3.5',
+              'inline-flex h-11 cursor-pointer items-center rounded-(--radius-chip) px-3 text-[13px] font-medium text-muted md:pointer-fine:h-9 md:px-3.5',
               'has-checked:bg-raised has-checked:text-foreground has-checked:shadow-card',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
             )}

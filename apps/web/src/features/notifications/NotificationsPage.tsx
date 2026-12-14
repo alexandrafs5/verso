@@ -17,7 +17,7 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-6 md:px-10 md:py-10">
       <BackButton />
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h1 className="font-serif text-[30px] leading-[1.15] font-medium">{t('title')}</h1>
         <MarkAllReadButton />
       </div>

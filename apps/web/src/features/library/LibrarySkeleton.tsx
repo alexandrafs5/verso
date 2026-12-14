@@ -44,9 +44,9 @@ export function LibrarySkeleton() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Skeleton className="h-10.5 w-48 md:h-12" />
         <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-11 w-40 md:h-10" />
-          <Skeleton className="h-11 w-56 md:h-10" />
-          <Skeleton className="h-11 w-32 md:h-10" />
+          <Skeleton className="h-11 w-40 md:pointer-fine:h-10" />
+          <Skeleton className="h-11 w-56 md:pointer-fine:h-10" />
+          <Skeleton className="h-11 w-32 md:pointer-fine:h-10" />
         </div>
       </div>
       {/* As tall as the tab row: 44px tabs and their rule. */}
@@ -58,7 +58,7 @@ export function LibrarySkeleton() {
         ))}
       </div>
       {/* The row of tag chips and "Manage tags", which every user has. */}
-      <div className="mt-4 flex h-11 items-center justify-end md:h-8">
+      <div className="mt-4 flex h-11 items-center justify-end md:pointer-fine:h-8">
         <Skeleton className="h-4 w-24" />
       </div>
       <div className="mt-6">

@@ -40,7 +40,7 @@ export function TagChip({ name, color, selected = false, onToggle, className }: 
       onClick={onToggle}
       className={cn(
         base,
-        'min-h-11 transition-colors duration-(--duration-fast) hover:bg-raised md:min-h-[30px]',
+        'min-h-11 transition-colors duration-(--duration-fast) hover:bg-raised md:pointer-fine:min-h-[30px]',
       )}
     >
       {content}

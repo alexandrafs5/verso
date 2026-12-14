@@ -28,7 +28,10 @@ export function GoalCard({ goal }: { goal: HomeResponse['goal'] }) {
       {goal.target === null ? (
         <Link
           href="/settings/goal"
-          className={cn('mt-3 text-accent-text underline-offset-4 hover:underline', focusRing)}
+          className={cn(
+            'mt-3 text-accent-text underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center',
+            focusRing,
+          )}
         >
           {t('set')}
         </Link>

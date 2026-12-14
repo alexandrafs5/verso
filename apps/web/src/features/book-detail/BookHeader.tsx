@@ -121,7 +121,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
             disabled={!editions.data || changeEdition.isPending}
             onClick={() => setSelecting(true)}
             className={cn(
-              'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline disabled:opacity-50 md:min-h-0',
+              'inline-flex min-h-11 items-center rounded-sm font-medium text-accent-text hover:underline disabled:opacity-50 md:pointer-fine:min-h-0',
               focusRing,
             )}
           >
