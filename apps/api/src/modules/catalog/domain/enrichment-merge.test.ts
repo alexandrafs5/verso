@@ -17,7 +17,7 @@ const detail: WorkDetail = {
   libraryStatus: null,
 };
 const summary = { text: 'Una novela.', url: 'https://es.wikipedia.org/wiki/X' };
-const extra = { year: 1925, genres: ['historical novel', 'tragedy'], summary };
+const extra = { year: 1925, genres: ['historical novel', 'tragedy'], series: null, summary };
 
 describe('applyEnrichment', () => {
   it('leaves the work as it is without a match', () => {
@@ -33,11 +33,22 @@ describe('applyEnrichment', () => {
   });
 
   it('keeps our text and year when the source has none', () => {
-    const out = applyEnrichment(detail, { year: null, genres: [], summary: null });
+    const out = applyEnrichment(detail, { year: null, genres: [], series: null, summary: null });
     expect(out).toMatchObject({
       description: 'From Open Library.',
       descriptionSource: null,
       firstPublishYear: 1920,
+    });
+  });
+
+  it('puts its series before the one from subjects', () => {
+    const tagged = { ...detail, series: { id: 'ol:Saga', name: 'Saga', position: null } };
+    const series = { id: 'Q8337', name: 'Harry Potter', position: 2 };
+    expect(applyEnrichment(tagged, extra).series).toEqual(tagged.series);
+    expect(applyEnrichment(tagged, { ...extra, series }).series).toEqual({
+      id: 'wd:Q8337',
+      name: 'Harry Potter',
+      position: 2,
     });
   });
 

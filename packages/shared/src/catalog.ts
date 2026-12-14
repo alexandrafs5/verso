@@ -11,12 +11,16 @@ export const GENRE_MAX = 80;
 
 const MAX_OL_SERIES_ID = 3 + 120;
 
-/** A UUID (local series) or `ol:<name>` (derived from Open Library subjects, SPEC 18). */
+/**
+ * A UUID (local series), `ol:<name>` (derived from Open Library subjects, SPEC 18) or `wd:Q<n>`
+ * (a Wikidata series, SPEC 64).
+ */
 export const seriesIdSchema = z
   .string()
   .refine(
     (v) =>
       UUID_RE.test(v) ||
+      /^wd:Q\d{1,12}$/.test(v) ||
       (v.startsWith('ol:') &&
         v.slice(3).trim() !== '' &&
         v.length <= MAX_OL_SERIES_ID &&

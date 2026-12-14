@@ -47,6 +47,7 @@ describe('WikimediaProvider', () => {
     await expect(provider.findWork('OL468431W', 'es')).resolves.toEqual({
       year: 1925,
       genres: ['novel', 'tragedy'],
+      series: null,
       summary: {
         text: 'Una novela de 1925.',
         url: 'https://es.wikipedia.org/wiki/El_gran_Gatsby',
@@ -60,6 +61,55 @@ describe('WikimediaProvider', () => {
   it('ignores a date before year 1', async () => {
     const { provider } = setup(() => sparql(row({ date: value('-0700-01-01T00:00:00Z') })));
     expect((await provider.findWork('OL1W', 'en'))?.year).toBeNull();
+  });
+
+  it('gives the numbered series of a work', async () => {
+    const series = (id: string, ordinal?: string) =>
+      row({
+        series: value(`http://www.wikidata.org/entity/${id}`),
+        seriesLabel: value(`Series ${id}`),
+        ...(ordinal ? { ordinal: value(ordinal) } : {}),
+      });
+    const { provider } = setup(() => sparql(series('Q1'), series('Q8337', '2')));
+    expect((await provider.findWork('OL1W', 'en'))?.series).toEqual({
+      id: 'Q8337',
+      name: 'Series Q8337',
+      position: 2,
+    });
+  });
+
+  it('lists the books of a series, once each, with numbers and years', async () => {
+    const member = (ol: string, extra: Record<string, unknown> = {}) => ({
+      name: value('Harry Potter'),
+      ol: value(ol),
+      ...extra,
+    });
+    const { provider, fetchImpl } = setup(() =>
+      sparql(
+        member('OL2W', { ordinal: value('0.5'), date: value('2008-01-01T00:00:00Z') }),
+        member('OL2W', { ordinal: value('0.5'), date: value('2007-01-01T00:00:00Z') }),
+        member('OL3W', { ordinal: value('1-3') }),
+        member('OL4M', { ordinal: value('4') }),
+      ),
+    );
+    const expected = {
+      name: 'Harry Potter',
+      members: [
+        { olWorkKey: 'OL2W', position: 0.5, year: 2007 },
+        { olWorkKey: 'OL3W', position: null, year: null },
+      ],
+    };
+    await expect(provider.listSeries('Q8337')).resolves.toEqual(expected);
+    await expect(provider.listSeries('Q8337')).resolves.toEqual(expected);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells an unknown series from a failing source', async () => {
+    await expect(setup(() => sparql()).provider.listSeries('Q1')).resolves.toBeNull();
+    const down = setup(() => new Response('busy', { status: 500 }));
+    await expect(down.provider.listSeries('Q1')).rejects.toThrow();
+    await expect(down.provider.listSeries('Q1} . ?x')).resolves.toBeNull();
+    expect(down.fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it('has no summary without an article in that language', async () => {

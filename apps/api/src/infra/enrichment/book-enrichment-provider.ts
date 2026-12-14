@@ -6,16 +6,35 @@ export type WorkEnrichment = {
   year: number | null;
   /** Genre names in English, as the source writes them. */
   genres: string[];
+  /** The series the work belongs to. `id` is the source's own id ("Q8337"). */
+  series: { id: string; name: string; position: number | null } | null;
   /** Summary in the asked language, with the page it comes from. */
   summary: { text: string; url: string } | null;
 };
 
+export type SeriesMember = {
+  olWorkKey: string;
+  /** Number in the series; decimals such as 0.5 happen. */
+  position: number | null;
+  year: number | null;
+};
+
+export type EnrichedSeries = { name: string; members: SeriesMember[] };
+
+/** The source cannot answer a request that has no fallback. */
+export class EnrichmentUnavailableError extends Error {}
+
 /**
- * Data that completes the Open Library catalog. It is always best effort: an unknown book, a slow
- * source or a failing one gives null or missing fields, never an error.
+ * Data that completes the Open Library catalog. Work data is always best effort: an unknown book,
+ * a slow source or a failing one gives null or missing fields, never an error.
  */
 export interface BookEnrichmentProvider {
   findWork(olWorkKey: string, locale: Locale): Promise<WorkEnrichment | null>;
+  /**
+   * The members of a series. Null when the source does not know it. The series page has nothing
+   * else to show, so this one throws when the source fails.
+   */
+  listSeries(seriesId: string): Promise<EnrichedSeries | null>;
 }
 
 export const BOOK_ENRICHMENT_PROVIDER = Symbol('BOOK_ENRICHMENT_PROVIDER');

@@ -1,6 +1,8 @@
 import {
   BOOK_ENRICHMENT_PROVIDER,
   type BookEnrichmentProvider,
+  type EnrichedSeries,
+  EnrichmentUnavailableError,
 } from '../../infra/enrichment/book-enrichment-provider.js';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -30,6 +32,7 @@ import {
   type ExternalAuthor,
   type ExternalEdition,
   type ExternalWork,
+  SEARCH_PAGE_SIZE,
   type WorkSearchResult,
 } from '../../infra/catalog/catalog-provider.js';
 import type { Author } from '../../generated/prisma/client.js';
@@ -61,6 +64,7 @@ import { plainDescription } from './domain/description-text.js';
 import { rankEditions } from './domain/edition-rank.js';
 import { applyEnrichment } from './domain/enrichment-merge.js';
 import { classifyTitle, type NoiseVerdict } from './domain/noise.js';
+import { orderSeriesMembers } from './domain/series-order.js';
 import { sortByReleaseYear } from './domain/release-order.js';
 import {
   olSeriesName,
@@ -80,11 +84,17 @@ import {
 /** Provider pages one search request reads when every result of a page is removed. */
 const EMPTY_PAGE_LIMIT = 3;
 
+const WIKIDATA_SERIES_ID = /^wd:(Q\d{1,12})$/;
+
 /** Pages of 20 works read for an author page. */
 const AUTHOR_WORK_PAGES = 3;
 
 const notFound = () => new ApiException(HttpStatus.NOT_FOUND, ErrorCode.CATALOG_NOT_FOUND);
 const invalidRef = () => new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REF);
+
+/** Search query that returns exactly these Open Library works. */
+export const worksByKeyQuery = (keys: readonly string[]): string =>
+  `key:(${keys.map((key) => `"/works/${key}"`).join(' OR ')})`;
 
 /** Runs a provider call and turns its typed errors into problem+json errors. */
 export async function mapCatalogErrors<T>(call: () => Promise<T>): Promise<T> {
@@ -457,6 +467,8 @@ export class CatalogService {
   }
 
   async getSeries(userId: string, id: string): Promise<SeriesDetail> {
+    const wikidataId = WIKIDATA_SERIES_ID.exec(id)?.[1];
+    if (wikidataId) return this.getWikidataSeries(userId, id, wikidataId);
     const olName = olSeriesName(id);
     if (olName !== null) return this.getOpenLibrarySeries(userId, id, olName);
     if (!isUuid(id)) throw invalidRef();
@@ -471,6 +483,60 @@ export class CatalogService {
         position: decimalToNumber(row.works[index]?.seriesPosition ?? null),
       })),
     };
+  }
+
+  /**
+   * A series Wikidata knows (SPEC 64): its members, in order and with numbers, with the covers and
+   * authors Open Library has for them. A member Open Library does not list is left out.
+   */
+  private async getWikidataSeries(
+    userId: string,
+    id: string,
+    seriesId: string,
+  ): Promise<SeriesDetail> {
+    let series: EnrichedSeries | null;
+    try {
+      series = await this.enrichment.listSeries(seriesId);
+    } catch (error) {
+      if (!(error instanceof EnrichmentUnavailableError)) throw error;
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.CATALOG_UNAVAILABLE);
+    }
+    if (!series) throw notFound();
+
+    const members = orderSeriesMembers(series.members);
+    const found = await this.worksByKey(members.map((member) => member.olWorkKey));
+    const listed = members.flatMap((member) => found.get(member.olWorkKey) ?? []);
+    const { keep } = await this.sortOutNoise(userId, listed);
+    if (keep.length === 0) throw notFound();
+
+    const rows = await this.toLibraryRows(
+      userId,
+      keep.map((work) => ({ ...work, mergedKeys: [work.olWorkKey] })),
+    );
+    const byKey = new Map(members.map((member) => [member.olWorkKey, member]));
+    return {
+      id,
+      name: series.name,
+      works: rows.map((row, index) => {
+        const member = byKey.get(keep[index]?.olWorkKey ?? '');
+        return {
+          ...row,
+          firstPublishYear: member?.year ?? row.firstPublishYear,
+          position: member?.position ?? null,
+        };
+      }),
+    };
+  }
+
+  /** Open Library rows for known work keys, one search per page of results. */
+  private async worksByKey(keys: string[]): Promise<Map<string, WorkSearchResult>> {
+    const chunks = Array.from({ length: Math.ceil(keys.length / SEARCH_PAGE_SIZE) }, (_, i) =>
+      keys.slice(i * SEARCH_PAGE_SIZE, (i + 1) * SEARCH_PAGE_SIZE),
+    );
+    const results = await mapCatalogErrors(() =>
+      Promise.all(chunks.map((chunk) => this.provider.searchWorks(worksByKeyQuery(chunk), 1))),
+    );
+    return new Map(results.flat().map((result) => [result.olWorkKey, result]));
   }
 
   /**
