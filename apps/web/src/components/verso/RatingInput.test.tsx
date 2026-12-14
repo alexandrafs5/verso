@@ -6,6 +6,9 @@ import type { RatingStyle } from './types';
 
 const labels = {
   clear: 'Clear rating',
+  decrease: 'Lower rating',
+  increase: 'Raise rating',
+  hint: 'Use the arrow keys.',
   star: (n: number) => `${n} stars`,
   slider: 'Rating',
   field: 'Rating value',
@@ -91,6 +94,30 @@ describe('RatingInput stars', () => {
     const slider = screen.getByRole('slider');
     expect(slider).toHaveAttribute('aria-valuenow', '0');
     expect(slider).not.toHaveAttribute('aria-valuetext');
+  });
+});
+
+describe('RatingInput star step buttons', () => {
+  it('STARS_QUARTER: the buttons move by a quarter star', async () => {
+    const onChange = setup('STARS_QUARTER', 80);
+    await userEvent.click(screen.getByRole('button', { name: 'Raise rating' }));
+    expect(onChange).toHaveBeenLastCalledWith(85);
+    await userEvent.click(screen.getByRole('button', { name: 'Lower rating' }));
+    expect(onChange).toHaveBeenLastCalledWith(75);
+  });
+
+  it('does nothing past either end, and says so', async () => {
+    const onChange = setup('STARS_HALF', 100);
+    const raise = screen.getByRole('button', { name: 'Raise rating' });
+    expect(raise).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(raise);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the value and describes the slider with the hint', () => {
+    setup('STARS_QUARTER', 85);
+    expect(screen.getByText('4.25 stars')).toBeInTheDocument();
+    expect(screen.getByRole('slider')).toHaveAccessibleDescription('Use the arrow keys.');
   });
 });
 

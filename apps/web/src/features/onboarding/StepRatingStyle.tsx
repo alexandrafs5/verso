@@ -89,6 +89,9 @@ export function StepRatingStyle({ me, onBack, onNext }: StepRatingStyleProps) {
             onChange={setPreviewValue}
             labels={{
               clear: tRating('clear'),
+              decrease: tRating('decrease'),
+              increase: tRating('increase'),
+              hint: tRating('hint'),
               star: (n) => tRating('star', { count: n }),
               slider: tRating('slider'),
               field: tRating('field'),

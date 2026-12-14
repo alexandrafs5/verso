@@ -123,6 +123,22 @@ test.describe('S8 rating, status, tags and menu (M5.4)', () => {
     await expect.poll(async () => (await bookDetail(page.request, id))['rating']).toBeNull();
   });
 
+  test('adjusts quarter stars with the buttons and shows the value', async ({ page, user }) => {
+    void user;
+    await mutate(page.request, 'PATCH', '/api/v1/me/settings', { ratingStyle: 'STARS_QUARTER' });
+    const id = await openReading(page);
+    await mutate(page.request, 'POST', `/api/v1/library/${id}/finish`);
+    await page.reload();
+    const raise = page.getByRole('button', { name: 'Raise rating' });
+    await expect(page.getByText('Tap the stars or use − and + to adjust.')).toBeVisible();
+    await raise.click();
+    await raise.click();
+    await raise.click();
+    await expect(page.getByText('0.75 stars of 5')).toBeVisible();
+    await page.getByRole('button', { name: 'Lower rating' }).click();
+    await expect.poll(async () => (await bookDetail(page.request, id))['rating']).toBe(10);
+  });
+
   test('changing the status updates the header and the readings tab', async ({ page, user }) => {
     void user;
     const id = await openReading(page, [140]);

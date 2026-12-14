@@ -23,6 +23,9 @@
     "PUBLIC": "Public"
   },
   "rating": {
+    "decrease": "Lower rating",
+    "increase": "Raise rating",
+    "hint": "Tap the stars or use − and + to adjust. With a keyboard, use the arrow keys.",
     "clear": "Clear rating",
     "star": "{count, plural, one {# star} other {# stars}} of 5",
     "slider": "Rating",

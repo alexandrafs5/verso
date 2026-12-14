@@ -165,6 +165,9 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
               onChange={(next) => setRating.mutate(next)}
               labels={{
                 clear: t('rating.clear'),
+                decrease: t('rating.decrease'),
+                increase: t('rating.increase'),
+                hint: t('rating.hint'),
                 star: (count) => t('rating.star', { count }),
                 slider: t('rating.slider'),
                 field: t('rating.field'),
