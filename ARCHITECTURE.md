@@ -103,7 +103,7 @@ pg-boss's built-in scheduler only runs while the process is awake, so **no busin
 | Service | Free allowance (Nov 2026) | Verso usage estimate | Risk and mitigation |
 | --- | --- | --- | --- |
 | Vercel Hobby | Non-commercial personal use | Tiny | Keep it non-commercial |
-| Render Free | 750 instance-hours/month, sleeps after 15 min idle, **no outbound SMTP** | Hourly tick keeps it awake ≤ ~15 min/hour + real use | Cold starts (see above); email via HTTPS API |
+| Render Free | 750 instance-hours/month, sleeps after 15 min idle, **no outbound SMTP** | Hourly tick keeps it awake ≤ ~15 min/hour + real use | Cold starts (see above); email via HTTPS API. The instance has 512 MB and 0.1 CPU, so the API keeps its boot light (§14) |
 | Neon Free | 1 GB storage per project, 100 CU-hours/month, scale to zero after 5 min | API awake ~8 h/day × 0.25 CU ≈ 60 CU-h/month | Keep compute at 0.25 CU; pg-boss polling only while API is awake |
 | Supabase Free | Storage for small files; free projects can pause after inactivity | < 100 MB | Daily tick lists the bucket to register activity; verify current pause rule at setup |
 | Brevo Free | 300 emails/day | A few per week | Single verified sender (the Verso Gmail address) |
@@ -724,12 +724,12 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 
 ## 14. CI/CD and deployment
 
-**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → two jobs, both with a Postgres service and both skipped on a pull request that changes only documents (`*.md`, `docs/`, `specs/`, `.claude/`). `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
+**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → three jobs, all with a Postgres service and all skipped on a pull request that changes only documents (`*.md`, `docs/`, `specs/`, `.claude/`). `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `docker`: build the API image, run it against an empty database and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
 
 **Deploy:**
 
 - **Web:** Vercel Git integration; preview deployment per PR; production from `main`.
-- **API:** Render auto-deploy from `main` using the API Dockerfile; start command runs `prisma migrate deploy` then starts the server. Health check `GET /health`. The compiled API runs with the `@swc-node/register` loader, because `packages/shared` ships TypeScript sources (SPEC 61).
+- **API:** Render auto-deploy from `main` using `apps/api/Dockerfile`, described by the `render.yaml` Blueprint. The container runs `prisma migrate deploy`, then `node` directly. Health check `GET /health`. `packages/shared` ships TypeScript sources, so the compiled API runs with its own loader, `apps/api/register-ts.mjs`, which transpiles only `.ts` files and fits the 512 MB and 0.1 CPU of Render Free (SPEC 66). `dev` uses `@swc-node/register`.
 - **Database:** Neon project `verso` with branch `main`; optional Neon branch per PR later.
 
 **`.github/workflows/cron-tick.yml`:** `schedule: '0 * * * *'` → `curl -X POST -H "x-cron-secret: $CRON_SECRET" $API_URL/internal/cron/tick` with retries (the first attempt may hit a cold start).

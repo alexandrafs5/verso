@@ -181,3 +181,49 @@ jobs:
             apps/e2e/playwright-report
             apps/e2e/test-results
           retention-days: 7
+
+  # The image Render builds: it must migrate an empty database and answer /health (SPEC 66).
+  docker:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verso
+          POSTGRES_PASSWORD: verso
+          POSTGRES_DB: verso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verso -d verso"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker build --file apps/api/Dockerfile --tag verso-api .
+
+      # Placeholder secrets only. NODE_ENV=production comes from the image.
+      - name: Start the container
+        run: |
+          docker run --detach --name verso-api --network host \
+            --env PORT=4000 \
+            --env DATABASE_URL=postgresql://verso:verso@localhost:5432/verso \
+            --env DIRECT_DATABASE_URL=postgresql://verso:verso@localhost:5432/verso \
+            --env BETTER_AUTH_SECRET=ci-only-secret-not-used-anywhere-else \
+            --env BETTER_AUTH_URL=http://localhost:3000 \
+            --env WEB_ORIGIN=http://localhost:3000 \
+            --env BREVO_API_KEY=ci-placeholder-never-called \
+            --env 'EMAIL_FROM=Verso <no-reply@verso.local>' \
+            --env CRON_SECRET=ci-only-cron-secret-not-used-anywhere-else \
+            --env OPEN_LIBRARY_CONTACT=ci@verso.local \
+            verso-api
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 \
+            http://localhost:4000/health || { docker logs verso-api; exit 1; }
