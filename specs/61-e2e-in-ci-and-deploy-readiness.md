@@ -1,6 +1,6 @@
 # SPEC 61 — E2E in CI and deploy readiness
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 58, SPEC 60
 > **Date:** 2026-12-14
 > **Objective:** Run the Playwright suite against a production build in CI and leave the repository ready to deploy (ROADMAP M12.4).
@@ -52,17 +52,17 @@ It adds one variable read only by the e2e configuration: `E2E_PROD`.
 
 ## Acceptance criteria
 
-- [ ] `pnpm --filter @verso/api build` then `start` with `NODE_ENV=production` and placeholder secrets answers `GET /health` with `200`.
-- [ ] The same works after a production-only install.
-- [ ] `pnpm test:e2e` passes locally.
-- [ ] `E2E_PROD=1 pnpm test:e2e` passes locally.
-- [ ] The two formerly flaky tests pass 20 repeated runs each.
-- [ ] On the pull request, the `ci` and `e2e` jobs are green.
-- [ ] A failed `e2e` job uploads the report as an artifact.
-- [ ] Every variable the code reads is in the matching `.env.example` or is marked as test only in `apps/e2e/README.md`.
-- [ ] `docs/DEPLOY.md` covers every production variable of ARCHITECTURE §13 and the smoke test of ROADMAP M12.5.
-- [ ] ARCHITECTURE, CLAUDE.md and ROADMAP no longer say that e2e is missing from CI.
-- [ ] No test is skipped, marked `test.fail()` or loosened.
+- [x] `pnpm --filter @verso/api build` then `start` with `NODE_ENV=production` and placeholder secrets answers `GET /health` with `200`.
+- [x] The same works after a production-only install.
+- [x] `pnpm test:e2e` passes locally.
+- [x] `E2E_PROD=1 pnpm test:e2e` passes locally.
+- [x] The two formerly flaky tests pass 20 repeated runs each.
+- [x] On the pull request, the `ci` and `e2e` jobs are green.
+- [ ] A failed `e2e` job uploads the report as an artifact. Configured; not observed, because no CI run has failed.
+- [x] Every variable the code reads is in the matching `.env.example` or is marked as test only in `apps/e2e/README.md`.
+- [x] `docs/DEPLOY.md` covers every production variable of ARCHITECTURE §13 and the smoke test of ROADMAP M12.5.
+- [x] ARCHITECTURE, CLAUDE.md and ROADMAP no longer say that e2e is missing from CI.
+- [x] No test is skipped, marked `test.fail()` or loosened.
 
 ## Decisions
 
