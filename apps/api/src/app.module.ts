@@ -36,6 +36,7 @@ import { UsersModule } from './modules/users/users.module.js';
             'req.headers.cookie',
             'req.headers.authorization',
             'req.headers["x-cron-secret"]',
+            'req.headers["x-verso-proxy-secret"]',
             'res.headers["set-cookie"]',
             // The password-reset redirect carries the token: /reset-password?token=...
             'res.headers.location',

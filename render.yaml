@@ -37,6 +37,8 @@ services:
         sync: false
       - key: SUPABASE_BUCKET
         sync: false
+      - key: PROXY_SECRET
+        sync: false
       - key: CRON_SECRET
         generateValue: true
       - key: OPEN_LIBRARY_CONTACT
