@@ -284,7 +284,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 ### S6. Series page
 
 - Series name, "You've read 2 of 5": the listed books with at least one finished read, out of the listed books. Shown also when it is 0, hidden for an empty list.
-- Ordered list: number (1, 2, 3…), cover, title, year, the Add-to-library control (it shows the user's status for a saved book), placed as in S2. For Open Library works the series comes from the `series:<name>` subjects (id `ol:<name>`) and the list comes from a subject search, ordered by publication year, with no numbers because Open Library has no positions (SPEC 18). Series positions ("Book 2 of 5"), and series stored in our own tables, are deferred to the end of F1 or F1.5 (SPEC 20).
+- Ordered list: number (1, 2, 3…), cover, title, year, the Add-to-library control (it shows the user's status for a saved book), placed as in S2. For Open Library works the series comes from the `series:<name>` subjects (id `ol:<name>`) and the list comes from a subject search, ordered by publication year, with no numbers because Open Library has no positions (SPEC 18). Series positions ("Book 2 of 5"), and series stored in our own tables, are deferred to the end of F1 or F1.5 (SPEC 20). A series Wikidata knows (SPEC 64) lists its real books with their numbers (decimals such as 0.5 allowed), books without a number after them by year; the work page then says "Book 2 of {Series}". Its name is the English one, like titles. Without Wikidata data the list above applies.
 
 ### S7. My library
 

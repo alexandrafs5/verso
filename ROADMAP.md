@@ -146,7 +146,7 @@ Merging translations and rare editions stays out; decide after F1.5.
 
 - [x] **M13.1** Merge more duplicate works; hide colouring books and study guides; fold collections (SPEC 62).
 - [x] **M13.2** Descriptions in the reader’s language, first year and missing genre from Wikidata and Wikipedia (SPEC 63).
-- [ ] **M13.3** Series with numbers from Wikidata (SPEC 64).
+- [x] **M13.3** Series with numbers from Wikidata (SPEC 64).
 - [ ] **M13.4** Author pages with photo, biography and dates (SPEC 65).
 
 **Done when:** "gatsby" shows one main book, a known series is numbered and a Spanish reader sees Spanish descriptions.
