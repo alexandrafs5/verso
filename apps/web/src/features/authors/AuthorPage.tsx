@@ -53,13 +53,12 @@ function MoreWorks({ works }: { works: WorkSummary[] }) {
 
   return (
     <>
-      <div id={id} className="mt-6 md:mt-10">
+      <div id={id} className={open ? 'mt-6 md:mt-10' : undefined}>
         {open ? <AuthorWorksGrid works={works} /> : null}
       </div>
-      <div className="flex justify-center">
+      <div className="mt-6 flex justify-center">
         <Button
           variant="secondary"
-          className="min-h-11"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}

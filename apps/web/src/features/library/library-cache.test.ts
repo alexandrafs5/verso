@@ -180,7 +180,10 @@ describe('applyChangedStatus', () => {
       pageParams: [undefined],
     });
     client.setQueryData(queryKeys.work('ol:OL1W'), { ref: WORK, libraryStatus: before });
-    client.setQueryData(queryKeys.author('ol:OL1A'), { works: [saved(WORK, before)] });
+    client.setQueryData(queryKeys.author('ol:OL1A'), {
+      works: [saved(WORK, before)],
+      moreWorks: [saved('ol:OL1W', before)],
+    });
     client.setQueryData(queryKeys.series('ol:Saga'), { works: [saved(WORK, before)] });
 
     applyChangedStatus(client, changed);
@@ -195,7 +198,10 @@ describe('applyChangedStatus', () => {
       ],
     });
     expect(client.getQueryData(queryKeys.work('ol:OL1W'))).toEqual({ ref: WORK, ...patched });
-    expect(client.getQueryData(queryKeys.author('ol:OL1A'))).toMatchObject({ works: [patched] });
+    expect(client.getQueryData(queryKeys.author('ol:OL1A'))).toMatchObject({
+      works: [patched],
+      moreWorks: [{ ref: 'ol:OL1W', ...patched }],
+    });
     expect(client.getQueryData(queryKeys.series('ol:Saga'))).toMatchObject({ works: [patched] });
     expect(client.getQueryState(queryKeys.series('ol:Saga'))?.isInvalidated).toBe(true);
   });
