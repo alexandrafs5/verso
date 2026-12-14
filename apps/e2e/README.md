@@ -48,3 +48,7 @@ All are optional and read by the test stack only.
 ## Landing screenshots
 
 `pnpm --filter @verso/e2e capture:landing` seeds a sample library on the same stack and rewrites the eight PNGs in `apps/web/src/features/landing/screenshots/`. Run it after a visible change to the Library or the book page. It is not part of `pnpm test:e2e`.
+
+## README screenshots
+
+`pnpm --filter @verso/e2e capture:readme` seeds a fictional reader on the same stack and rewrites the six PNGs in `docs/screenshots/`. Run it after a visible change to Home, Library, the book page, Stats or the profile.
