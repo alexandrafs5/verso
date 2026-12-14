@@ -136,6 +136,8 @@ test.describe('S8 Annotations tab (M6.2)', () => {
     await expect(locks).toHaveText([before, before]);
     // The click closed the tooltip: the pointer has to leave and come back to open it.
     await page.mouse.move(0, 0);
+    // The tooltip of the other lock stays mounted while it animates out.
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await locks.first().hover();
     await expect(page.getByRole('tooltip')).toHaveText(`${before} — inherited from your account`);
   });
