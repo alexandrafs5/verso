@@ -57,9 +57,9 @@ This feature introduces no new data structures, no migration and no dependency.
 - [x] No screenshot shows an error state, a skeleton, the Next.js indicator or the test wording of the fake catalog.
 - [x] No screenshot and no README line holds real user data or a secret.
 - [x] Every relative link in the README points to a file in the repository.
-- [ ] The Mermaid diagram renders on GitHub.
+- [x] The Mermaid diagram renders on GitHub.
 - [x] The run steps work on a fresh clone.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass, and the CI jobs are green.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass, and the CI jobs are green.
 
 ## Decisions
 
