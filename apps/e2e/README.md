@@ -9,6 +9,14 @@ pnpm --filter @verso/e2e test:e2e:ui   # interactive mode
 pnpm --filter @verso/e2e report        # open the last HTML report
 ```
 
+Set `E2E_PROD=1` to run on the production build, as CI does: the API is compiled and started with `start`,
+and the web runs `next build` and `next start` (build output in `apps/web/.next-e2e`). The API keeps
+`NODE_ENV=development`, because production refuses SMTP and the fake catalog.
+
+```powershell
+$env:E2E_PROD = '1'; pnpm test:e2e; Remove-Item Env:E2E_PROD
+```
+
 ## How it runs
 
 `playwright.config.ts` starts three servers on their own ports, so `pnpm dev` can keep running:
