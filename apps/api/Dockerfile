@@ -22,5 +22,6 @@ ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app /app
 USER node
 WORKDIR /app/apps/api
-# Not through pnpm: it can restore the development dependencies first.
-CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec npm run start"]
+# The same command as `npm run start`, without npm: it would keep a second Node process in memory.
+# Not through pnpm either: it can restore the development dependencies first.
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node --import ./register-ts.mjs dist/main.js"]
