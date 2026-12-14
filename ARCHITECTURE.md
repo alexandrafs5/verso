@@ -479,6 +479,7 @@ Implementations: `OpenLibraryProvider`, `PgBossJobQueue`, `BrevoEmailProvider` (
 - Work: `/works/{key}.json`; editions: `/works/{key}/editions.json`; ISBN: `/isbn/{isbn}.json`; authors: `/authors/{key}.json`.
 - Covers: use **cover-ID URLs** (`covers.openlibrary.org/b/id/{id}-M.jpg`), not ISBN-based cover lookups, which are rate-limited.
 - All calls send `User-Agent: Verso/1.0 (<OPEN_LIBRARY_CONTACT>)`, time out at 8 s, and are cached in `ExternalCache` (search 1 day, works/editions/ISBN/authors 30 days). `OPEN_LIBRARY_CONTACT` is required in production.
+- Second source (SPEC 63, ADR-011): `BookEnrichmentProvider` (`WikimediaProvider`) completes `GET /v1/works/{ref}?locale=` for works with an Open Library key, matched by Wikidata P648 only. The Wikipedia summary in the locale replaces the description (`descriptionSource` carries the link), the Wikidata year replaces ours, and its genres are added only when ours give no chip (`domain/enrichment-merge.ts`). Calls run next to the Open Library one, time out at 3 s, send the same `User-Agent` and never fail the request. Answers and misses are cached 30 days.
 - The cache is fail-open: a cache read or write error is logged and the call goes to Open Library. Cached payloads are the mapped Verso types and are validated on read; an invalid one is a miss. Misses (ISBN not found) and errors are not cached.
 - Errors are typed: `CatalogNotFoundError` (404 or malformed key) and `CatalogUnavailableError` (timeout, network, 429, 5xx, unexpected shape). The ISBN lookup returns `null` instead of throwing on 404. M3.3 maps both to problem+json codes.
 - Search results skip docs whose key is not a work (`OL…W`), so a page can have fewer than 20 results and still not be the last. An empty page means there are no more results.
@@ -691,6 +692,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `NODE_ENV`, `PORT` | api | `production` turns on the production checks; port 4000 locally |
 | `IMPORT_ROW_INTERVAL_MS` | api | Pause between import rows, default 1000; tests set 0 |
 | `OPEN_LIBRARY_BASE_URL` | api | E2E only (fake Open Library); refused in production |
+| `WIKIMEDIA_BASE_URL` | api | Tests only (fake Wikidata and Wikipedia); refused in production |
 | `CRON_SECRET` | api + GitHub secret | Tick authentication; 16+ characters, required in production. Unset: every tick answers 401 |
 | `JOBS_ENABLED` | api | `true` (default) starts pg-boss on boot; `false` uses the in-memory fake (tests) |
 | `API_URL` | GitHub secret | Base URL the cron-tick workflow calls |
@@ -745,3 +747,4 @@ Each decision gets a short file in `docs/adr/` (context, decision, consequences)
 8. **ADR-008 Email over HTTPS (Brevo).** Render Free blocks SMTP. Consequence: single-sender address until a domain exists.
 9. **ADR-009 External cron for scheduling.** Render Free sleeps. Consequence: hourly granularity for reminders.
 10. **ADR-010 Modular monolith with pure domain classes.** Right-sized for the project; business rules testable in isolation.
+11. **ADR-011 Wikimedia as a second catalog source.** Free descriptions in the reader’s language, matched by id. Consequence: best effort, books without a match look as before.
