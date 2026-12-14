@@ -359,6 +359,61 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       expect(mine.status.readCount).toBe(2);
     });
 
+    it('hides non-books, keeps the ones in the library and folds collections', async () => {
+      fresh();
+      const mine = await inLibrary(userId);
+      provider.canned.set('gatsby', [
+        row('OL901W', 'The Great Gatsby'),
+        row('OL902W', 'The Great Gatsby Coloring Book'),
+        row(mine.key, 'Summary of The Great Gatsby'),
+        row('OL903W', 'The Great Gatsby Box Set'),
+      ]);
+
+      const res = await service.searchBooks(userId, { q: 'gatsby' });
+      expect(res.items.map((i) => i.title)).toEqual([
+        'The Great Gatsby',
+        'Summary of The Great Gatsby',
+      ]);
+      expect(res.moreMatches.map((i) => i.title)).toEqual(['The Great Gatsby Box Set']);
+      const theirs = await service.searchBooks(otherId, { q: 'gatsby' });
+      expect(theirs.items.map((i) => i.title)).toEqual(['The Great Gatsby']);
+    });
+
+    it('shows collections as rows when a search has nothing else', async () => {
+      fresh();
+      provider.canned.set('box', [row('OL903W', 'The Great Gatsby Box Set', 1)]);
+      const res = await service.searchBooks(userId, { q: 'box' });
+      expect(res.items.map((i) => i.title)).toEqual(['The Great Gatsby Box Set']);
+      expect(res.moreMatches).toEqual([]);
+    });
+
+    it('puts collections of an author in moreWorks and drops non-books and parts', async () => {
+      fresh();
+      const key = uniqueKey('A');
+      provider.addAuthor({
+        olAuthorKey: key,
+        name: `${TAG} author`,
+        bio: null,
+        birthYear: null,
+        deathYear: null,
+        photoUrl: null,
+      });
+      provider.canned.set(`author_key:${key}`, [
+        row('OL911W', 'Gatsby'),
+        row('OL912W', 'Gatsby Study Guide'),
+        row('OL913W', 'Gatsby Part One'),
+        row('OL914W', 'Gatsby / Tender Is the Night'),
+        row('OL915W', 'Gatsby Omnibus', 1),
+      ]);
+
+      const author = await service.getAuthor(userId, `ol:${key}`);
+      expect(author.works.map((w) => w.title)).toEqual(['Gatsby']);
+      expect(author.moreWorks.map((w) => w.title).sort()).toEqual([
+        'Gatsby / Tender Is the Night',
+        'Gatsby Omnibus',
+      ]);
+    });
+
     it('uses a local edition id when the edition has no Open Library key', async () => {
       fresh();
       const mine = await inLibrary(userId);

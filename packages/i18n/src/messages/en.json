@@ -272,6 +272,8 @@
     "worksEmpty": "No books found for this author",
     "worksEmptyHint": "Try searching for one of their books.",
     "coverAlt": "Cover of {title}",
+    "showMore": "Show more ({count})",
+    "showLess": "Show fewer",
     "notFoundHeading": "Author not found",
     "notFoundBody": "This author does not exist or is no longer available.",
     "searchAgain": "Search for a book",
