@@ -237,6 +237,7 @@ function wikimedia(pathname, searchParams) {
     if (members) {
       const series = SERIES[members];
       const bindings = Object.entries(series?.members ?? {}).map(([ol, ordinal]) => ({
+        item: { value: `http://www.wikidata.org/entity/${ol}` },
         name: { value: series.name },
         ol: { value: ol },
         ordinal: { value: String(ordinal) },
