@@ -26,6 +26,8 @@ gh pr create --base main --head release/f1
 
 - [ ] Merge the pull request with a merge commit, not a squash.
 
+This is needed once. Later releases are a plain `develop` to `main` pull request.
+
 ## 1. Neon (database)
 
 - [ ] Create the project `verso` with PostgreSQL 16.

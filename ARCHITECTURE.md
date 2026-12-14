@@ -103,7 +103,7 @@ pg-boss's built-in scheduler only runs while the process is awake, so **no busin
 | Service | Free allowance (Nov 2026) | Verso usage estimate | Risk and mitigation |
 | --- | --- | --- | --- |
 | Vercel Hobby | Non-commercial personal use | Tiny | Keep it non-commercial |
-| Render Free | 750 instance-hours/month, sleeps after 15 min idle, **no outbound SMTP** | Hourly tick keeps it awake ≤ ~15 min/hour + real use | Cold starts (see above); email via HTTPS API |
+| Render Free | 750 instance-hours/month, sleeps after 15 min idle, **no outbound SMTP** | Hourly tick keeps it awake ≤ ~15 min/hour + real use | Cold starts (see above); email via HTTPS API. The instance has 512 MB and 0.1 CPU, so the API keeps its boot light (§14) |
 | Neon Free | 1 GB storage per project, 100 CU-hours/month, scale to zero after 5 min | API awake ~8 h/day × 0.25 CU ≈ 60 CU-h/month | Keep compute at 0.25 CU; pg-boss polling only while API is awake |
 | Supabase Free | Storage for small files; free projects can pause after inactivity | < 100 MB | Daily tick lists the bucket to register activity; verify current pause rule at setup |
 | Brevo Free | 300 emails/day | A few per week | Single verified sender (the Verso Gmail address) |
