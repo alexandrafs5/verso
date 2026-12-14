@@ -41,6 +41,19 @@ describe('loadCatalogEnv', () => {
 });
 
 describe('loadCatalogEnv base URL override', () => {
+  it('passes the Wikimedia base URL outside production and refuses it in production', () => {
+    const url = 'http://localhost:4100/wikimedia';
+    expect(loadCatalogEnv({ WIKIMEDIA_BASE_URL: url }).WIKIMEDIA_BASE_URL).toBe(url);
+    expect(() => loadCatalogEnv({ WIKIMEDIA_BASE_URL: 'not a url' })).toThrow(/WIKIMEDIA_BASE_URL/);
+    expect(() =>
+      loadCatalogEnv({
+        NODE_ENV: 'production',
+        OPEN_LIBRARY_CONTACT: 'a@b.c',
+        WIKIMEDIA_BASE_URL: url,
+      }),
+    ).toThrow(/WIKIMEDIA_BASE_URL/);
+  });
+
   it('passes a base URL outside production', () => {
     expect(loadCatalogEnv({ OPEN_LIBRARY_BASE_URL: 'http://localhost:4100' })).toEqual({
       OPEN_LIBRARY_CONTACT: 'dev@verso.local',

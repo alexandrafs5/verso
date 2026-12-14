@@ -16,7 +16,7 @@ import { RemoveFromLibrary } from '@/features/library/RemoveFromLibrary';
 import { useChangeEdition } from '@/features/library/use-change-edition';
 import { EditionLine } from './EditionLine';
 import { EditionSelectorDialog } from './EditionSelectorDialog';
-import { pickDescription } from './edition-utils';
+import { workDescription } from './edition-utils';
 import { useWork } from './use-work';
 import { useWorkEditions } from './use-work-editions';
 import { WorkReviews } from './WorkReviews';
@@ -130,7 +130,7 @@ function WorkView({ workRef }: { workRef: string }) {
         />
         <WorkInfo
           work={data}
-          description={pickDescription(data.description, editionList, locale)}
+          description={workDescription(data, editionList, locale)}
           librarySlot={
             <RemoveFromLibrary
               title={data.title}

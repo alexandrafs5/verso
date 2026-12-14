@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BookTitleBlock } from './BookTitleBlock';
 import { Synopsis } from './Synopsis';
+import { DescriptionSource } from './DescriptionSource';
 
 type WorkInfoProps = {
   work: WorkDetail;
@@ -30,12 +31,15 @@ export function WorkInfo({ work, description, librarySlot, editionSlot }: WorkIn
       {librarySlot}
       {editionSlot}
       {description ? (
-        <Synopsis
-          className="max-w-[620px]"
-          text={description}
-          readMoreLabel={t('readMore')}
-          readLessLabel={t('readLess')}
-        />
+        <div>
+          <Synopsis
+            className="max-w-[620px]"
+            text={description}
+            readMoreLabel={t('readMore')}
+            readLessLabel={t('readLess')}
+          />
+          <DescriptionSource source={work.descriptionSource} />
+        </div>
       ) : null}
     </div>
   );

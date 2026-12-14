@@ -9,6 +9,7 @@ import type {
   ExternalWork,
 } from '../../infra/catalog/catalog-provider.js';
 import { InMemoryCatalogProvider } from '../../infra/catalog/in-memory-catalog.provider.js';
+import { InMemoryEnrichmentProvider } from '../../infra/enrichment/in-memory-enrichment.provider.js';
 import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { LibraryStatusRepository } from '../library/library-status.repository.js';
@@ -66,6 +67,7 @@ describe('CatalogService saving for the library (real Postgres, fake provider)',
         new LibraryStatusRepository(prisma),
         new ReadingService(new ReadingRepository(prisma)),
       ),
+      new InMemoryEnrichmentProvider(),
     );
   };
 

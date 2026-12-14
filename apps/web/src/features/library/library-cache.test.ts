@@ -180,6 +180,7 @@ describe('applyChangedStatus', () => {
       pageParams: [undefined],
     });
     client.setQueryData(queryKeys.work('ol:OL1W'), { ref: WORK, libraryStatus: before });
+    client.setQueryData(queryKeys.work('ol:OL1W', 'es'), { ref: WORK, libraryStatus: before });
     client.setQueryData(queryKeys.author('ol:OL1A'), {
       works: [saved(WORK, before)],
       moreWorks: [saved('ol:OL1W', before)],
@@ -198,6 +199,7 @@ describe('applyChangedStatus', () => {
       ],
     });
     expect(client.getQueryData(queryKeys.work('ol:OL1W'))).toEqual({ ref: WORK, ...patched });
+    expect(client.getQueryData(queryKeys.work('ol:OL1W', 'es'))).toEqual({ ref: WORK, ...patched });
     expect(client.getQueryData(queryKeys.author('ol:OL1A'))).toMatchObject({
       works: [patched],
       moreWorks: [{ ref: 'ol:OL1W', ...patched }],

@@ -448,3 +448,33 @@ describe('Readings tab (SPEC 28)', () => {
     expect(screen.getByRole('dialog')).toBeVisible();
   });
 });
+
+describe('BookDetailPage: Wikipedia summary (SPEC 63)', () => {
+  it('shows the summary of the work with its link', async () => {
+    const { workRef } = detail();
+    open({
+      extra: {
+        [`GET /api/v1/works/${workRef}`]: () =>
+          json({
+            ref: workRef,
+            title: 'Pedro Páramo',
+            subtitle: null,
+            description: 'A summary from Wikipedia.',
+            descriptionSource: { name: 'WIKIPEDIA', url: 'https://en.wikipedia.org/wiki/Pedro' },
+            firstPublishYear: 1955,
+            coverUrl: null,
+            authors: [],
+            genres: [],
+            series: null,
+            source: 'OPEN_LIBRARY',
+            libraryStatus: null,
+          }),
+      },
+    });
+    expect(await screen.findByText('A summary from Wikipedia.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'From Wikipedia' })).toHaveAttribute(
+      'href',
+      'https://en.wikipedia.org/wiki/Pedro',
+    );
+  });
+});

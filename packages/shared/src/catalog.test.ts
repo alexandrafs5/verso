@@ -137,6 +137,7 @@ describe('response shapes', () => {
       title: 't',
       subtitle: null,
       description: null,
+      descriptionSource: null,
       firstPublishYear: null,
       coverUrl: null,
       authors: [],

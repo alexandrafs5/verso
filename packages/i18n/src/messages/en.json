@@ -206,6 +206,7 @@
     "nonfiction": "Nonfiction"
   },
   "work": {
+    "fromWikipedia": "From Wikipedia",
     "coverAlt": "Cover of {title}",
     "firstPublished": "First published {year}",
     "pages": "{count, plural, one {# page} other {# pages}}",

@@ -14,5 +14,6 @@ Short records of the decisions that shape Verso. Each file has context, decision
 | [008](008-email-over-https.md) | Email over HTTPS (Brevo) |
 | [009](009-external-cron-scheduling.md) | External cron for scheduling |
 | [010](010-modular-monolith-pure-domain.md) | Modular monolith with pure domain classes |
+| [011](011-wikimedia-as-second-catalog-source.md) | Wikimedia as a second catalog source |
 
 New decisions: add the next number, status `Accepted`. To change a decision, add a new ADR that supersedes the old one.

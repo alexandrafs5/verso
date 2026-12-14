@@ -1,4 +1,4 @@
-import type { EditionDto } from '@verso/shared';
+import type { EditionDto, WorkDetail } from '@verso/shared';
 
 /**
  * The description to show (SPEC 18). Open Library has one description per work, usually English,
@@ -17,6 +17,17 @@ export function pickDescription(
   const text =
     locale === 'en' ? (workDescription ?? fromEdition) : (fromEdition ?? workDescription);
   return text ?? null;
+}
+
+/** A Wikipedia summary is already in the reader's language, so no edition blurb replaces it. */
+export function workDescription(
+  work: Pick<WorkDetail, 'description' | 'descriptionSource'>,
+  editions: readonly EditionDto[],
+  locale: string,
+): string | null {
+  return work.descriptionSource
+    ? work.description
+    : pickDescription(work.description, editions, locale);
 }
 
 /**

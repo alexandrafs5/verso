@@ -93,6 +93,50 @@ test.describe('work page (S3)', () => {
   });
 });
 
+test.describe('Wikipedia data (S3, S8)', () => {
+  const url = `/works/${encodeURIComponent(WORKS.dracula.ref)}`;
+
+  test('shows the summary with its link and the Wikidata year, also on the book', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto(url);
+    await expect(page.getByText('A Gothic novel about a vampire')).toBeVisible();
+    await expect(page.getByText('First published 1896')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'From Wikipedia' })).toHaveAttribute(
+      'href',
+      'https://en.wikipedia.org/wiki/Dracula',
+    );
+
+    const id = await addBook(page.request, WORKS.dracula, 'READING');
+    await page.goto(`/library/${id}`);
+    await expect(page.getByText('A Gothic novel about a vampire')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'From Wikipedia' })).toBeVisible();
+  });
+
+  test('a book without a match shows the Open Library text and no source', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    await page.goto(`/works/${encodeURIComponent(WORKS.pride.ref)}`);
+    await expect(page.getByText(/Synthetic description/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'From Wikipedia' })).toHaveCount(0);
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES' });
+
+    test('shows the Spanish summary', async ({ page, user }) => {
+      void user;
+      await page.goto(url);
+      await expect(page.getByText('Novela gótica sobre un vampiro')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'De Wikipedia' })).toBeVisible();
+    });
+  });
+});
+
 test.describe('author page: collections (S5)', () => {
   const url = '/authors/ol%3AOL9000007A';
 

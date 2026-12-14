@@ -52,7 +52,7 @@ function isCatalogView({ queryKey: [scope, kind, , extra] }: Query): boolean {
   // The user search (SPEC 44) shares the scope and carries no library status.
   if (scope === 'search') return kind === 'books';
   if (scope !== 'catalog') return false;
-  return kind === 'author' || kind === 'series' || (kind === 'work' && extra === undefined);
+  return kind === 'author' || kind === 'series' || (kind === 'work' && extra !== 'editions');
 }
 
 function patchData(query: Query, data: unknown, edit: Edit): unknown {

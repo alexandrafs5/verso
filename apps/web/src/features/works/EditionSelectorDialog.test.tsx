@@ -17,6 +17,7 @@ const work = {
   genres: [],
   series: null,
   source: 'OPEN_LIBRARY',
+  descriptionSource: null,
   libraryStatus: null,
 };
 
