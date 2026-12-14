@@ -35,9 +35,11 @@ The Dockerfile is part of M12.5. It must:
 
 - install with `pnpm install --frozen-lockfile`,
 - run `pnpm --filter @verso/api build`,
-- start with `prisma migrate deploy` and then `pnpm --filter @verso/api start`.
+- after the build, run `pnpm install --frozen-lockfile --prod` (it keeps everything the API needs to start),
+- start from `apps/api` with `./node_modules/.bin/prisma migrate deploy && npm run start`.
 
-`pnpm install --prod` after the build keeps everything the API needs to start.
+Do not start through `pnpm`: it can restore the development dependencies first. CI starts the API with
+`npm run start` too.
 
 - [ ] Create a free web service from the Dockerfile, on branch `main`, with health check path `/health`.
 - [ ] Set the variables:
@@ -54,12 +56,14 @@ The Dockerfile is part of M12.5. It must:
 | `CRON_SECRET`                              | new random value, 16+ characters       |
 | `OPEN_LIBRARY_CONTACT`                     | an email address you control           |
 
-Leave `SMTP_URL` and `OPEN_LIBRARY_BASE_URL` unset. Render sets `PORT`.
+Leave `SMTP_URL`, `OPEN_LIBRARY_BASE_URL`, `AUTH_RATE_LIMIT_ENABLED`, `AUTH_RATE_LIMIT_MAX`, `JOBS_ENABLED` and
+`IMPORT_ROW_INTERVAL_MS` unset: the defaults are the production values. Render sets `PORT`.
 The API refuses to start in production when `BREVO_API_KEY`, `CRON_SECRET` or `OPEN_LIBRARY_CONTACT` is missing.
 
 ## 6. Genres
 
-Migrations do not load the genre list. Run the seed once from your machine, in PowerShell:
+Migrations do not load the genre list. After the first Render deploy has created the tables, run the seed once
+from your machine, in PowerShell:
 
 ```powershell
 $env:DATABASE_URL = '<Neon direct URL>'
@@ -106,6 +110,7 @@ Sign out and in again.
 - [ ] Export the library.
 - [ ] Open a public profile signed out.
 - [ ] 11 rapid sign-ins from one machine: the last one returns `429` (Render `x-forwarded-for`, SPEC 12).
+- [ ] Repeat with a different forged `X-Forwarded-For` header on each request: it still returns `429`.
 - [ ] The "Cron tick" workflow is green.
 - [ ] Delete a throwaway account.
 - [ ] No console errors and no Content-Security-Policy violations in the browser.

@@ -32,6 +32,19 @@ $env:E2E_PROD = '1'; pnpm test:e2e; Remove-Item Env:E2E_PROD
 - The `chromium` project runs desktop. Files named `*.mobile.spec.ts` run in the `mobile` project (Pixel 7).
 - Tests marked `test.fail()` document a known defect. They start failing the run once the defect is fixed: remove the marker then.
 
+## Variables
+
+All are optional and read by the test stack only.
+
+| Variable           | Default                                              | Notes                                                        |
+| ------------------ | ---------------------------------------------------- | ------------------------------------------------------------ |
+| `E2E_PROD`         | unset                                                | `1` runs on the production build                             |
+| `E2E_DATABASE_URL` | `postgresql://verso:verso@localhost:5432/verso_e2e`  | The database name must end in `_e2e`                         |
+| `E2E_SMTP_URL`     | `smtp://localhost:1025`                              | Where the API sends mail                                     |
+| `MAILPIT_URL`      | `http://localhost:8025`                              | Where the tests read mail                                    |
+| `OL_PORT`          | `4199`                                               | Set by the Playwright config for the fake Open Library       |
+| `NEXT_DIST_DIR`    | `.next`                                              | Set by the Playwright config to `.next-e2e`                  |
+
 ## Landing screenshots
 
 `pnpm --filter @verso/e2e capture:landing` seeds a sample library on the same stack and rewrites the eight PNGs in `apps/web/src/features/landing/screenshots/`. Run it after a visible change to the Library or the book page. It is not part of `pnpm test:e2e`.

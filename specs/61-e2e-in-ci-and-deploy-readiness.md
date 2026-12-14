@@ -17,9 +17,9 @@ CI builds the apps but never starts them and never runs the browser tests.
 
 - **API production start.** `pnpm --filter @verso/api build` followed by `start` boots the API with `NODE_ENV=production`. `start` loads the `@swc-node/register` loader, so node resolves the TypeScript sources of `@verso/shared`. `@swc-node/register`, `@swc/core` and `typescript` move from `devDependencies` to `dependencies`, together with anything else the check in step 1 shows is missing from a production-only install.
 - **E2E on a production build.** With `E2E_PROD=1`, Playwright starts the compiled API and `next start` on a fresh `next build`. Without it, the suite runs in dev mode as today.
-- **CI job `e2e`.** Runs on pull requests and on pushes to `main` and `develop`, with Postgres and Mailpit services and Chromium. It uploads the Playwright report and traces when it fails.
+- **CI job `e2e`.** Three shards, each with its own services. Runs on pull requests and on pushes to `main` and `develop`, with Postgres and Mailpit services and Chromium. It uploads the Playwright report and traces when it fails.
 - **CI production boot check.** A step in the existing `ci` job starts the compiled API with `NODE_ENV=production` and placeholder secrets, and requires `200` from `/health`.
-- **Last pass.** The full suite is green in both modes. The two flaky contrast checks (import "Keep as manual book", finish-dialog toast) are fixed at the cause and pass 20 repeated runs each.
+- **Last pass.** The full suite is green in both modes. The two flaky contrast checks (import "Keep as manual book", finish-dialog toast) pass 20 repeated runs each (`--repeat-each=20`); a finding that reproduces is fixed at the cause.
 - **Environment variables.** `apps/api/.env.example`, `apps/web/.env.example` and ARCHITECTURE §13 list every variable the code reads.
 - **Deploy checklist.** A new `docs/DEPLOY.md` lists, for M12.5, every account, variable, secret and manual check.
 - **Documents.** ARCHITECTURE §12, §13 and §14, the CLAUDE.md status and commands, `apps/e2e/README.md` and the ROADMAP checkbox.
@@ -73,6 +73,9 @@ It adds one variable read only by the e2e configuration: `E2E_PROD`.
 - **Yes:** CI tests the production build. It is what gets deployed.
 - **Yes:** local runs stay in dev mode by default. They start faster.
 - **Yes:** `e2e` is a separate job, so lint, types and unit tests report early.
+- **Yes:** three shards. One worker takes too long for the whole suite.
+- **No:** a change for the contrast checks. They did not reproduce: 20 runs each passed on the production build and in dev mode.
+- **Yes:** two other timing races found on the production build are fixed in the tests (username suggestion, closing tooltip).
 - **Yes:** the boot check is separate from e2e, because e2e cannot run with `NODE_ENV=production`.
 - **Yes:** the Dockerfile stays in M12.5.
 
@@ -81,7 +84,7 @@ It adds one variable read only by the e2e configuration: `E2E_PROD`.
 | Risk                                              | Mitigation                                                                 |
 | ------------------------------------------------- | -------------------------------------------------------------------------- |
 | Tests that pass in dev fail on a production build | Step 3 runs the full suite before CI is wired                              |
-| The suite is slow on a two-core runner            | One worker and a 30 minute job limit; split into shards later if needed    |
+| The suite is slow on a two-core runner            | Three shards with one worker each and a 30 minute job limit                |
 | Mailpit is not ready when tests start             | Service health check, plus the existing check in `global-setup.ts`         |
 | A secret leaks in an uploaded trace               | CI uses only placeholder secrets and generated users                       |
 

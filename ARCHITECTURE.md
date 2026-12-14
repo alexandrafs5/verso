@@ -698,7 +698,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription (F1.5, not read yet) |
 | `NEXT_PUBLIC_WEB_URL` | web (optional) | Public origin for absolute links in shared-profile previews; the request host when empty |
-| `NEXT_DIST_DIR`, `E2E_PROD` | e2e only | Build folder of the e2e web server; `1` runs the suite on the production build |
+| `E2E_PROD`, `E2E_DATABASE_URL`, `E2E_SMTP_URL`, `MAILPIT_URL`, `OL_PORT`, `NEXT_DIST_DIR` | e2e only | Test stack settings, described in `apps/e2e/README.md` |
 
 **Local development:** `docker compose up` starts Postgres 16 and Mailpit (UI at `localhost:8025`); `pnpm dev` runs web (`:3000`) and API (`:4000`) through Turborepo; `pnpm db:migrate` and `pnpm db:seed`. The seed loads the genre list and, on a local database outside production only, sample data: `admin@`, `maria@` and `tom@verso.local` (password `verso-dev-password`; tom is private) with a few books, sessions, a highlight, a review and follows.
 
