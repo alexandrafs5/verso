@@ -58,8 +58,24 @@ describe('normalizeTitle', () => {
 
   it('does not cut a title that merely contains a word of the author name', () => {
     expect(normalizeTitle('La poesía en Pedro Páramo', ['Juan Rulfo'])).toBe(
-      'la poesia en pedro paramo',
+      'poesia en pedro paramo',
     );
+  });
+
+  it('drops a leading article in English and Spanish', () => {
+    expect(normalizeTitle('The Great Gatsby')).toBe(normalizeTitle('Great Gatsby'));
+    expect(normalizeTitle('El gran Gatsby')).toBe(normalizeTitle('Gran Gatsby'));
+    expect(normalizeTitle('A Tale of Two Cities')).toBe('tale of two cities');
+  });
+
+  it('drops trailing edition words', () => {
+    expect(normalizeTitle('The Great Gatsby Illustrated')).toBe('great gatsby');
+    expect(normalizeTitle('Gran Gatsby, anotado, ilustrado')).toBe('gran gatsby');
+  });
+
+  it('keeps the words of a title that would become empty', () => {
+    expect(normalizeTitle('The')).toBe('the');
+    expect(normalizeTitle('Illustrated')).toBe('illustrated');
   });
 });
 
@@ -91,6 +107,35 @@ describe('collapseSearchResults: merging', () => {
     );
     expect(out.items).toHaveLength(1);
     expect(out.items[0]).toMatchObject({ olWorkKey: 'OL1W', editionCount: 15 });
+  });
+
+  const by = (key: string, title: string, name: string, count = 3) =>
+    result(key, title, count, { authors: [{ olAuthorKey: `${key}A`, name }] });
+
+  it('merges author variants with the same surname and first initial', () => {
+    const out = collapseSearchResults(
+      [
+        by('OL1W', 'The Great Gatsby', 'F. Scott Fitzgerald', 100),
+        by('OL2W', 'Great Gatsby', 'F. Fitzgerald'),
+        by('OL3W', 'The Great Gatsby', 'Fitzgerald, F. Scott'),
+        by('OL4W', 'Great Gatsby', 'Francis Scott Fitzgerald'),
+      ],
+      first,
+    );
+    expect(out.items.map((i) => i.olWorkKey)).toEqual(['OL1W']);
+    expect(out.items[0]?.editionCount).toBe(109);
+  });
+
+  it('keeps two different authors apart', () => {
+    const out = collapseSearchResults(
+      [
+        by('OL1W', 'Poems', 'Emily Dickinson'),
+        by('OL2W', 'Poems', 'John Dickinson'),
+        by('OL3W', 'Poems', 'Emily Bronte'),
+      ],
+      first,
+    );
+    expect(out.items).toHaveLength(3);
   });
 
   it('merges the same normalized title and first author key', () => {
