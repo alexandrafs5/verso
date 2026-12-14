@@ -16,7 +16,10 @@ export const queryKeys = {
   workReviewsAll: ['work-reviews'] as const,
   workReviews: (ref: string) => ['work-reviews', ref] as const,
   workEditions: (ref: string) => ['catalog', 'work', ref, 'editions'] as const,
-  author: (ref: string) => ['catalog', 'author', ref] as const,
+  author: (ref: string, locale?: string) =>
+    locale
+      ? (['catalog', 'author', ref, { locale }] as const)
+      : (['catalog', 'author', ref] as const),
   series: (id: string) => ['catalog', 'series', id] as const,
   /** The user's tags with their book counts (Settings). */
   tags: ['tags'] as const,

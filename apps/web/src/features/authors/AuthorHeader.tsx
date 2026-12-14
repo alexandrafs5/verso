@@ -3,22 +3,45 @@
 import type { AuthorDetail } from '@verso/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { focusRing } from '@/components/shell/nav';
+import { DescriptionSource } from '@/features/works/DescriptionSource';
 import { Synopsis } from '@/features/works/Synopsis';
+import { cn } from '@/lib/utils';
 import { authorInitials } from './author-utils';
 
-function AuthorPhoto({ author }: { author: Pick<AuthorDetail, 'name' | 'photoUrl'> }) {
+function AuthorPhoto({
+  author,
+}: {
+  author: Pick<AuthorDetail, 'name' | 'photoUrl' | 'photoSource'>;
+}) {
   const t = useTranslations('author');
   // Remember which URL failed so a new URL gets a fresh attempt.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(author.photoUrl) && author.photoUrl !== failedUrl;
 
   return showImage ? (
-    <img
-      src={author.photoUrl as string}
-      alt={t('photoAlt', { name: author.name })}
-      onError={() => setFailedUrl(author.photoUrl)}
-      className="size-28 shrink-0 rounded-full bg-border object-cover"
-    />
+    <div className="flex shrink-0 flex-col items-center">
+      <img
+        src={author.photoUrl as string}
+        alt={t('photoAlt', { name: author.name })}
+        onError={() => setFailedUrl(author.photoUrl)}
+        className="size-28 rounded-full bg-border object-cover"
+      />
+      {author.photoSource ? (
+        // The licence of the picture is on its file page.
+        <a
+          href={author.photoSource.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            'inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-4 md:pointer-fine:mt-2 md:pointer-fine:min-h-0',
+            focusRing,
+          )}
+        >
+          Wikimedia Commons
+        </a>
+      ) : null}
+    </div>
   ) : (
     <div
       role="img"
@@ -45,7 +68,7 @@ export function AuthorHeader({ author }: { author: AuthorDetail }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-7">
+      <div className="flex flex-col items-center gap-7 text-center md:flex-row md:text-left">
         <AuthorPhoto author={author} />
         <div className="min-w-0">
           <h1 className="font-serif text-4xl leading-[1.05] font-medium break-words md:text-[56px] md:leading-[1.05]">
@@ -66,6 +89,7 @@ export function AuthorHeader({ author }: { author: AuthorDetail }) {
             readMoreLabel={t('readMore')}
             readLessLabel={t('readLess')}
           />
+          <DescriptionSource source={author.bioSource} />
         </section>
       ) : null}
     </div>

@@ -12,7 +12,13 @@ describe('securityHeaders', () => {
 
   it('allows the cover, photo and storage hosts and refuses framing', () => {
     const csp = header('Content-Security-Policy');
-    for (const host of ['covers.openlibrary.org', '*.archive.org', '*.googleusercontent.com']) {
+    for (const host of [
+      'covers.openlibrary.org',
+      '*.archive.org',
+      '*.googleusercontent.com',
+      'commons.wikimedia.org',
+      'upload.wikimedia.org',
+    ]) {
       expect(csp).toContain(`https://${host}`);
     }
     expect(csp).toContain("connect-src 'self' https://*.supabase.co");
