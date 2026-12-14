@@ -27,7 +27,8 @@ pnpm db:migrate               # prisma migrate dev
 pnpm db:seed
 pnpm lint && pnpm typecheck
 pnpm test                     # unit + integration (needs Postgres running)
-pnpm test:e2e                 # Playwright, full local stack (see apps/e2e/README.md); E2E_PROD=1 as in CI
+pnpm test:e2e                 # Playwright, whole suite (see apps/e2e/README.md); E2E_PROD=1 as in CI
+pnpm --filter @verso/e2e exec playwright test <files>   # only the affected specs
 pnpm format                   # Prettier; CI does not check it
 pnpm --filter api <script>    # run a script in one app
 ```
@@ -65,6 +66,7 @@ Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` must pa
 - New endpoints need an integration test, including the unauthorized and forbidden cases.
 - Access-control rules (private profiles, hidden books, visibility inheritance) always get tests.
 - A change a user can see also ships or updates a Playwright test in `apps/e2e`.
+- Run locally only the Playwright files the change affects; CI runs the whole suite on every PR. Run the whole suite locally only when the change can break any screen: shared UI components or the app shell, auth, `packages/shared`, the database schema or the e2e setup.
 - Don't mock Prisma; integration tests use the real local Postgres.
 
 ## Git workflow

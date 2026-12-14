@@ -668,7 +668,7 @@ The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`
 | Unit | Vitest | Domain classes and shared helpers; target ≥ 90% line coverage on `domain/` and `packages/shared` | Every PR |
 | Integration (API) | Vitest + Supertest + real Postgres | Services, repositories, guards and access rules through HTTP, using fakes for `CatalogProvider`, `EmailProvider`, `FileStorage`, `JobQueue` | Every PR (Postgres service container) |
 | Component | Vitest + Testing Library | RatingInput, ProgressBar and the screens under `features/` | Every PR |
-| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally before every PR (`pnpm test:e2e`, dev mode); in CI on the production build (`E2E_PROD=1`) |
+| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally the affected files (the whole suite only for cross-cutting changes); in CI the whole suite on the production build (`E2E_PROD=1`) |
 
 E2E journeys: sign up → onboarding → add book → log progress → finish → rate and review · private profile → follow request → accept → content visible · Goodreads import of a 10-row fixture CSV · change edition mid-reading converts progress · archive and restore. The suite also covers the other screens, mobile layouts (`*.mobile.spec.ts`) and axe scans (`a11y.spec.ts`).
 
@@ -706,7 +706,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 
 ## 14. CI/CD and deployment
 
-**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → two jobs, both with a Postgres service. `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
+**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → two jobs, both with a Postgres service and both skipped on a pull request that changes only documents (`*.md`, `docs/`, `specs/`, `.claude/`). `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
 
 **Deploy:**
 
