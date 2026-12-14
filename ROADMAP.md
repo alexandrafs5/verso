@@ -139,6 +139,18 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 
 ---
 
+### M13. Catalog cleanup
+
+Added from hand testing. Built after M12.7 and before M12.5, so fewer noisy works are saved in production.
+Merging translations and rare editions stays out; decide after F1.5.
+
+- [ ] **M13.1** Merge more duplicate works; hide colouring books and study guides; fold collections (SPEC 62).
+- [ ] **M13.2** Descriptions in the reader’s language, first year and missing genre from Wikidata and Wikipedia (SPEC 63).
+- [ ] **M13.3** Series with numbers from Wikidata (SPEC 64).
+- [ ] **M13.4** Author pages with photo, biography and dates (SPEC 65).
+
+**Done when:** "gatsby" shows one main book, a known series is numbered and a Spanish reader sees Spanish descriptions.
+
 ## F1.5 — Mobile as a PWA
 
 - [ ] **P1** Manifest, icons (V monogram), standalone display, safe areas; install banner (Android prompt, iOS instructions).
