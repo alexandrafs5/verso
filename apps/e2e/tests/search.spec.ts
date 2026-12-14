@@ -95,6 +95,23 @@ test.describe('search results page', () => {
     expect(await page.getByRole('button', { name: 'Load more' }).count()).toBeLessThanOrEqual(1);
   });
 
+  test('merges duplicates, hides non-books and folds collections', async ({ page, user }) => {
+    void user;
+    await page.goto('/search?q=lighthouse keeper');
+    const rows = page.getByRole('link', { name: /Lighthouse Keeper/ });
+    await expect(rows).toHaveCount(1);
+    await expect(page.getByText(/3 editions/)).toBeVisible();
+    await page.getByRole('button', { name: 'Load more' }).click();
+    await expect(page.getByRole('link', { name: /Box Set/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Coloring Book/ })).toHaveCount(0);
+  });
+
+  test('shows a non-book when the query asks for it', async ({ page, user }) => {
+    void user;
+    await page.goto('/search?q=lighthouse coloring');
+    await expect(page.getByRole('link', { name: /Coloring Book/ })).toBeVisible();
+  });
+
   test('empty result state offers manual add', async ({ page, user }) => {
     void user;
     await page.goto('/search?q=qqqzzz');
