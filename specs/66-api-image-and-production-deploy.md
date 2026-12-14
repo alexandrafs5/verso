@@ -1,6 +1,6 @@
 # SPEC 66 — API image and production deploy
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 12, SPEC 47, SPEC 61
 > **Date:** 2026-12-14
 > **Objective:** Add the API container image and Render blueprint, then release to `main` and deploy Verso to production (ROADMAP M12.5).
@@ -54,18 +54,18 @@ This feature introduces no new data structures and no migration. It adds one var
 
 Pull request to `develop`:
 
-- [ ] `docker build -f apps/api/Dockerfile .` succeeds.
-- [ ] The container, with `NODE_ENV=production` and placeholder secrets, applies the migrations to an empty database and answers `GET /health` with `200`.
-- [ ] The image contains no `.env` file and runs as a non-root user.
-- [ ] `render.yaml` names every API variable of the `docs/DEPLOY.md` table and holds no secret value.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` pass.
-- [ ] The `ci`, `e2e` and `docker` jobs are green.
+- [x] `docker build -f apps/api/Dockerfile .` succeeds.
+- [x] The container, with `NODE_ENV=production` and placeholder secrets, applies the migrations to an empty database and answers `GET /health` with `200`.
+- [x] The image contains no `.env` file and runs as a non-root user.
+- [x] `render.yaml` names every API variable of the `docs/DEPLOY.md` table and holds no secret value.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` pass.
+- [x] The `ci`, `e2e` and `docker` jobs are green.
 
 Production, after the release:
 
-- [ ] `git diff origin/develop origin/main` is empty after the release merge.
-- [ ] Every item of `docs/DEPLOY.md` §10 passes. A cold start shows the app, not an error screen.
-- [ ] ROADMAP M12.5 is ticked only after the line above.
+- [x] `git diff origin/develop origin/main` is empty after the release merge.
+- [x] Every item of `docs/DEPLOY.md` §10 passes. A cold start shows the app, not an error screen.
+- [x] ROADMAP M12.5 is ticked only after the line above.
 
 ## Decisions
 
