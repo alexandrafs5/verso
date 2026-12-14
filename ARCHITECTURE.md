@@ -724,12 +724,12 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 
 ## 14. CI/CD and deployment
 
-**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → two jobs, both with a Postgres service and both skipped on a pull request that changes only documents (`*.md`, `docs/`, `specs/`, `.claude/`). `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
+**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → three jobs, all with a Postgres service and all skipped on a pull request that changes only documents (`*.md`, `docs/`, `specs/`, `.claude/`). `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `docker`: build the API image, run it against an empty database and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
 
 **Deploy:**
 
 - **Web:** Vercel Git integration; preview deployment per PR; production from `main`.
-- **API:** Render auto-deploy from `main` using the API Dockerfile; start command runs `prisma migrate deploy` then starts the server. Health check `GET /health`. The compiled API runs with the `@swc-node/register` loader, because `packages/shared` ships TypeScript sources (SPEC 61).
+- **API:** Render auto-deploy from `main` using `apps/api/Dockerfile`, described by the `render.yaml` Blueprint. The container runs `prisma migrate deploy`, then `node` directly. Health check `GET /health`. `packages/shared` ships TypeScript sources, so the compiled API runs with its own loader, `apps/api/register-ts.mjs`, which transpiles only `.ts` files and fits the 512 MB and 0.1 CPU of Render Free (SPEC 66). `dev` uses `@swc-node/register`.
 - **Database:** Neon project `verso` with branch `main`; optional Neon branch per PR later.
 
 **`.github/workflows/cron-tick.yml`:** `schedule: '0 * * * *'` → `curl -X POST -H "x-cron-secret: $CRON_SECRET" $API_URL/internal/cron/tick` with retries (the first attempt may hit a cold start).
