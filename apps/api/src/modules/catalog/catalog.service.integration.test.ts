@@ -777,6 +777,16 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       ]);
     });
 
+    it('completes a saved author too', async () => {
+      fresh();
+      const key = `OL${Date.now()}A`;
+      const saved = await prisma.author.create({
+        data: { id: uuidv7(), name: `${TAG} saved author`, olAuthorKey: key },
+      });
+      enrichment.addAuthor(key, 'en', { birthYear: 1917 });
+      expect(await service.getAuthor(userId, saved.id)).toMatchObject({ birthYear: 1917 });
+    });
+
     it('completes an Open Library work in the asked language', async () => {
       fresh();
       provider.addWork(olWork(['OL1A'])).addAuthor(olAuthor('OL1A', 'Juan Rulfo'));

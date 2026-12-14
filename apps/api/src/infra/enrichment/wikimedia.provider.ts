@@ -66,7 +66,7 @@ const yearResultSchema = z.object({
 });
 const yearsSchema = z.array(z.tuple([z.string(), z.number()]));
 
-/** Photos are shown at 160 px at most, twice that on dense screens. */
+/** Enough for the header photo on dense screens. */
 const PHOTO_WIDTH = 320;
 const COMMONS = 'https://commons.wikimedia.org/wiki';
 

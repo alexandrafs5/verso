@@ -1,7 +1,7 @@
 # SPEC 65 — Author pages from Wikidata and Wikipedia
 
 > **Status:** Implemented
-> **Depends on:** SPEC 63
+> **Depends on:** SPEC 18, SPEC 62, SPEC 63, SPEC 64
 > **Date:** 2026-12-14
 > **Objective:** Show a photo, a biography in the reader's language and dates on author pages (ROADMAP M13.4).
 
@@ -33,7 +33,7 @@ No database change. `GET /v1/authors/{ref}` accepts `locale`. `AuthorDetail` get
 
 ## Implementation plan
 
-1. `findAuthor` in the provider and its fake, cached.
+1. `findAuthor` and `findWorkYears` in the provider and its fake, cached.
 2. Merge rule in `domain/`.
 3. Use it in `getAuthor` (Open Library and saved authors).
 4. Shared schema, then web: photo, biography, source links, English and Spanish.

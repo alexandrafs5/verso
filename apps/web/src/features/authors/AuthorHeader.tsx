@@ -38,7 +38,7 @@ function AuthorPhoto({
             focusRing,
           )}
         >
-          Wikimedia Commons
+          {t('photoSource')}
         </a>
       ) : null}
     </div>

@@ -152,6 +152,12 @@ describe('WikimediaProvider', () => {
     expect(decodeURIComponent(String(fetchImpl.mock.calls[0]?.[0]))).not.toContain('bad');
   });
 
+  it('gives nothing for authors and years when the source is down', async () => {
+    const { provider } = setup(() => new Response('busy', { status: 500 }));
+    await expect(provider.findAuthor('OL1A', 'en')).resolves.toBeNull();
+    await expect(provider.findWorkYears(['OL1W'])).resolves.toEqual(new Map());
+  });
+
   it('has no summary without an article in that language', async () => {
     const { provider, fetchImpl } = setup(found);
     expect((await provider.findWork('OL468431W', 'en'))?.summary).toBeNull();
