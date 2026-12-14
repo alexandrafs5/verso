@@ -26,6 +26,7 @@ const work = (extra: Record<string, unknown> = {}) => ({
   genres: ['Fiction', 'Zoology', 'fantasy'],
   series: null,
   source: 'OPEN_LIBRARY',
+  descriptionSource: null,
   libraryStatus: null,
   ...extra,
 });
@@ -58,6 +59,22 @@ beforeEach(() => nav.push.mockReset());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('WorkPage', () => {
+  it('shows a Wikipedia summary with its link, over any edition blurb', async () => {
+    routes({
+      work: json(
+        work({
+          descriptionSource: { name: 'WIKIPEDIA', url: 'https://en.wikipedia.org/wiki/Pedro' },
+        }),
+      ),
+      editions: json([edition({ language: 'en', description: 'A blurb.' })]),
+    });
+    renderWithProviders(<WorkPage workRef="ol:OL1W" />);
+    const link = await screen.findByRole('link', { name: 'From Wikipedia' });
+    expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Pedro');
+    expect(screen.getByText('A man travels to Comala.')).toBeVisible();
+    expect(screen.queryByText('A blurb.')).not.toBeInTheDocument();
+  });
+
   it('shows info, linked authors and mapped genre chips', async () => {
     routes();
     renderWithProviders(<WorkPage workRef="ol:OL1W" />);

@@ -12,11 +12,11 @@ import { useChangeEdition } from '@/features/library/use-change-edition';
 import { useChangeStatus } from '@/features/library/use-change-status';
 import { LogProgress } from '@/features/progress/LogProgress';
 import { useMe } from '@/features/me/use-me';
-import { languageName } from '@/features/works/edition-utils';
+import { DescriptionSource } from '@/features/works/DescriptionSource';
+import { languageName, workDescription } from '@/features/works/edition-utils';
 import { BookTitleBlock } from '@/features/works/BookTitleBlock';
 import { EditionSelectorDialog } from '@/features/works/EditionSelectorDialog';
 import { Synopsis } from '@/features/works/Synopsis';
-import { pickDescription } from '@/features/works/edition-utils';
 import { useWork } from '@/features/works/use-work';
 import { useWorkEditions } from '@/features/works/use-work-editions';
 import { useAuthorLine } from '@/lib/use-author-line';
@@ -60,7 +60,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
   ].filter((part): part is string => part !== null && part !== '');
   const rating = setRating.isPending ? (setRating.variables ?? null) : book.rating;
   const progress = book.progress;
-  const description = work ? pickDescription(work.description, editions.data ?? [], locale) : null;
+  const description = work ? workDescription(work, editions.data ?? [], locale) : null;
 
   return (
     <div className={BOOK_LAYOUT}>
@@ -186,6 +186,7 @@ export function BookHeader({ book }: { book: LibraryDetail }) {
             readLessLabel={t('work.readLess')}
           />
         ) : null}
+        <DescriptionSource source={work?.descriptionSource ?? null} />
       </div>
 
       <LogProgress

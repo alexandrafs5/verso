@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BookTitleBlock } from './BookTitleBlock';
 import { Synopsis } from './Synopsis';
+import { DescriptionSource } from './DescriptionSource';
 
 type WorkInfoProps = {
   work: WorkDetail;
@@ -37,6 +38,7 @@ export function WorkInfo({ work, description, librarySlot, editionSlot }: WorkIn
           readLessLabel={t('readLess')}
         />
       ) : null}
+      <DescriptionSource source={work.descriptionSource} />
     </div>
   );
 }

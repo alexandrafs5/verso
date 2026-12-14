@@ -9,7 +9,9 @@ export const queryKeys = {
   usernameAvailability: (username: string) => ['username-availability', username] as const,
   searchBooks: (q: string, genre?: string) => ['search', 'books', q, genre ?? null] as const,
   searchUsers: (q: string) => ['search', 'users', q] as const,
-  work: (ref: string) => ['catalog', 'work', ref] as const,
+  /** Without a locale it is the prefix of every language of the work, and of its editions. */
+  work: (ref: string, locale?: string) =>
+    locale ? (['catalog', 'work', ref, { locale }] as const) : (['catalog', 'work', ref] as const),
   /** Every public review list of every work page (SPEC 45). */
   workReviewsAll: ['work-reviews'] as const,
   workReviews: (ref: string) => ['work-reviews', ref] as const,

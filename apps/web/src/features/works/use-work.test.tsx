@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { GENRES } from '@verso/shared';
 import { messages } from '@verso/i18n';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAuthor } from '../authors/use-author';
@@ -11,7 +12,11 @@ import { useWorkEditions } from './use-work-editions';
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <NextIntlClientProvider locale="en" messages={messages.en}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </NextIntlClientProvider>
+  );
 }
 
 const reply = (body: unknown, status = 200) =>
@@ -52,13 +57,14 @@ describe('catalog read hooks', () => {
         genres: ['Fiction'],
         series: null,
         source: 'OPEN_LIBRARY',
+        descriptionSource: null,
         libraryStatus: null,
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useWork('ol:OL1W'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/v1/works/ol%3AOL1W');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/v1/works/ol%3AOL1W?locale=en');
     expect(result.current.data?.title).toBe('Pedro Páramo');
   });
 

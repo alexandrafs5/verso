@@ -42,6 +42,7 @@ function open(saved = true) {
         genres: [],
         series: null,
         source: 'OPEN_LIBRARY',
+        descriptionSource: null,
         libraryStatus: store.saved
           ? { userBookId: USER_BOOK, status: 'READ', readCount: 1, editionRef: 'ol:OL2M' }
           : null,
