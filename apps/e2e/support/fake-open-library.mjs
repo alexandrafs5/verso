@@ -226,6 +226,8 @@ const WIKIDATA = {
   },
 };
 const SUMMARIES = {
+  'en/Nora_Quill': 'Nora Quill kept a lighthouse and wrote about it.',
+  'es/Nora_Quill': 'Nora Quill cuidó un faro y escribió sobre él.',
   'en/Dracula': 'A Gothic novel about a vampire, as Wikipedia tells it.',
   'es/Drácula': 'Novela gótica sobre un vampiro, según Wikipedia.',
 };
@@ -244,7 +246,19 @@ function wikimedia(pathname, searchParams) {
       }));
       return { results: { bindings } };
     }
+    if (query.includes('VALUES ?ol')) return { results: { bindings: [] } };
     const key = query.match(/wdt:P648 "(OL\w+)"/)?.[1];
+    if (key === 'OL9000007A') {
+      const author = {
+        item: { value: `http://www.wikidata.org/entity/${key}` },
+        birth: { value: '1901-01-01T00:00:00Z' },
+        death: { value: '1975-01-01T00:00:00Z' },
+        image: { value: 'http://commons.wikimedia.org/wiki/Special:FilePath/Nora%20Quill.jpg' },
+        enTitle: { value: 'Nora_Quill' },
+        esTitle: { value: 'Nora_Quill' },
+      };
+      return { results: { bindings: [author] } };
+    }
     const work = WIKIDATA[key];
     const binding = work && {
       item: { value: `http://www.wikidata.org/entity/${key}` },
