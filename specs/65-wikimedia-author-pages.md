@@ -1,6 +1,6 @@
 # SPEC 65 — Author pages from Wikidata and Wikipedia
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 63
 > **Date:** 2026-12-14
 > **Objective:** Show a photo, a biography in the reader's language and dates on author pages (ROADMAP M13.4).
@@ -43,23 +43,23 @@ No database change. `GET /v1/authors/{ref}` accepts `locale`. `AuthorDetail` get
 
 ## Acceptance criteria
 
-- [ ] A matched author shows photo, biography in Spanish for a Spanish reader, and years.
-- [ ] Both sources are linked.
-- [ ] An unmatched author looks as today.
-- [ ] No Content-Security-Policy error in the console.
-- [ ] Wikimedia down: the page still loads.
-- [ ] Unit, integration (with the unauthorized case) and e2e tests pass.
+- [x] A matched author shows photo, biography in Spanish for a Spanish reader, and years.
+- [x] Both sources are linked.
+- [x] An unmatched author looks as today.
+- [x] No Content-Security-Policy error in the console.
+- [x] Wikimedia down: the page still loads.
+- [x] Unit, integration (with the unauthorized case) and e2e tests pass.
 
 ### UI states: author header
 
-- [ ] **Normal:** photo, years, biography, source links.
-- [ ] **Loading:** the current skeleton.
-- [ ] **Empty:** no photo shows today's placeholder; no biography shows nothing.
-- [ ] **Error:** a broken image falls back to the placeholder.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** photo above the text.
-- [ ] **Desktop:** photo beside the text.
+- [x] **Normal:** photo, years, biography, source links.
+- [x] **Loading:** the current skeleton.
+- [x] **Empty:** no photo shows today's placeholder; no biography shows nothing.
+- [x] **Error:** a broken image falls back to the placeholder.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** photo above the text.
+- [x] **Desktop:** photo beside the text.
 
 ## Decisions
 
