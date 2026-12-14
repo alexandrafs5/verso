@@ -54,6 +54,7 @@ import {
 } from './domain/catalog-ref.js';
 import { plainDescription } from './domain/description-text.js';
 import { rankEditions } from './domain/edition-rank.js';
+import { classifyTitle, type NoiseVerdict } from './domain/noise.js';
 import { sortByReleaseYear } from './domain/release-order.js';
 import {
   olSeriesName,
@@ -69,6 +70,9 @@ import {
   MIN_EDITIONS_FOR_TEXT_MATCH,
   selectSeriesWorks,
 } from './domain/series-works.js';
+
+/** Provider pages one search request reads when every result of a page is removed. */
+const EMPTY_PAGE_LIMIT = 3;
 
 /** Pages of 20 works read for an author page. */
 const AUTHOR_WORK_PAGES = 3;
@@ -151,14 +155,22 @@ export class CatalogService {
     // A genre alone is an exact subject match, so the works with most editions come first.
     // With text the sort would put loosely matching popular books on top (SPEC 17).
     const sort = query.q === undefined ? ({ sort: 'editions' } as const) : undefined;
-    const results = await mapCatalogErrors(() =>
-      this.provider.searchWorks(providerQuery, page, sort),
-    );
-    // Merging happens per provider page, so the cursor and the end-of-results signal (an empty
-    // provider page, SPEC 13) are unchanged. The visible guard applies on the first page only.
-    const { items, moreMatches } = collapseSearchResults(results, {
-      guardVisible: query.cursor === undefined,
-    });
+    // Merging happens per provider page, and the end-of-results signal stays an empty provider
+    // page (SPEC 13). A page with nothing left after the noise rules would read as "no match",
+    // so the next one is read (SPEC 62). The visible guard applies on the first page only.
+    let results: WorkSearchResult[];
+    let noise: Awaited<ReturnType<CatalogService['sortOutNoise']>>;
+    for (let read = 1; ; read += 1) {
+      const current = page;
+      results = await mapCatalogErrors(() =>
+        this.provider.searchWorks(providerQuery, current, sort),
+      );
+      noise = await this.sortOutNoise(userId, results, query.q);
+      const empty = noise.keep.length === 0 && noise.folded.length === 0;
+      if (!empty || results.length === 0 || read === EMPTY_PAGE_LIMIT) break;
+      page += 1;
+    }
+    const { items, moreMatches } = this.withFolded(noise, query.cursor === undefined);
     // One lookup for both lists.
     const rows = await this.toLibraryRows(userId, [...items, ...moreMatches]);
     return {
@@ -216,6 +228,57 @@ export class CatalogService {
     }
     const savedCover = external?.coverUrl ? null : await this.repo.findSavedCoverUrl(workId);
     return overlayProviderWork(detail, external, savedCover);
+  }
+
+  /**
+   * Removes non-books and sets collections apart (SPEC 62). A non-book stays when the query asks
+   * for it or it is in the reader's library; `nonBooks` names those, so they merge with nothing.
+   */
+  private async sortOutNoise(userId: string, results: WorkSearchResult[], query?: string) {
+    const verdicts = new Map<string, NoiseVerdict>(
+      results.map((r) => [r.olWorkKey, classifyTitle(r.title)]),
+    );
+    const hidden = results.filter((r) => verdicts.get(r.olWorkKey) === 'hidden');
+    const mine = await this.library.find(userId, {
+      olWorkKeys: hidden.map((r) => r.olWorkKey),
+    });
+    const nonBooks = new Set(
+      hidden
+        .filter(
+          (r) =>
+            classifyTitle(r.title, query) !== 'hidden' ||
+            mine.forMergedRow(r.olWorkKey, [r.olWorkKey]) !== null,
+        )
+        .map((r) => r.olWorkKey),
+    );
+    return {
+      nonBooks,
+      keep: results.filter(
+        (r) => verdicts.get(r.olWorkKey) === 'keep' || nonBooks.has(r.olWorkKey),
+      ),
+      folded: results.filter((r) => verdicts.get(r.olWorkKey) === 'folded'),
+    };
+  }
+
+  /**
+   * Collapses the two lists apart, so a collection never merges into the book it is named after.
+   * Collections go behind the fold. With nothing else to show, they are the visible rows.
+   */
+  private withFolded(
+    {
+      keep,
+      folded,
+      nonBooks,
+    }: { keep: WorkSearchResult[]; folded: WorkSearchResult[]; nonBooks: Set<string> },
+    guardVisible: boolean,
+  ) {
+    const main = collapseSearchResults(keep, { guardVisible, separate: nonBooks });
+    const collections = collapseSearchResults(folded, { guardVisible: true });
+    const behind = [...collections.items, ...collections.moreMatches];
+    if (guardVisible && main.items.length === 0 && main.moreMatches.length === 0) {
+      return { items: behind, moreMatches: [] };
+    }
+    return { items: main.items, moreMatches: [...main.moreMatches, ...behind] };
   }
 
   /**
@@ -312,14 +375,20 @@ export class CatalogService {
       birthYear: author.birthYear,
       deathYear: author.deathYear,
       photoUrl: author.photoUrl,
-      works,
+      ...works,
     };
   }
 
   private async localAuthorDetail(userId: string, local: Author): Promise<AuthorDetail> {
     const works = local.olAuthorKey
       ? await this.worksOfOlAuthor(userId, local.olAuthorKey)
-      : await this.toLocalSummaries(userId, await this.repo.findPublicWorksByAuthor(local.id));
+      : {
+          works: await this.toLocalSummaries(
+            userId,
+            await this.repo.findPublicWorksByAuthor(local.id),
+          ),
+          moreWorks: [],
+        };
     return {
       ref: local.id,
       name: local.name,
@@ -327,15 +396,16 @@ export class CatalogService {
       birthYear: local.birthYear,
       deathYear: local.deathYear,
       photoUrl: local.photoUrl,
-      works,
+      ...works,
     };
   }
 
   /**
    * The main works of an Open Library author (SPEC 18): the first 3 pages of the author's works with
-   * the most editions first, so a prolific author is not cut after 20 results. Bundles and split
-   * books are dropped, duplicates are merged and the 1-edition tail is dropped. Ordered by
-   * release year. Only the first page can fail the request.
+   * the most editions first, so a prolific author is not cut after 20 results. Non-books and split
+   * books are dropped, duplicates are merged and the 1-edition tail is dropped. Collections and
+   * omnibus volumes go to `moreWorks` (SPEC 62). Ordered by release year. Only the first page can
+   * fail the request.
    */
   private async worksOfOlAuthor(userId: string, olAuthorKey: string) {
     const query = authorWorksQuery(olAuthorKey);
@@ -347,11 +417,31 @@ export class CatalogService {
       ),
     ]);
     const unique = new Map<string, WorkSearchResult>();
-    for (const result of [...first, ...rest.flat()]) {
-      if (!isSeriesJunkTitle(result.title)) unique.set(result.olWorkKey, result);
-    }
-    const { items } = collapseSearchResults([...unique.values()], { guardVisible: true });
-    return this.toLibraryRows(userId, sortByReleaseYear(items));
+    for (const result of [...first, ...rest.flat()]) unique.set(result.olWorkKey, result);
+    const { keep, folded, nonBooks } = await this.sortOutNoise(userId, [...unique.values()]);
+    // An "A / B" title is an omnibus too. Parts of a split book stay out.
+    const omnibus = [...folded, ...keep.filter((r) => r.title.includes(' / '))];
+    const books = keep.filter((r) => !isSeriesJunkTitle(r.title));
+    const main = this.mainWorks(books, nonBooks);
+    const grouped = collapseSearchResults(omnibus, { guardVisible: false });
+    const collections = [...grouped.items, ...grouped.moreMatches];
+    // With no single books, the collections are the works: never a page with only a button.
+    const shown = main.length > 0 ? main : collections;
+    const behind = main.length > 0 ? collections : [];
+    const rows = await this.toLibraryRows(userId, [
+      ...sortByReleaseYear(shown),
+      ...sortByReleaseYear(behind),
+    ]);
+    return { works: rows.slice(0, shown.length), moreWorks: rows.slice(shown.length) };
+  }
+
+  /** Merged works without the 1-edition tail, which never takes a non-book the reader saved. */
+  private mainWorks(results: WorkSearchResult[], nonBooks: Set<string>): CollapsedWork[] {
+    const { items, moreMatches } = collapseSearchResults(results, {
+      guardVisible: true,
+      separate: nonBooks,
+    });
+    return [...items, ...moreMatches.filter((work) => nonBooks.has(work.olWorkKey))];
   }
 
   async getSeries(userId: string, id: string): Promise<SeriesDetail> {
@@ -403,12 +493,13 @@ export class CatalogService {
           search(seriesTitleQuery(name, author.name)),
         )
       : [];
-    const results = selectSeriesWorks({
+    const selected = selectSeriesWorks({
       tagged,
       textMatches: [...byField, ...byTitle],
       authorKey: author?.olAuthorKey ?? null,
     });
-    const { items } = collapseSearchResults(results, { guardVisible: true });
+    const { keep: results, nonBooks } = await this.sortOutNoise(userId, selected);
+    const items = this.mainWorks(results, nonBooks);
     if (items.length === 0) throw notFound();
     // Open Library has no positions and dates early editions badly: order by release year.
     const works = await this.toLibraryRows(userId, sortByReleaseYear(items));

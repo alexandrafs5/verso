@@ -100,7 +100,35 @@ const BOOKS = [
   },
 ];
 
+// Noisy results around one book (SPEC 62): a duplicate without its article, a non-book and a
+// collection.
+BOOKS.push({
+  work: 'OL9000007W',
+  author: 'OL9000007A',
+  title: 'The Lighthouse Keeper',
+  authorName: 'Nora Quill',
+  year: 1931,
+  subjects: ['Fiction'],
+  editions: [
+    { id: 'OL9700001M', isbn: isbn13('978000010001'), pages: 210, lang: 'eng', format: 'paperback' },
+    { id: 'OL9700002M', isbn: isbn13('978000010002'), pages: 220, lang: 'eng', format: 'hardcover' },
+  ],
+});
+
+const noiseDoc = (work, title, authorName = 'Nora Quill', author = 'OL9000007A') => ({
+  key: `/works/${work}`,
+  title,
+  author_name: [authorName],
+  author_key: [author],
+  first_publish_year: 1990,
+  edition_count: 1,
+  language: ['eng'],
+});
+
 const searchDocs = [
+  noiseDoc('OL9000008W', 'Lighthouse Keeper', 'N. Quill', 'OL9000008A'),
+  noiseDoc('OL9000009W', 'The Lighthouse Keeper Coloring Book'),
+  noiseDoc('OL9000010W', 'The Lighthouse Keeper Box Set'),
   ...pedroSearch.docs,
   ...BOOKS.map((b) => ({
     key: `/works/${b.work}`,

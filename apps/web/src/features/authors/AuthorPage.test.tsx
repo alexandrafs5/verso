@@ -25,6 +25,7 @@ const author = (extra: Record<string, unknown> = {}) => ({
   birthYear: 1917,
   deathYear: 1986,
   photoUrl: null,
+  moreWorks: [],
   works: [
     summary('ol:OL3W', 'Undated', null),
     summary('ol:OL2W', 'El llano en llamas', 1953),
@@ -92,6 +93,22 @@ describe('AuthorPage', () => {
     open(json(author({ photoUrl: 'https://photos.example/rulfo.jpg' })));
     const photo = await screen.findByRole('img', { name: 'Photo of Juan Rulfo' });
     expect(photo).toHaveAttribute('src', 'https://photos.example/rulfo.jpg');
+  });
+
+  it('opens the folded works with a button that shows their count', async () => {
+    open(json(author({ moreWorks: [summary('ol:OL9W', 'Obras completas', 1996)] })));
+    const button = await screen.findByRole('button', { name: 'Show more (1)' });
+    expect(screen.queryByText('Obras completas')).not.toBeInTheDocument();
+    await userEvent.click(button);
+    expect(screen.getByRole('link', { name: /Obras completas/ })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.queryByText('Obras completas')).not.toBeInTheDocument();
+  });
+
+  it('shows no button without folded works', async () => {
+    open(json(author()));
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
   });
 
   it('shows an empty state for an author with no works', async () => {

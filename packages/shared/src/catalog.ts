@@ -106,6 +106,8 @@ export const authorDetailSchema = z.object({
   deathYear: z.number().int().nullable(),
   photoUrl: z.string().nullable(),
   works: z.array(workSummarySchema),
+  /** Collections and omnibus volumes, behind "Show more" (SPEC 62). */
+  moreWorks: z.array(workSummarySchema),
 });
 
 export const seriesDetailSchema = z.object({

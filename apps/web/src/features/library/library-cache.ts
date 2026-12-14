@@ -70,7 +70,10 @@ function patchData(query: Query, data: unknown, edit: Edit): unknown {
   }
   if (kind === 'work') return edit.work(data as WorkDetail, String(id));
   const list = data as AuthorDetail | SeriesDetail;
-  return { ...list, works: list.works.map(edit.row) };
+  const patched = { ...list, works: list.works.map(edit.row) };
+  return 'moreWorks' in patched
+    ? { ...patched, moreWorks: patched.moreWorks.map(edit.row) }
+    : patched;
 }
 
 /** Writes the book into one cached view and leaves it stale for the next visit. */

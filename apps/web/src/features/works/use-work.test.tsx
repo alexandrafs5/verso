@@ -96,6 +96,7 @@ describe('catalog read hooks', () => {
         deathYear: 1986,
         photoUrl: null,
         works: [],
+        moreWorks: [],
       }),
     );
     vi.stubGlobal('fetch', fetchMock);

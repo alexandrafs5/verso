@@ -93,6 +93,34 @@ test.describe('work page (S3)', () => {
   });
 });
 
+test.describe('author page: collections (S5)', () => {
+  const url = '/authors/ol%3AOL9000007A';
+
+  test('folds collections behind Show more and hides non-books', async ({ page, user }) => {
+    void user;
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1, name: 'Nora Quill' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Box Set|Coloring Book/ })).toHaveCount(0);
+    const more = page.getByRole('button', { name: 'Show more (1)' });
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await more.click();
+    await expect(page.getByRole('link', { name: /Box Set/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Coloring Book/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show fewer' }).click();
+    await expect(page.getByRole('link', { name: /Box Set/ })).toHaveCount(0);
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES' });
+
+    test('the button is translated', async ({ page, user }) => {
+      void user;
+      await page.goto(url);
+      await expect(page.getByRole('button', { name: 'Mostrar más (1)' })).toBeVisible();
+    });
+  });
+});
+
 test.describe('edition selector (S4)', () => {
   test('lists editions, filters by language and shows the saved one as selected', async ({
     page,
