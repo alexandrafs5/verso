@@ -16,9 +16,9 @@ branch instead:
 
 ```bash
 git switch -c release/f1 origin/develop
-git merge origin/main
+git merge --no-commit origin/main
 git checkout origin/develop -- CLAUDE.md
-git commit --amend --no-edit
+git commit --no-edit
 git diff origin/develop   # must print nothing
 git push -u origin release/f1
 gh pr create --base main --head release/f1
