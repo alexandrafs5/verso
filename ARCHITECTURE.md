@@ -701,6 +701,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `AUTH_RATE_LIMIT_ENABLED`, `AUTH_RATE_LIMIT_MAX` | api | Auth rate limiter switch (default `true`) and max per 60 s per IP per path (default `10`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | api | Google Cloud OAuth (free); redirect URI `https://<web>/api/auth/callback/google` |
 | `WEB_ORIGIN` | api | Allowed origin |
+| `PROXY_SECRET` | api + web | The same random value in both, production only. `apps/web/src/proxy.ts` sends it on `/api/*`; with it the API trusts `x-vercel-forwarded-for` as the client address for the auth rate limit, else `cf-connecting-ip` (SPEC 66) |
 | `BREVO_API_KEY`, `EMAIL_FROM` | api | Verified single sender |
 | `SMTP_URL` | api | Local only (Mailpit) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | api | Server only, never in the web bundle |

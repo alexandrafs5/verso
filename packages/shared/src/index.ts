@@ -1,5 +1,6 @@
 export * from './problem';
 export * from './health';
+export * from './proxy';
 export * from './refs';
 export * from './editions';
 export * from './rating';
