@@ -178,6 +178,20 @@ test.describe('S12 notifications (M9.2)', () => {
     await expect(page).toHaveURL(/\/import$/);
   });
 
+  test('shows how long ago a row arrived, with no console error', async ({ page, user }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await insertNotifications(user.username, [
+      { type: 'IMPORT_FINISHED', data: { importId: 'i1' }, ageSeconds: 2 * 60 * 60 },
+    ]);
+
+    await page.goto('/notifications');
+    await expect(page.getByText('2 hours ago')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('says when everything is read', async ({ page, user }) => {
     void user;
     await page.goto('/notifications');

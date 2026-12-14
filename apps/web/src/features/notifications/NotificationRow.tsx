@@ -2,7 +2,7 @@
 
 import type { NotificationItem } from '@verso/shared';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { focusRing } from '@/components/shell/nav';
 import { Button } from '@/components/ui/button';
@@ -22,10 +22,12 @@ type NotificationRowProps = {
 export function NotificationRow({ item, onNavigate }: NotificationRowProps) {
   const t = useTranslations('notifications');
   const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const markRead = useMarkRead();
   const answer = useAnswerRequest();
   const described = describeNotification(item);
   const unread = item.readAt === null;
+  const createdAt = new Date(item.createdAt);
   const name = item.actor?.name ?? t('someone');
   const title = described.values.title;
   const sentence = {
@@ -70,7 +72,8 @@ export function NotificationRow({ item, onNavigate }: NotificationRowProps) {
       <span className="min-w-0 flex-1">
         <span className="block text-sm wrap-anywhere">{sentence}</span>
         <span className="block text-xs text-muted">
-          {format.relativeTime(new Date(item.createdAt))}
+          {/* A row fetched after the last tick is never "in the future". */}
+          {format.relativeTime(createdAt, createdAt > now ? createdAt : now)}
         </span>
       </span>
       {unread ? (

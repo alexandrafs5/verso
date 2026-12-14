@@ -21,6 +21,7 @@ CI builds the apps but never starts them and never runs the browser tests.
 - **CI production boot check.** A step in the existing `ci` job starts the compiled API with `NODE_ENV=production` and placeholder secrets, and requires `200` from `/health`.
 - **Last pass.** The full suite is green in both modes. The two flaky contrast checks (import "Keep as manual book", finish-dialog toast) pass 20 repeated runs each (`--repeat-each=20`); a finding that reproduces is fixed at the cause.
 - **Environment variables.** `apps/api/.env.example`, `apps/web/.env.example` and ARCHITECTURE §13 list every variable the code reads.
+- **Console errors.** Added after approval, on request: notification times pass an explicit `now`, so next-intl no longer logs `ENVIRONMENT_FALLBACK`.
 - **Deploy checklist.** A new `docs/DEPLOY.md` lists, for M12.5, every account, variable, secret and manual check.
 - **Documents.** ARCHITECTURE §12, §13 and §14, the CLAUDE.md status and commands, `apps/e2e/README.md` and the ROADMAP checkbox.
 

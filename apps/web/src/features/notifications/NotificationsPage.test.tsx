@@ -33,6 +33,20 @@ const label = (template: string, name: string) => template.replace('{name}', nam
 beforeEach(() => toasts.error.mockClear());
 
 describe('NotificationsPage', () => {
+  it('shows how long ago a row arrived, against an explicit now', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    mockApi({
+      'GET /api/v1/notifications/unread-count': () => json({ count: 0 }),
+      'GET /api/v1/notifications': () =>
+        json({ items: [row(1, { createdAt: twoHoursAgo })], nextCursor: null }),
+    });
+    renderWithProviders(<NotificationsPage />);
+    expect(await screen.findByText('2 hours ago')).toBeInTheDocument();
+    expect(String(errors.mock.calls)).not.toContain('ENVIRONMENT_FALLBACK');
+    errors.mockRestore();
+  });
+
   it('lists read and unread rows and marks the unread one', async () => {
     mockApi({
       'GET /api/v1/notifications/unread-count': () => json({ count: 1 }),
