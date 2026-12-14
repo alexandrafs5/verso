@@ -32,6 +32,8 @@ class RateLimitTestModule {}
 let emailCounter = 0;
 const uniqueEmail = (): string => `user${Date.now()}-${emailCounter++}${EMAIL_DOMAIN}`;
 
+const PROXY_SECRET = 'proxy-secret-for-tests';
+
 // The counters live in a process-wide map, so every test uses its own IP.
 let ipCounter = 0;
 const uniqueIp = (): string => `10.12.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
@@ -70,6 +72,7 @@ describe('Auth rate limiting (integration)', () => {
   const cleanUsers = () => prisma.user.deleteMany({ where: { email: { endsWith: EMAIL_DOMAIN } } });
 
   beforeAll(async () => {
+    process.env['PROXY_SECRET'] = PROXY_SECRET;
     app = await NestFactory.create(RateLimitTestModule, {
       bufferLogs: true,
       logger: false,
@@ -161,12 +164,48 @@ describe('Auth rate limiting (integration)', () => {
     expect(res.status).toBe(200);
   });
 
+  describe('behind Vercel and Render', () => {
+    /** The headers Render receives: several addresses in x-forwarded-for. */
+    const signInVia = (edge: string, extra: Record<string, string>) =>
+      request(server)
+        .post('/api/auth/sign-in/email')
+        .set('Origin', ORIGIN)
+        .set('x-forwarded-for', `${uniqueIp()}, ${edge}, 10.0.0.1`)
+        .set('cf-connecting-ip', edge)
+        .set(extra)
+        .send({ email: uniqueEmail(), password: PASSWORD });
+
+    it('counts each web visitor apart, though they share one Vercel address', async () => {
+      const edge = uniqueIp();
+      const visitor = (ip: string) => () =>
+        signInVia(edge, {
+          'x-vercel-forwarded-for': ip,
+          'x-verso-proxy-secret': PROXY_SECRET,
+        });
+      const first = await statuses(11, visitor(uniqueIp()));
+      expect(first.at(-1)).toBe(429);
+      expect((await visitor(uniqueIp())()).status).toBe(401);
+    });
+
+    it('ignores forged address headers from a direct caller', async () => {
+      const caller = uniqueIp();
+      const result = await statuses(11, () =>
+        signInVia(caller, {
+          'x-vercel-forwarded-for': uniqueIp(),
+          'x-verso-client-ip': uniqueIp(),
+          'x-verso-proxy-secret': 'guess',
+        }),
+      );
+      expect(result.at(-1)).toBe(429);
+    });
+  });
+
   describe('configuration', () => {
     const handlerSignIn = (auth: ReturnType<typeof createAuth>, ip: string) =>
       auth.handler(
         new Request(`${ORIGIN}/api/auth/sign-in/email`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': ip },
+          headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-verso-client-ip': ip },
           body: JSON.stringify({ email: uniqueEmail(), password: PASSWORD }),
         }),
       );

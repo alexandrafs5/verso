@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { v7 as uuidv7 } from 'uuid';
+import { CLIENT_IP_HEADER } from '../../common/client-ip.js';
 import type { AuthEnv } from '../../config/auth-env.js';
 import type { PrismaService } from '../../infra/prisma/prisma.service.js';
 import type { AuthEmailService } from './auth-email.service.js';
@@ -51,7 +52,7 @@ export function createAuth(prisma: PrismaService, env: AuthEnv, authEmail: AuthE
     },
     advanced: {
       database: { generateId: () => uuidv7() },
-      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     },
     emailAndPassword: {
       enabled: true,
