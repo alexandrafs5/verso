@@ -19,6 +19,15 @@ export const settle = (page: Page) =>
     ),
   );
 
+/**
+ * Switches the system theme and waits until the app follows it. next-themes applies it in an event,
+ * so a scan right after `emulateMedia` can read colors halfway through their transition.
+ */
+export async function useColorScheme(page: Page, scheme: 'light' | 'dark') {
+  await page.emulateMedia({ colorScheme: scheme });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+}
+
 /** WCAG 2.1 A and AA rules. The page must be settled before the scan. */
 export async function scan(page: Page, extraSkip: string[] = []) {
   await settle(page);

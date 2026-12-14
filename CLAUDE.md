@@ -2,7 +2,7 @@
 
 Verso is a personal-first reading platform ("Goodreads done right"): library, reading progress and streaks, highlights/bookmarks/notes, reviews, stats, private/public profiles. Portfolio project, ~5 users, runs entirely on free tiers.
 
-**Status (2026-12-12):** M0 to M12.3 are built. F1 still needs M12.4 (Playwright in CI; the suite exists), M12.5 (deploy) and M12.6 (README). F1.5 is not started: no service worker, manifest or push.
+**Status (2026-12-14):** M0 to M12.4 are built. F1 still needs M12.5 (deploy, checklist in `docs/DEPLOY.md`) and M12.6 (README). F1.5 is not started: no service worker, manifest or push.
 
 ## Read before working
 
@@ -27,7 +27,7 @@ pnpm db:migrate               # prisma migrate dev
 pnpm db:seed
 pnpm lint && pnpm typecheck
 pnpm test                     # unit + integration (needs Postgres running)
-pnpm test:e2e                 # Playwright, full local stack (see apps/e2e/README.md)
+pnpm test:e2e                 # Playwright, full local stack (see apps/e2e/README.md); E2E_PROD=1 as in CI
 pnpm format                   # Prettier; CI does not check it
 pnpm --filter api <script>    # run a script in one app
 ```

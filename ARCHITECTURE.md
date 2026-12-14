@@ -668,7 +668,7 @@ The tick (`POST /internal/cron/tick`) runs a registry of `TickTask` providers (`
 | Unit | Vitest | Domain classes and shared helpers; target ≥ 90% line coverage on `domain/` and `packages/shared` | Every PR |
 | Integration (API) | Vitest + Supertest + real Postgres | Services, repositories, guards and access rules through HTTP, using fakes for `CatalogProvider`, `EmailProvider`, `FileStorage`, `JobQueue` | Every PR (Postgres service container) |
 | Component | Vitest + Testing Library | RatingInput, ProgressBar and the screens under `features/` | Every PR |
-| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally before every PR (`pnpm test:e2e`); in CI from M12.4 |
+| End to end | Playwright | Critical journeys against the full local stack with Open Library mocked from fixtures (`apps/e2e`) | Locally before every PR (`pnpm test:e2e`, dev mode); in CI on the production build (`E2E_PROD=1`) |
 
 E2E journeys: sign up → onboarding → add book → log progress → finish → rate and review · private profile → follow request → accept → content visible · Goodreads import of a 10-row fixture CSV · change edition mid-reading converts progress · archive and restore. The suite also covers the other screens, mobile layouts (`*.mobile.spec.ts`) and axe scans (`a11y.spec.ts`).
 
@@ -698,6 +698,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription (F1.5, not read yet) |
 | `NEXT_PUBLIC_WEB_URL` | web (optional) | Public origin for absolute links in shared-profile previews; the request host when empty |
+| `E2E_PROD`, `E2E_DATABASE_URL`, `E2E_SMTP_URL`, `MAILPIT_URL`, `OL_PORT`, `NEXT_DIST_DIR` | e2e only | Test stack settings, described in `apps/e2e/README.md` |
 
 **Local development:** `docker compose up` starts Postgres 16 and Mailpit (UI at `localhost:8025`); `pnpm dev` runs web (`:3000`) and API (`:4000`) through Turborepo; `pnpm db:migrate` and `pnpm db:seed`. The seed loads the genre list and, on a local database outside production only, sample data: `admin@`, `maria@` and `tom@verso.local` (password `verso-dev-password`; tom is private) with a few books, sessions, a highlight, a review and follows.
 
@@ -705,17 +706,19 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 
 ## 14. CI/CD and deployment
 
-**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → lint → typecheck → migrations → unit and integration tests (Postgres service) → build. E2E is not in CI yet (M12.4). Turborepo caches tasks.
+**`.github/workflows/ci.yml`** (pull requests, `main` and `develop`): install with pnpm cache → two jobs, both with a Postgres service. `ci`: lint → typecheck → migrations → unit and integration tests → build → start the compiled API with production dependencies and `NODE_ENV=production` and require `200` from `/health`. `e2e` (three shards): Playwright with Chromium and a Mailpit service on the production build; the report and traces are uploaded when it fails. Turborepo caches tasks.
 
 **Deploy:**
 
 - **Web:** Vercel Git integration; preview deployment per PR; production from `main`.
-- **API:** Render auto-deploy from `main` using the API Dockerfile; start command runs `prisma migrate deploy` then starts the server. Health check `GET /health`.
+- **API:** Render auto-deploy from `main` using the API Dockerfile; start command runs `prisma migrate deploy` then starts the server. Health check `GET /health`. The compiled API runs with the `@swc-node/register` loader, because `packages/shared` ships TypeScript sources (SPEC 61).
 - **Database:** Neon project `verso` with branch `main`; optional Neon branch per PR later.
 
 **`.github/workflows/cron-tick.yml`:** `schedule: '0 * * * *'` → `curl -X POST -H "x-cron-secret: $CRON_SECRET" $API_URL/internal/cron/tick` with retries (the first attempt may hit a cold start).
 
 Migrations are forward-only; never edit a migration after it's merged.
+
+The step-by-step deploy checklist is in `docs/DEPLOY.md`.
 
 ---
 

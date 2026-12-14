@@ -130,7 +130,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") an
 - [x] **M12.1** P1 landing (always-dark hero with bookshelf of generated covers, features, preview, why Verso, CTA, footer) + wake-up ping.
 - [x] **M12.2** Settings: all sections complete (S13), delete account. Includes Settings → Profile (photo, display name, username, bio) and the "Edit profile" button on the own profile (DESIGN S13, S11); until then the bio is only set in onboarding step 3.
 - [x] **M12.3** Accessibility pass (keyboard, contrast, screen reader labels) and responsive pass on every screen (SPEC 60): page titles, skip link, translated 404 page, tag create focus, 44px controls on touch pointers, no sideways scroll at 320px. The two flaky contrast findings did not reproduce in 20 scans each. Stats calendar cells stay 14px.
-- [ ] **M12.4** Playwright e2e journeys (§12) in CI. The suite is written and runs locally (`apps/e2e`); what is left is the CI job and a last pass after M12.3.
+- [x] **M12.4** Playwright e2e journeys (§12) in CI, on the production build (SPEC 61). The compiled API starts in production and the deploy checklist is in `docs/DEPLOY.md`.
 - [ ] **M12.5** Deploy: Neon, Supabase bucket, Brevo sender, Google OAuth, Render (Dockerfile, migrate on start), Vercel; production smoke test, including 11 rapid sign-ins from one machine returning 429 (checks Render `x-forwarded-for` handling, SPEC 12).
 - [ ] **M12.6** README for recruiters: what it is, screenshots, architecture diagram, how to run, decisions (link ADRs).
 

@@ -10,6 +10,16 @@ async function freshOnboardingUser(page: Page) {
   return user;
 }
 
+/**
+ * Types over the suggested username. It arrives after the field renders, so filling an empty field
+ * can race it and end up with both texts.
+ */
+async function fillUsername(page: Page, value: string) {
+  const field = page.getByLabel('Username');
+  await expect(field).not.toHaveValue('');
+  await field.fill(value);
+}
+
 test.describe('onboarding', () => {
   test('walks all eight steps and lands on Home', async ({ page }) => {
     const user = await freshOnboardingUser(page);
@@ -18,7 +28,7 @@ test.describe('onboarding', () => {
     await expect(page.getByText('Step 1 of 8')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
 
-    await page.getByLabel('Username').fill(user.username);
+    await fillUsername(page, user.username);
     await expect(page.getByText('This username is available.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
 
@@ -117,7 +127,7 @@ test.describe('onboarding', () => {
   test('Back returns to the previous step and the yearly goal validates', async ({ page }) => {
     const user = await freshOnboardingUser(page);
     await page.goto('/onboarding/1');
-    await page.getByLabel('Username').fill(user.username);
+    await fillUsername(page, user.username);
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
@@ -138,7 +148,7 @@ test.describe('onboarding', () => {
   test('onboarding survives a reload and resumes after sign in', async ({ page }) => {
     const user = await freshOnboardingUser(page);
     await page.goto('/onboarding/1');
-    await page.getByLabel('Username').fill(user.username);
+    await fillUsername(page, user.username);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/onboarding\/2/);
     await page.context().clearCookies();
