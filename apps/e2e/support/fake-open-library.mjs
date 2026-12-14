@@ -110,8 +110,20 @@ BOOKS.push({
   year: 1931,
   subjects: ['Fiction'],
   editions: [
-    { id: 'OL9700001M', isbn: isbn13('978000010001'), pages: 210, lang: 'eng', format: 'paperback' },
-    { id: 'OL9700002M', isbn: isbn13('978000010002'), pages: 220, lang: 'eng', format: 'hardcover' },
+    {
+      id: 'OL9700001M',
+      isbn: isbn13('978000010001'),
+      pages: 210,
+      lang: 'eng',
+      format: 'paperback',
+    },
+    {
+      id: 'OL9700002M',
+      isbn: isbn13('978000010002'),
+      pages: 220,
+      lang: 'eng',
+      format: 'hardcover',
+    },
   ],
 });
 
@@ -201,8 +213,45 @@ function wordsFallback(direct, q) {
   return direct.length > 0 ? direct : searchDocs.filter((d) => matchesWords(d, q));
 }
 
+/** Fake Wikidata and Wikipedia (SPEC 63). Only Dracula has a match. */
+const WIKIDATA = {
+  OL9000003W: {
+    year: 1896,
+    titles: { en: 'Dracula', es: 'Drácula' },
+  },
+};
+const SUMMARIES = {
+  'en/Dracula': 'A Gothic novel about a vampire, as Wikipedia tells it.',
+  'es/Drácula': 'Novela gótica sobre un vampiro, según Wikipedia.',
+};
+
+function wikimedia(pathname, searchParams) {
+  if (pathname === '/wikimedia/sparql') {
+    const key = searchParams.get('query')?.match(/wdt:P648 "(OL\w+)"/)?.[1];
+    const work = WIKIDATA[key];
+    const binding = work && {
+      item: { value: `http://www.wikidata.org/entity/${key}` },
+      date: { value: `${work.year}-01-01T00:00:00Z` },
+      enTitle: { value: work.titles.en },
+      esTitle: { value: work.titles.es },
+    };
+    return { results: { bindings: binding ? [binding] : [] } };
+  }
+  const m = pathname.match(/^\/wikimedia\/(en|es)\/api\/rest_v1\/page\/summary\/(.+)$/);
+  if (!m) return null;
+  const extract = SUMMARIES[`${m[1]}/${decodeURIComponent(m[2])}`];
+  return extract
+    ? {
+        type: 'standard',
+        extract,
+        content_urls: { desktop: { page: `https://${m[1]}.wikipedia.org/wiki/${m[2]}` } },
+      }
+    : null;
+}
+
 function route(url) {
   const { pathname, searchParams } = url;
+  if (pathname.startsWith('/wikimedia/')) return wikimedia(pathname, searchParams);
   if (pathname === '/search.json') {
     const q = (searchParams.get('q') ?? '').trim().replace(/"/g, '');
     const byAuthor = q.match(/^author_key:(OL\w+A)$/);

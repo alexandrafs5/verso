@@ -42,6 +42,7 @@ const apiEnv = {
   IMPORT_ROW_INTERVAL_MS: '0',
   OPEN_LIBRARY_BASE_URL: OL_URL,
   OPEN_LIBRARY_CONTACT: 'e2e@verso.local',
+  WIKIMEDIA_BASE_URL: `${OL_URL}/wikimedia`,
   // Blank so the cleanup keep-alive never reaches a real Supabase from a local .env.
   SUPABASE_URL: '',
   SUPABASE_SERVICE_ROLE_KEY: '',
