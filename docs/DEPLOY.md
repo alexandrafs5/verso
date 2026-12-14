@@ -54,11 +54,13 @@ Do not start through `pnpm`: it can restore the development dependencies first. 
 | `BREVO_API_KEY`, `EMAIL_FROM`              | from Brevo                             |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | from Supabase      |
 | `CRON_SECRET`                              | new random value, 16+ characters       |
-| `OPEN_LIBRARY_CONTACT`                     | an email address you control           |
+| `OPEN_LIBRARY_CONTACT`                     | an email address or URL you control    |
 
 Leave `SMTP_URL`, `OPEN_LIBRARY_BASE_URL`, `WIKIMEDIA_BASE_URL`, `AUTH_RATE_LIMIT_ENABLED`, `AUTH_RATE_LIMIT_MAX`, `JOBS_ENABLED` and
 `IMPORT_ROW_INTERVAL_MS` unset: the defaults are the production values. Render sets `PORT`.
 The API refuses to start in production when `BREVO_API_KEY`, `CRON_SECRET` or `OPEN_LIBRARY_CONTACT` is missing.
+`OPEN_LIBRARY_CONTACT` is sent to Open Library and Wikimedia. An `example.com` value counts as missing:
+Wikimedia answers it with 403, and books and authors then lose their Wikipedia texts.
 
 ## 6. Genres
 
@@ -105,6 +107,7 @@ Sign out and in again.
 - [ ] Sign in with Google.
 - [ ] Upload a profile photo.
 - [ ] Search a book, add it, log progress, finish it, rate it and write a review.
+- [ ] In Spanish, "The Great Gatsby" and its author show a text "De Wikipedia" (Wikimedia accepts the contact).
 - [ ] Add a manual book with a cover.
 - [ ] Import a small Goodreads CSV and wait for the finished notification.
 - [ ] Export the library.

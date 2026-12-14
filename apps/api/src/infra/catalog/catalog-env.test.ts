@@ -3,8 +3,8 @@ import { buildUserAgent, loadCatalogEnv } from './catalog-env.js';
 
 describe('loadCatalogEnv', () => {
   it('uses the configured contact', () => {
-    expect(loadCatalogEnv({ OPEN_LIBRARY_CONTACT: 'me@example.org' })).toEqual({
-      OPEN_LIBRARY_CONTACT: 'me@example.org',
+    expect(loadCatalogEnv({ OPEN_LIBRARY_CONTACT: 'me@verso.test' })).toEqual({
+      OPEN_LIBRARY_CONTACT: 'me@verso.test',
     });
   });
 
@@ -34,9 +34,20 @@ describe('loadCatalogEnv', () => {
 
   it('boots in production with a contact', () => {
     expect(
-      loadCatalogEnv({ NODE_ENV: 'production', OPEN_LIBRARY_CONTACT: 'ops@example.org' })
+      loadCatalogEnv({ NODE_ENV: 'production', OPEN_LIBRARY_CONTACT: 'ops@verso.test' })
         .OPEN_LIBRARY_CONTACT,
-    ).toBe('ops@example.org');
+    ).toBe('ops@verso.test');
+  });
+
+  it('counts an example address as unset, which Wikimedia would reject', () => {
+    for (const contact of ['you@example.com', 'https://example.org/verso']) {
+      expect(loadCatalogEnv({ OPEN_LIBRARY_CONTACT: contact }).OPEN_LIBRARY_CONTACT).toBe(
+        'dev@verso.local',
+      );
+      expect(() =>
+        loadCatalogEnv({ NODE_ENV: 'production', OPEN_LIBRARY_CONTACT: contact }),
+      ).toThrow(/OPEN_LIBRARY_CONTACT/);
+    }
   });
 });
 

@@ -488,7 +488,7 @@ Implementations: `OpenLibraryProvider`, `WikimediaProvider`, `PgBossJobQueue`, `
 - Editions: Open Library gives no popularity data, so `GET /v1/works/{ref}/editions` ranks provider editions by completeness (cover, ISBN, page count, publisher, year, language), keeping the provider order for ties (SPEC 18).
 - Work: `/works/{key}.json`; editions: `/works/{key}/editions.json`; ISBN: `/isbn/{isbn}.json`; authors: `/authors/{key}.json`.
 - Covers: use **cover-ID URLs** (`covers.openlibrary.org/b/id/{id}-M.jpg`), not ISBN-based cover lookups, which are rate-limited.
-- All calls send `User-Agent: Verso/1.0 (<OPEN_LIBRARY_CONTACT>)`, time out at 8 s, and are cached in `ExternalCache` (search 1 day, works/editions/ISBN/authors 30 days). `OPEN_LIBRARY_CONTACT` is required in production.
+- All calls send `User-Agent: Verso/1.0 (<OPEN_LIBRARY_CONTACT>)`, time out at 8 s, and are cached in `ExternalCache` (search 1 day, works/editions/ISBN/authors 30 days). `OPEN_LIBRARY_CONTACT` is required in production; Wikimedia calls send it too, and an `example.com` value counts as unset (Wikimedia rejects it).
 - The cache is fail-open: a cache read or write error is logged and the call goes to Open Library. Cached payloads are the mapped Verso types and are validated on read; an invalid one is a miss. Misses (ISBN not found) and errors are not cached.
 - Errors are typed: `CatalogNotFoundError` (404 or malformed key) and `CatalogUnavailableError` (timeout, network, 429, 5xx, unexpected shape). The ISBN lookup returns `null` instead of throwing on 404. M3.3 maps both to problem+json codes.
 - Search results skip docs whose key is not a work (`OL…W`), so a page can have fewer than 20 results and still not be the last. An empty page means there are no more results.
@@ -712,7 +712,7 @@ E2E journeys: sign up → onboarding → add book → log progress → finish �
 | `CRON_SECRET` | api + GitHub secret | Tick authentication; 16+ characters, required in production. Unset: every tick answers 401 |
 | `JOBS_ENABLED` | api | `true` (default) starts pg-boss on boot; `false` uses the in-memory fake (tests) |
 | `API_URL` | GitHub secret | Base URL the cron-tick workflow calls |
-| `OPEN_LIBRARY_CONTACT` | api | Contact in the Open Library User-Agent. Required in production; defaults to a placeholder elsewhere |
+| `OPEN_LIBRARY_CONTACT` | api | Contact in the Open Library and Wikimedia User-Agent. Required in production; defaults to a placeholder elsewhere. An example.com value counts as unset |
 | `API_URL` | web | Render URL, used by rewrites and the wake-up ping |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Push subscription (F1.5, not read yet) |
 | `NEXT_PUBLIC_WEB_URL` | web (optional) | Public origin for absolute links in shared-profile previews; the request host when empty |
