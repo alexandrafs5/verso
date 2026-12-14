@@ -72,7 +72,7 @@ export function NotificationRow({ item, onNavigate }: NotificationRowProps) {
       <span className="min-w-0 flex-1">
         <span className="block text-sm wrap-anywhere">{sentence}</span>
         <span className="block text-xs text-muted">
-          {/* A row fetched after the last tick is never "in the future". */}
+          {/* Clock skew: a server ahead of this device never shows a time in the future. */}
           {format.relativeTime(createdAt, createdAt > now ? createdAt : now)}
         </span>
       </span>

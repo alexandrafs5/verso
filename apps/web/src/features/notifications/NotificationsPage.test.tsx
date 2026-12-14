@@ -47,6 +47,17 @@ describe('NotificationsPage', () => {
     errors.mockRestore();
   });
 
+  it('says now for a row dated ahead of this device', async () => {
+    const ahead = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    mockApi({
+      'GET /api/v1/notifications/unread-count': () => json({ count: 0 }),
+      'GET /api/v1/notifications': () =>
+        json({ items: [row(1, { createdAt: ahead })], nextCursor: null }),
+    });
+    renderWithProviders(<NotificationsPage />);
+    expect(await screen.findByText('now')).toBeInTheDocument();
+  });
+
   it('lists read and unread rows and marks the unread one', async () => {
     mockApi({
       'GET /api/v1/notifications/unread-count': () => json({ count: 1 }),
