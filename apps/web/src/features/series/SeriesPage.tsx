@@ -3,7 +3,7 @@
 import { pickCoverTone, type SeriesDetail } from '@verso/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { focusRing } from '@/components/shell/nav';
 import { BookCover, EmptyState, ErrorState, ProgressBar } from '@/components/verso';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,7 +30,7 @@ function SeriesSkeleton() {
           {Array.from({ length: 5 }, (_, i) => (
             <li key={i} className="md:flex md:items-center md:gap-4">
               <div className="flex items-center gap-4 py-4 md:flex-1">
-                <Skeleton className="h-6 w-7 shrink-0" />
+                <Skeleton className="h-6 w-10 shrink-0" />
                 <Skeleton className="aspect-[2/3] w-11 shrink-0" />
                 <div className="flex-1 space-y-2">
                   <Skeleton className="h-5 w-2/3" />
@@ -50,6 +50,7 @@ function SeriesSkeleton() {
 
 function SeriesWorks({ works }: { works: SeriesDetail['works'] }) {
   const t = useTranslations('series');
+  const format = useFormatter();
 
   if (works.length === 0) {
     return <EmptyState heading={t('worksEmpty')} description={t('worksEmptyHint')} />;
@@ -70,8 +71,8 @@ function SeriesWorks({ works }: { works: SeriesDetail['works'] }) {
               )}
             >
               {/* Reserve the number column so rows without a position stay aligned. */}
-              <span className="w-7 shrink-0 font-serif text-2xl font-medium text-tobacco italic">
-                {work.position === null ? null : work.position}
+              <span className="w-10 shrink-0 font-serif text-2xl font-medium text-tobacco italic">
+                {work.position === null ? null : format.number(work.position)}
               </span>
               <BookCover
                 size="sm"

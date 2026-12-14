@@ -1,7 +1,7 @@
 # SPEC 64 — Series from Wikidata
 
-> **Status:** Approved
-> **Depends on:** SPEC 63
+> **Status:** Implemented
+> **Depends on:** SPEC 18, SPEC 20, SPEC 63
 > **Date:** 2026-12-14
 > **Objective:** Show series with their real books and numbers when Wikidata knows them (ROADMAP M13.3).
 
@@ -40,22 +40,22 @@ No database change. Series ids accept `wd:Q<number>` besides `ol:<name>` and a U
 
 ## Acceptance criteria
 
-- [ ] A series known to Wikidata lists its books in number order with numbers.
-- [ ] A work page of that series says its position and links to it.
-- [ ] A series unknown to Wikidata looks as today.
-- [ ] A bad id answers 404; without a session, 401.
-- [ ] Unit, integration and e2e tests pass.
+- [x] A series known to Wikidata lists its books in number order with numbers.
+- [x] A work page of that series says its position and links to it.
+- [x] A series unknown to Wikidata looks as today.
+- [x] An unknown id answers 404 and a malformed one 400; without a session, 401.
+- [x] Unit, integration and e2e tests pass.
 
 ### UI states: series page
 
-- [ ] **Normal:** numbered list.
-- [ ] **Loading:** the current skeleton.
-- [ ] **Empty:** the current "not found".
-- [ ] **Error:** the current retry.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** numbers do not push titles off screen.
-- [ ] **Desktop:** as today plus numbers.
+- [x] **Normal:** numbered list.
+- [x] **Loading:** the current skeleton.
+- [x] **Empty:** the current "not found".
+- [x] **Error:** the current retry.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** numbers do not push titles off screen.
+- [x] **Desktop:** as today plus numbers.
 
 ## Decisions
 

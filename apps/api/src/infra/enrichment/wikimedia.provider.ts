@@ -3,7 +3,12 @@ import type { Locale } from '@verso/shared';
 import { z } from 'zod';
 import { buildUserAgent } from '../catalog/catalog-env.js';
 import type { ExternalCacheStore } from '../catalog/external-cache.js';
-import type { BookEnrichmentProvider, WorkEnrichment } from './book-enrichment-provider.js';
+import {
+  type BookEnrichmentProvider,
+  type EnrichedSeries,
+  EnrichmentUnavailableError,
+  type WorkEnrichment,
+} from './book-enrichment-provider.js';
 
 const WIKIDATA_URL = 'https://query.wikidata.org/sparql';
 const wikipediaUrl = (locale: Locale): string => `https://${locale}.wikipedia.org`;
@@ -16,11 +21,39 @@ const workRowSchema = z.object({
   item: z.object({ value: z.string() }),
   date: bindingSchema,
   genreLabel: bindingSchema,
+  series: bindingSchema,
+  seriesLabel: bindingSchema,
+  ordinal: bindingSchema,
   enTitle: bindingSchema,
   esTitle: bindingSchema,
 });
 const workResultSchema = z.object({
   results: z.object({ bindings: z.array(workRowSchema) }),
+});
+
+const memberResultSchema = z.object({
+  results: z.object({
+    bindings: z.array(
+      z.object({
+        item: z.object({ value: z.string() }),
+        name: z.object({ value: z.string() }),
+        ol: z.object({ value: z.string() }),
+        ordinal: bindingSchema,
+        date: bindingSchema,
+      }),
+    ),
+  }),
+});
+
+const seriesSchema = z.object({
+  name: z.string(),
+  members: z.array(
+    z.object({
+      olWorkKeys: z.array(z.string()),
+      position: z.number().nullable(),
+      year: z.number().nullable(),
+    }),
+  ),
 });
 
 const summarySchema = z.object({
@@ -33,6 +66,9 @@ const factsSchema = z.object({
   year: z.number().nullable(),
   genres: z.array(z.string()),
   titles: z.object({ en: z.string().nullable(), es: z.string().nullable() }),
+  series: z
+    .object({ id: z.string(), name: z.string(), position: z.number().nullable() })
+    .nullable(),
 });
 type Facts = z.infer<typeof factsSchema>;
 
@@ -41,12 +77,42 @@ const cachedSummarySchema = z.object({ text: z.string(), url: z.string() });
 /** Misses are cached too, so the value is wrapped: the store reads a bare null as "not cached". */
 const entry = <T extends z.ZodTypeAny>(value: T) => z.object({ value: value.nullable() });
 
+/** Position of a series member. "1-3" or "IV" give null. */
+const toPosition = (text: string | undefined): number | null => {
+  const value = text?.trim() ? Number(text) : Number.NaN;
+  return Number.isFinite(value) && value >= 0 ? value : null;
+};
+
+/** Ancient dates are negative and often only a century: ours reads better. */
+const toYear = (dates: (string | undefined)[]): number | null => {
+  const years = dates.map((date) => Number.parseInt(date ?? '', 10)).filter((year) => year > 0);
+  return years.length > 0 ? Math.min(...years) : null;
+};
+
+/** English labels, or the ones Wikidata keeps for every language. */
+const inEnglish = (label: string): string =>
+  `FILTER(LANG(${label}) = "en" || LANG(${label}) = "mul")`;
+
+const seriesQuery = (seriesId: string): string => `SELECT ?item ?name ?ol ?ordinal ?date WHERE {
+  wd:${seriesId} rdfs:label ?name ${inEnglish('?name')}
+  ?item p:P179 ?statement . ?statement ps:P179 wd:${seriesId} . ?item wdt:P648 ?ol .
+  FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }
+  OPTIONAL { ?statement pq:P1545 ?ordinal }
+  OPTIONAL { ?item wdt:P577 ?date }
+}`;
+
 const workQuery = (
   olWorkKey: string,
-): string => `SELECT ?item ?date ?genreLabel ?enTitle ?esTitle WHERE {
+): string => `SELECT ?item ?date ?genreLabel ?series ?seriesLabel ?ordinal ?enTitle ?esTitle WHERE {
   ?item wdt:P648 "${olWorkKey}" .
   OPTIONAL { ?item wdt:P577 ?date }
   OPTIONAL { ?item wdt:P136 ?genre . ?genre rdfs:label ?genreLabel FILTER(LANG(?genreLabel) = "en") }
+  OPTIONAL {
+    ?item p:P179 ?statement . ?statement ps:P179 ?series .
+    FILTER NOT EXISTS { ?statement wikibase:rank wikibase:DeprecatedRank }
+    ?series rdfs:label ?seriesLabel ${inEnglish('?seriesLabel')}
+    OPTIONAL { ?statement pq:P1545 ?ordinal }
+  }
   OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?enTitle }
   OPTIONAL { ?es schema:about ?item ; schema:isPartOf <https://es.wikipedia.org/> ; schema:name ?esTitle }
 }`;
@@ -86,25 +152,80 @@ export class WikimediaProvider implements BookEnrichmentProvider {
           this.loadSummary(locale, title, signal),
         )
       : null;
-    return { year: facts.year, genres: facts.genres, summary };
+    return { year: facts.year, genres: facts.genres, series: facts.series, summary };
+  }
+
+  async listSeries(seriesId: string): Promise<EnrichedSeries | null> {
+    // The id goes inside a query, so only the Wikidata shape passes.
+    if (!/^Q\d+$/.test(seriesId)) return null;
+    let failed = false;
+    const series = await this.cached(`wd:series:${seriesId}`, seriesSchema, async () => {
+      try {
+        return await this.loadSeries(seriesId);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    });
+    if (failed) throw new EnrichmentUnavailableError('Wikidata series request failed');
+    return series;
+  }
+
+  private async loadSeries(seriesId: string): Promise<EnrichedSeries | null> {
+    const body = memberResultSchema.parse(
+      await this.sparql(seriesQuery(seriesId), AbortSignal.timeout(DEADLINE_MS)),
+    );
+    // One row per identifier, number and date of a book: group them by item key.
+    const rows = body.results.bindings.filter((row) => /^OL\d+W$/.test(row.ol.value));
+    const first = rows[0];
+    if (!first) return null;
+    const items = [...new Set(rows.map((row) => row.item.value))];
+    return {
+      name: first.name.value,
+      members: items.map((item) => {
+        const own = rows.filter((row) => row.item.value === item);
+        return {
+          olWorkKeys: [...new Set(own.map((row) => row.ol.value))].sort(),
+          position:
+            own.map((row) => toPosition(row.ordinal?.value)).find((n) => n !== null) ?? null,
+          year: toYear(own.map((row) => row.date?.value)),
+        };
+      }),
+    };
+  }
+
+  private sparql(query: string, signal: AbortSignal): Promise<unknown> {
+    const base = this.options.baseUrl;
+    const url = base ? `${base}/sparql` : WIKIDATA_URL;
+    return this.getJson(`${url}?${new URLSearchParams({ format: 'json', query })}`, signal);
   }
 
   private async loadFacts(olWorkKey: string, signal: AbortSignal): Promise<Facts | null> {
-    const base = this.options.baseUrl;
-    const url = base ? `${base}/sparql` : WIKIDATA_URL;
-    const params = new URLSearchParams({ format: 'json', query: workQuery(olWorkKey) });
-    const body = workResultSchema.parse(await this.getJson(`${url}?${params}`, signal));
+    const body = workResultSchema.parse(await this.sparql(workQuery(olWorkKey), signal));
     const all = body.results.bindings;
     const rows = all.filter((row) => row.item.value === all[0]?.item.value);
     if (rows.length === 0) return null;
 
-    const years = rows.flatMap((row) => {
-      const year = Number.parseInt(row.date?.value ?? '', 10);
-      // Ancient dates are negative and often only a century: ours reads better.
-      return year > 0 ? [year] : [];
-    });
+    // A numbered series first; then by id, so the choice never changes between reads.
+    const series = rows
+      .flatMap((row) =>
+        row.series && row.seriesLabel
+          ? [
+              {
+                id: row.series.value.slice(row.series.value.lastIndexOf('/') + 1),
+                name: row.seriesLabel.value,
+                position: toPosition(row.ordinal?.value),
+              },
+            ]
+          : [],
+      )
+      .sort(
+        (a, b) =>
+          Number(a.position === null) - Number(b.position === null) || a.id.localeCompare(b.id),
+      )[0];
     return {
-      year: years.length > 0 ? Math.min(...years) : null,
+      year: toYear(rows.map((row) => row.date?.value)),
+      series: series ?? null,
       genres: [...new Set(rows.flatMap((row) => row.genreLabel?.value ?? []))],
       titles: {
         en: rows.find((row) => row.enTitle)?.enTitle?.value ?? null,

@@ -6,7 +6,7 @@ const MAX_GENRES = 30;
 
 /**
  * Which value wins between the catalog and the second source (SPEC 63): its summary and year
- * replace ours; its genres count only when ours give no chip.
+ * replace ours; its genres count only when ours give no chip; its series comes first (SPEC 64).
  */
 export function applyEnrichment(detail: WorkDetail, extra: WorkEnrichment | null): WorkDetail {
   if (!extra) return detail;
@@ -20,5 +20,8 @@ export function applyEnrichment(detail: WorkDetail, extra: WorkEnrichment | null
     descriptionSource: extra.summary ? { name: 'WIKIPEDIA', url: extra.summary.url } : null,
     firstPublishYear: extra.year ?? detail.firstPublishYear,
     genres: [...added, ...detail.genres].slice(0, MAX_GENRES),
+    series: extra.series
+      ? { id: `wd:${extra.series.id}`, name: extra.series.name, position: extra.series.position }
+      : detail.series,
   };
 }

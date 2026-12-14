@@ -64,7 +64,7 @@ Screen ids (S1, P2, …) refer to `docs/DESIGN.md`; section numbers (§) refer t
 - [x] **M4.5** Tags CRUD with colors; Settings → Tags. Also from M4.4 (SPEC 22): tag assignment (`PUT /v1/library/{id}/tags`), tags in the library quick menu and the "Manage tags" link on S7 (SPEC 23).
 - [x] **M4.6** Archive, restore, delete permanently (dialog of S8, opened from the S7 card menu and the work page until S8 exists); Settings → Data → archived books (SPEC 24).
 
-Deferred to the end of F1 or F1.5 (SPEC 20): series positions ("Book 2 of 5") and series stored in our own tables.
+Deferred to the end of F1 or F1.5 (SPEC 20): series stored in our own tables (positions came in M13.3).
 
 **Done when:** you can add books in any status, organize them with tags, and archive or delete them.
 
@@ -146,7 +146,7 @@ Merging translations and rare editions stays out; decide after F1.5.
 
 - [x] **M13.1** Merge more duplicate works; hide colouring books and study guides; fold collections (SPEC 62).
 - [x] **M13.2** Descriptions in the reader’s language, first year and missing genre from Wikidata and Wikipedia (SPEC 63).
-- [ ] **M13.3** Series with numbers from Wikidata (SPEC 64).
+- [x] **M13.3** Series with numbers from Wikidata (SPEC 64).
 - [ ] **M13.4** Author pages with photo, biography and dates (SPEC 65).
 
 **Done when:** "gatsby" shows one main book, a known series is numbered and a Spanish reader sees Spanish descriptions.

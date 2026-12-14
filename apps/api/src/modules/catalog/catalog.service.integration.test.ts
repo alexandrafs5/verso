@@ -20,7 +20,7 @@ import { LibraryStatusService } from '../library/library-status.service.js';
 import { ReadingRepository } from '../reading/reading.repository.js';
 import { ReadingService } from '../reading/reading.service.js';
 import { CatalogRepository } from './catalog.repository.js';
-import { CatalogService } from './catalog.service.js';
+import { CatalogService, worksByKeyQuery } from './catalog.service.js';
 import { encodeCursor } from './domain/catalog-ref.js';
 import { seriesSearchQuery } from './domain/ol-series.js';
 
@@ -694,6 +694,61 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       birthYear: null,
       deathYear: null,
       photoUrl: null,
+    });
+
+    it('links a work to its Wikidata series with its number', async () => {
+      fresh();
+      provider.addWork(olWork(['OL1A'])).addAuthor(olAuthor('OL1A', 'Juan Rulfo'));
+      enrichment.addWork('OL1W', 'en', { series: { id: 'Q5', name: 'Comala', position: 2 } });
+      expect((await service.getWork(userId, 'ol:OL1W')).series).toEqual({
+        id: 'wd:Q5',
+        name: 'Comala',
+        position: 2,
+      });
+    });
+
+    it('lists a Wikidata series in order, without the books Open Library lacks', async () => {
+      fresh();
+      enrichment.series.set('Q5', {
+        name: 'Comala',
+        members: [
+          { olWorkKeys: ['OL3W'], position: null, year: 1990 },
+          // The same book twice in Open Library gives one row.
+          { olWorkKeys: ['OL2W', 'OL4W'], position: 2, year: null },
+          { olWorkKeys: ['OL9W'], position: 3, year: null },
+          { olWorkKeys: ['OL1W'], position: 1, year: 1955 },
+        ],
+      });
+      const row = (key: string) => ({ ...searchResult(key, `Book ${key}`), editionCount: 1 });
+      provider.canned.set(worksByKeyQuery(['OL1W', 'OL2W', 'OL4W', 'OL9W', 'OL3W']), [
+        row('OL4W'),
+        row('OL3W'),
+        row('OL1W'),
+        row('OL2W'),
+      ]);
+
+      const series = await service.getSeries(userId, 'wd:Q5');
+      expect(series.name).toBe('Comala');
+      expect(series.works.map((w) => [w.ref, w.position])).toEqual([
+        ['ol:OL1W', 1],
+        ['ol:OL2W', 2],
+        ['ol:OL3W', null],
+      ]);
+      expect(series.works[0]?.firstPublishYear).toBe(1955);
+    });
+
+    it('answers 404 for an unknown Wikidata series and 503 when the source is down', async () => {
+      fresh();
+      await expect(service.getSeries(userId, 'wd:Q404')).rejects.toMatchObject({
+        code: 'CATALOG_NOT_FOUND',
+      });
+      await expect(service.getSeries(userId, 'wd:nope')).rejects.toMatchObject({
+        code: 'INVALID_REF',
+      });
+      enrichment.unavailable = true;
+      await expect(service.getSeries(userId, 'wd:Q5')).rejects.toMatchObject({
+        code: 'CATALOG_UNAVAILABLE',
+      });
     });
 
     it('completes an Open Library work in the asked language', async () => {
