@@ -100,6 +100,9 @@ function FinishContent({ onOpenChange, book, returnFocusRef }: FinishDialogProps
                   onChange={setPicked}
                   labels={{
                     clear: tRating('clear'),
+                    decrease: tRating('decrease'),
+                    increase: tRating('increase'),
+                    hint: tRating('hint'),
                     star: (count) => tRating('star', { count }),
                     slider: tRating('slider'),
                     field: tRating('field'),

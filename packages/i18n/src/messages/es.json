@@ -23,6 +23,9 @@
     "PUBLIC": "Público"
   },
   "rating": {
+    "decrease": "Bajar valoración",
+    "increase": "Subir valoración",
+    "hint": "Toca las estrellas o usa − y + para ajustar. Con teclado, las flechas.",
     "clear": "Quitar valoración",
     "star": "{count, plural, one {# estrella} other {# estrellas}} de 5",
     "slider": "Valoración",

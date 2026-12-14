@@ -71,6 +71,8 @@ export function useSetRating(userBookId: string) {
   const queryClient = useQueryClient();
   const t = useTranslations('bookDetail');
   return useMutation({
+    // Several quick steps reach the server in the order they were made.
+    scope: { id: `rating-${userBookId}` },
     mutationFn: (rating: number | null) =>
       api.patch(`${LIBRARY_PATH}/${userBookId}`, libraryStatusSchema, { rating }),
     onSuccess: () => {

@@ -169,6 +169,8 @@ Stored 0–100; displayed per user preference:
 - 1–10 with one decimal ("7.3").
 - 1–100 ("73").
 
+The star picker has a − and a + button (one step each), the value in words next to it ("4.25 stars of 5") and one line under it: "Tap the stars or use − and + to adjust. With a keyboard, use the arrow keys." Stars are 36px.
+
 Ratings are always optional. The rating input matches the chosen scale (star picker, slider with numeric field). Other users' ratings are shown in the viewer's own scale.
 
 ### Progress display

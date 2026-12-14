@@ -1,13 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { isStarStyle, Stars } from './RatingDisplay';
 import type { RatingStyle } from './types';
 
 const MAX = 100;
-const STAR_SIZE = 24;
+const STAR_SIZE = 36;
 
 // Step in 0-100 points. Decimal 1-10 uses 10 (one whole point of the 10 scale); hundred uses 1.
 const STEP: Record<RatingStyle, number> = {
@@ -20,6 +20,11 @@ const STEP: Record<RatingStyle, number> = {
 
 type RatingInputLabels = {
   clear: string;
+  /** Accessible names of the two step buttons of the star picker. */
+  decrease: string;
+  increase: string;
+  /** How to use the star picker, shown under it. */
+  hint: string;
   /** Spoken value for the star picker; n is the star count (e.g. 2.5). */
   star: (n: number) => string;
   /** Accessible name of the star picker or the range slider. */
@@ -77,8 +82,19 @@ export function RatingInput({ value, style, onChange, labels, className }: Ratin
 
 type PickerProps = Pick<RatingInputProps, 'value' | 'onChange' | 'labels'>;
 
+const STEP_BUTTON =
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-round) border border-border text-lg text-foreground hover:bg-surface aria-disabled:cursor-default aria-disabled:opacity-40 md:pointer-fine:size-8';
+
 function StarPicker({ value, step, onChange, labels }: PickerProps & { step: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  const atMin = value === null || value === 0;
+  const atMax = value === MAX;
+
+  const increase = () => onChange(clamp((value ?? 0) + step));
+  const decrease = () => {
+    if (value !== null) onChange(clamp(value - step));
+  };
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     const rect = ref.current?.getBoundingClientRect();
@@ -91,31 +107,63 @@ function StarPicker({ value, step, onChange, labels }: PickerProps & { step: num
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       event.preventDefault();
-      onChange(clamp((value ?? 0) + step));
+      increase();
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault();
-      if (value !== null) onChange(clamp(value - step));
+      decrease();
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       onChange(null);
     }
   }
 
+  // aria-disabled, not disabled: a button that reaches the end keeps the keyboard focus.
   return (
-    <div
-      ref={ref}
-      role="slider"
-      tabIndex={0}
-      aria-label={labels.slider}
-      aria-valuemin={0}
-      aria-valuemax={MAX}
-      aria-valuenow={value ?? 0}
-      aria-valuetext={value === null ? undefined : labels.star(value / 20)}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      className="inline-flex cursor-pointer touch-manipulation py-1.5"
-    >
-      <Stars value={value ?? 0} size={STAR_SIZE} className="gap-1" />
+    <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <button
+          type="button"
+          aria-label={labels.decrease}
+          aria-disabled={atMin}
+          onClick={atMin ? undefined : decrease}
+          className={STEP_BUTTON}
+        >
+          −
+        </button>
+        <div
+          ref={ref}
+          role="slider"
+          tabIndex={0}
+          aria-label={labels.slider}
+          aria-describedby={hintId}
+          aria-valuemin={0}
+          aria-valuemax={MAX}
+          aria-valuenow={value ?? 0}
+          aria-valuetext={value === null ? undefined : labels.star(value / 20)}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+          className="inline-flex min-h-11 cursor-pointer touch-manipulation items-center"
+        >
+          <Stars value={value ?? 0} size={STAR_SIZE} className="gap-1" />
+        </div>
+        <button
+          type="button"
+          aria-label={labels.increase}
+          aria-disabled={atMax}
+          onClick={atMax ? undefined : increase}
+          className={STEP_BUTTON}
+        >
+          +
+        </button>
+        {value === null ? null : (
+          <span aria-hidden="true" className="text-sm tabular-nums">
+            {labels.star(value / 20)}
+          </span>
+        )}
+      </div>
+      <p id={hintId} className="m-0 text-[13px] text-muted">
+        {labels.hint}
+      </p>
     </div>
   );
 }
