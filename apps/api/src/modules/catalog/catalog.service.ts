@@ -63,7 +63,7 @@ import {
 } from './domain/catalog-ref.js';
 import { plainDescription } from './domain/description-text.js';
 import { rankEditions } from './domain/edition-rank.js';
-import { applyEnrichment } from './domain/enrichment-merge.js';
+import { applyAuthorEnrichment, applyEnrichment } from './domain/enrichment-merge.js';
 import { classifyTitle, type NoiseVerdict } from './domain/noise.js';
 import { orderSeriesMembers } from './domain/series-order.js';
 import { sortByReleaseYear } from './domain/release-order.js';
@@ -377,23 +377,24 @@ export class CatalogService {
     }
   }
 
-  async getAuthor(userId: string, ref: string): Promise<AuthorDetail> {
+  async getAuthor(userId: string, ref: string, locale: Locale = 'en'): Promise<AuthorDetail> {
     const parsed = parseRef(ref, 'A');
     if (!parsed) throw invalidRef();
 
     if (parsed.kind === 'local') {
       const row = await this.repo.findAuthorById(parsed.id);
       if (!row) throw notFound();
-      return this.localAuthorDetail(userId, row);
+      return this.localAuthorDetail(userId, row, locale);
     }
     const local = await this.repo.findAuthorByOlKey(parsed.key);
-    if (local) return this.localAuthorDetail(userId, local);
+    if (local) return this.localAuthorDetail(userId, local, locale);
 
-    const [author, works] = await Promise.all([
+    const [author, works, extra] = await Promise.all([
       mapCatalogErrors(() => this.provider.getAuthor(parsed.key)),
       this.worksOfOlAuthor(userId, parsed.key),
+      this.enrichment.findAuthor(parsed.key, locale),
     ]);
-    return {
+    const detail: AuthorDetail = {
       ref: olRef(author.olAuthorKey),
       name: author.name,
       // Open Library bios carry Markdown; the cache stores them raw, so clean on the way out.
@@ -401,11 +402,19 @@ export class CatalogService {
       birthYear: author.birthYear,
       deathYear: author.deathYear,
       photoUrl: author.photoUrl,
+      bioSource: null,
+      photoSource: null,
       ...works,
     };
+    return applyAuthorEnrichment(detail, extra);
   }
 
-  private async localAuthorDetail(userId: string, local: Author): Promise<AuthorDetail> {
+  private async localAuthorDetail(
+    userId: string,
+    local: Author,
+    locale: Locale,
+  ): Promise<AuthorDetail> {
+    const extra = local.olAuthorKey ? this.enrichment.findAuthor(local.olAuthorKey, locale) : null;
     const works = local.olAuthorKey
       ? await this.worksOfOlAuthor(userId, local.olAuthorKey)
       : {
@@ -415,15 +424,18 @@ export class CatalogService {
           ),
           moreWorks: [],
         };
-    return {
+    const detail: AuthorDetail = {
       ref: local.id,
       name: local.name,
       bio: local.bio,
       birthYear: local.birthYear,
       deathYear: local.deathYear,
       photoUrl: local.photoUrl,
+      bioSource: null,
+      photoSource: null,
       ...works,
     };
+    return applyAuthorEnrichment(detail, await extra);
   }
 
   /**
@@ -446,8 +458,16 @@ export class CatalogService {
     for (const result of [...first, ...rest.flat()]) unique.set(result.olWorkKey, result);
     const { keep, folded, nonBooks } = await this.sortOutNoise(userId, [...unique.values()]);
     // An "A / B" title is an omnibus too. Parts of a split book stay out.
-    const omnibus = [...folded, ...keep.filter((r) => r.title.includes(' / '))];
-    const books = keep.filter((r) => !isSeriesJunkTitle(r.title));
+    // Wikidata years for the whole list in one request; they also decide the order (SPEC 65).
+    const years = await this.enrichment.findWorkYears([...keep, ...folded].map((r) => r.olWorkKey));
+    const dated = (works: WorkSearchResult[]) =>
+      works.map((work) => {
+        const year = years.get(work.olWorkKey);
+        return year === undefined ? work : { ...work, firstPublishYear: year, typicalYear: year };
+      });
+    const kept = dated(keep);
+    const omnibus = [...dated(folded), ...kept.filter((r) => r.title.includes(' / '))];
+    const books = kept.filter((r) => !isSeriesJunkTitle(r.title));
     const main = this.mainWorks(books, nonBooks);
     const grouped = collapseSearchResults(omnibus, { guardVisible: false });
     const collections = [...grouped.items, ...grouped.moreMatches];

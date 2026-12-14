@@ -114,6 +114,44 @@ describe('WikimediaProvider', () => {
     expect(down.fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the years, photo and summary of an author', async () => {
+    const { provider } = setup((url) =>
+      url.includes('wikidata')
+        ? sparql(
+            row({
+              birth: value('1896-09-24T00:00:00Z'),
+              death: value('1940-12-21T00:00:00Z'),
+              image: value('http://commons.wikimedia.org/wiki/Special:FilePath/F%20Scott%20F.jpg'),
+              esTitle: value('F. Scott Fitzgerald'),
+            }),
+          )
+        : summary(),
+    );
+    await expect(provider.findAuthor('OL27349A', 'es')).resolves.toMatchObject({
+      birthYear: 1896,
+      deathYear: 1940,
+      photo: {
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/F_Scott_F.jpg?width=320',
+        pageUrl: 'https://commons.wikimedia.org/wiki/File:F_Scott_F.jpg',
+      },
+      summary: { text: 'Una novela de 1925.' },
+    });
+    await expect(provider.findAuthor('OL1W', 'es')).resolves.toBeNull();
+  });
+
+  it('gives the years of many works with one request', async () => {
+    const dated = (ol: string, year: number) => ({
+      ol: value(ol),
+      date: value(`${year}-01-01T00:00:00Z`),
+    });
+    const { provider, fetchImpl } = setup(() => sparql(dated('OL1W', 1953), dated('OL1W', 1925)));
+    await expect(provider.findWorkYears(['OL1W', 'OL2W', 'bad'])).resolves.toEqual(
+      new Map([['OL1W', 1925]]),
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(decodeURIComponent(String(fetchImpl.mock.calls[0]?.[0]))).not.toContain('bad');
+  });
+
   it('has no summary without an article in that language', async () => {
     const { provider, fetchImpl } = setup(found);
     expect((await provider.findWork('OL468431W', 'en'))?.summary).toBeNull();

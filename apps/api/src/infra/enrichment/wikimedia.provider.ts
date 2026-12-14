@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { Locale } from '@verso/shared';
 import { z } from 'zod';
 import { buildUserAgent } from '../catalog/catalog-env.js';
 import type { ExternalCacheStore } from '../catalog/external-cache.js';
 import {
+  type AuthorEnrichment,
   type BookEnrichmentProvider,
   type EnrichedSeries,
   EnrichmentUnavailableError,
@@ -30,6 +32,67 @@ const workRowSchema = z.object({
 const workResultSchema = z.object({
   results: z.object({ bindings: z.array(workRowSchema) }),
 });
+
+const authorResultSchema = z.object({
+  results: z.object({
+    bindings: z.array(
+      z.object({
+        item: z.object({ value: z.string() }),
+        birth: bindingSchema,
+        death: bindingSchema,
+        image: bindingSchema,
+        enTitle: bindingSchema,
+        esTitle: bindingSchema,
+      }),
+    ),
+  }),
+});
+
+const authorFactsSchema = z.object({
+  birthYear: z.number().nullable(),
+  deathYear: z.number().nullable(),
+  /** File name in Wikimedia Commons. */
+  image: z.string().nullable(),
+  titles: z.object({ en: z.string().nullable(), es: z.string().nullable() }),
+});
+type AuthorFacts = z.infer<typeof authorFactsSchema>;
+
+const yearResultSchema = z.object({
+  results: z.object({
+    bindings: z.array(
+      z.object({ ol: z.object({ value: z.string() }), date: z.object({ value: z.string() }) }),
+    ),
+  }),
+});
+const yearsSchema = z.array(z.tuple([z.string(), z.number()]));
+
+/** Photos are shown at 160 px at most, twice that on dense screens. */
+const PHOTO_WIDTH = 320;
+const COMMONS = 'https://commons.wikimedia.org/wiki';
+
+const commonsPhoto = (file: string): { url: string; pageUrl: string } => {
+  const name = encodeURIComponent(file.replaceAll(' ', '_'));
+  return {
+    url: `${COMMONS}/Special:FilePath/${name}?width=${PHOTO_WIDTH}`,
+    pageUrl: `${COMMONS}/File:${name}`,
+  };
+};
+
+const authorQuery = (
+  olAuthorKey: string,
+): string => `SELECT ?item ?birth ?death ?image ?enTitle ?esTitle WHERE {
+  ?item wdt:P648 "${olAuthorKey}" .
+  OPTIONAL { ?item wdt:P569 ?birth }
+  OPTIONAL { ?item wdt:P570 ?death }
+  OPTIONAL { ?item wdt:P18 ?image }
+  OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?enTitle }
+  OPTIONAL { ?es schema:about ?item ; schema:isPartOf <https://es.wikipedia.org/> ; schema:name ?esTitle }
+}`;
+
+const yearsQuery = (olWorkKeys: readonly string[]): string => `SELECT ?ol ?date WHERE {
+  VALUES ?ol { ${olWorkKeys.map((key) => `"${key}"`).join(' ')} }
+  ?item wdt:P648 ?ol ; wdt:P577 ?date .
+}`;
 
 const memberResultSchema = z.object({
   results: z.object({
@@ -153,6 +216,63 @@ export class WikimediaProvider implements BookEnrichmentProvider {
         )
       : null;
     return { year: facts.year, genres: facts.genres, series: facts.series, summary };
+  }
+
+  async findAuthor(olAuthorKey: string, locale: Locale): Promise<AuthorEnrichment | null> {
+    if (!/^OL\d+A$/.test(olAuthorKey)) return null;
+    const signal = AbortSignal.timeout(DEADLINE_MS);
+    const facts = await this.cached(`wd:author:${olAuthorKey}`, authorFactsSchema, () =>
+      this.loadAuthor(olAuthorKey, signal),
+    );
+    if (!facts) return null;
+
+    const title = facts.titles[locale];
+    const summary = title
+      ? await this.cached(`wp:summary:${locale}:${title}`, cachedSummarySchema, () =>
+          this.loadSummary(locale, title, signal),
+        )
+      : null;
+    return {
+      birthYear: facts.birthYear,
+      deathYear: facts.deathYear,
+      photo: facts.image ? commonsPhoto(facts.image) : null,
+      summary,
+    };
+  }
+
+  async findWorkYears(olWorkKeys: readonly string[]): Promise<Map<string, number>> {
+    const keys = [...new Set(olWorkKeys.filter((key) => /^OL\d+W$/.test(key)))].sort();
+    if (keys.length === 0) return new Map();
+    const hash = createHash('sha256').update(keys.join(',')).digest('hex');
+    const years = await this.cached(`wd:years:${hash}`, yearsSchema, async () => {
+      const body = yearResultSchema.parse(
+        await this.sparql(yearsQuery(keys), AbortSignal.timeout(DEADLINE_MS)),
+      );
+      const rows = body.results.bindings;
+      return keys.flatMap((key) => {
+        const year = toYear(rows.filter((row) => row.ol.value === key).map((r) => r.date.value));
+        return year === null ? [] : [[key, year] as [string, number]];
+      });
+    });
+    return new Map(years ?? []);
+  }
+
+  private async loadAuthor(olAuthorKey: string, signal: AbortSignal): Promise<AuthorFacts | null> {
+    const body = authorResultSchema.parse(await this.sparql(authorQuery(olAuthorKey), signal));
+    const all = body.results.bindings;
+    const rows = all.filter((row) => row.item.value === all[0]?.item.value);
+    if (rows.length === 0) return null;
+
+    const image = rows.find((row) => row.image)?.image?.value;
+    return {
+      birthYear: toYear(rows.map((row) => row.birth?.value)),
+      deathYear: toYear(rows.map((row) => row.death?.value)),
+      image: image ? decodeURIComponent(image.slice(image.lastIndexOf('/') + 1)) : null,
+      titles: {
+        en: rows.find((row) => row.enTitle)?.enTitle?.value ?? null,
+        es: rows.find((row) => row.esTitle)?.esTitle?.value ?? null,
+      },
+    };
   }
 
   async listSeries(seriesId: string): Promise<EnrichedSeries | null> {

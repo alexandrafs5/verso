@@ -1,5 +1,6 @@
 import type { Locale } from '@verso/shared';
 import {
+  type AuthorEnrichment,
   type BookEnrichmentProvider,
   type EnrichedSeries,
   EnrichmentUnavailableError,
@@ -12,6 +13,9 @@ export class InMemoryEnrichmentProvider implements BookEnrichmentProvider {
   readonly works = new Map<string, WorkEnrichment>();
 
   readonly series = new Map<string, EnrichedSeries>();
+  /** Keyed by `<olAuthorKey>:<locale>`. */
+  readonly authors = new Map<string, AuthorEnrichment>();
+  readonly workYears = new Map<string, number>();
   /** When true, series reads fail as if the source were down. */
   unavailable = false;
 
@@ -28,6 +32,32 @@ export class InMemoryEnrichmentProvider implements BookEnrichmentProvider {
 
   findWork(olWorkKey: string, locale: Locale): Promise<WorkEnrichment | null> {
     return Promise.resolve(this.works.get(`${olWorkKey}:${locale}`) ?? null);
+  }
+
+  addAuthor(olAuthorKey: string, locale: Locale, author: Partial<AuthorEnrichment>): this {
+    this.authors.set(`${olAuthorKey}:${locale}`, {
+      birthYear: null,
+      deathYear: null,
+      photo: null,
+      summary: null,
+      ...author,
+    });
+    return this;
+  }
+
+  findAuthor(olAuthorKey: string, locale: Locale): Promise<AuthorEnrichment | null> {
+    return Promise.resolve(this.authors.get(`${olAuthorKey}:${locale}`) ?? null);
+  }
+
+  findWorkYears(olWorkKeys: readonly string[]): Promise<Map<string, number>> {
+    return Promise.resolve(
+      new Map(
+        olWorkKeys.flatMap((key) => {
+          const year = this.workYears.get(key);
+          return year === undefined ? [] : [[key, year] as const];
+        }),
+      ),
+    );
   }
 
   listSeries(seriesId: string): Promise<EnrichedSeries | null> {

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   type AuthorDetail,
+  authorQuerySchema,
   type WorkQuery,
   workQuerySchema,
   type CreateManualBookInput,
@@ -77,8 +78,12 @@ export class CatalogController {
   }
 
   @Get('authors/:ref')
-  getAuthor(@CurrentUser() user: AuthUser, @Param('ref') ref: string): Promise<AuthorDetail> {
-    return this.catalog.getAuthor(user.id, ref);
+  getAuthor(
+    @CurrentUser() user: AuthUser,
+    @Param('ref') ref: string,
+    @Query(new ZodValidationPipe(authorQuerySchema)) query: WorkQuery,
+  ): Promise<AuthorDetail> {
+    return this.catalog.getAuthor(user.id, ref, query.locale);
   }
 
   @Get('series/:id')

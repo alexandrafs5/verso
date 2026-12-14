@@ -1,6 +1,6 @@
-import { mapWorkGenres, type WorkDetail } from '@verso/shared';
+import { type AuthorDetail, mapWorkGenres, type WorkDetail } from '@verso/shared';
 import { describe, expect, it } from 'vitest';
-import { applyEnrichment } from './enrichment-merge';
+import { applyAuthorEnrichment, applyEnrichment } from './enrichment-merge';
 
 const detail: WorkDetail = {
   ref: 'ol:OL1W',
@@ -58,5 +58,41 @@ describe('applyEnrichment', () => {
     ]);
     const own = { ...detail, genres: ['Romance'] };
     expect(applyEnrichment(own, extra).genres).toEqual(['Romance']);
+  });
+});
+
+describe('applyAuthorEnrichment', () => {
+  const author: AuthorDetail = {
+    ref: 'ol:OL1A',
+    name: 'Juan Rulfo',
+    bio: 'From Open Library.',
+    bioSource: null,
+    birthYear: 1918,
+    deathYear: null,
+    photoUrl: 'https://covers.openlibrary.org/a/id/1-M.jpg',
+    photoSource: null,
+    works: [],
+    moreWorks: [],
+  };
+
+  it('leaves the author as it is without a match', () => {
+    expect(applyAuthorEnrichment(author, null)).toBe(author);
+  });
+
+  it('takes biography, photo and years with their sources, and keeps what is missing', () => {
+    const photo = {
+      url: 'https://commons.wikimedia.org/a',
+      pageUrl: 'https://commons.wikimedia.org/b',
+    };
+    expect(
+      applyAuthorEnrichment(author, { birthYear: 1917, deathYear: 1986, photo, summary: null }),
+    ).toMatchObject({
+      bio: 'From Open Library.',
+      bioSource: null,
+      birthYear: 1917,
+      deathYear: 1986,
+      photoUrl: photo.url,
+      photoSource: { name: 'WIKIMEDIA_COMMONS', url: photo.pageUrl },
+    });
   });
 });

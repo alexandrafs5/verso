@@ -751,6 +751,32 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       });
     });
 
+    it('completes an author and dates their works from the second source', async () => {
+      fresh();
+      provider.addAuthor(olAuthor('OL7A', 'Juan Rulfo'));
+      provider.canned.set('author_key:OL7A', [
+        { ...searchResult('OL71W', 'Later'), editionCount: 5, firstPublishYear: 1950 },
+        { ...searchResult('OL72W', 'Earlier'), editionCount: 5, firstPublishYear: 1990 },
+      ]);
+      enrichment.workYears.set('OL72W', 1940);
+      enrichment.addAuthor('OL7A', 'es', {
+        birthYear: 1917,
+        summary: { text: 'Escritor.', url: 'https://es.wikipedia.org/wiki/Rulfo' },
+      });
+
+      const author = await service.getAuthor(userId, 'ol:OL7A', 'es');
+      expect(author).toMatchObject({
+        bio: 'Escritor.',
+        bioSource: { name: 'WIKIPEDIA' },
+        birthYear: 1917,
+        photoSource: null,
+      });
+      expect(author.works.map((w) => [w.title, w.firstPublishYear])).toEqual([
+        ['Earlier', 1940],
+        ['Later', 1950],
+      ]);
+    });
+
     it('completes an Open Library work in the asked language', async () => {
       fresh();
       provider.addWork(olWork(['OL1A'])).addAuthor(olAuthor('OL1A', 'Juan Rulfo'));

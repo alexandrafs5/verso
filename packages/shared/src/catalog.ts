@@ -52,6 +52,11 @@ export const editionsQuerySchema = z.object({
 
 /** The reader's language, for the texts that exist in more than one (SPEC 63). */
 export const workQuerySchema = z.object({ locale: localeSchema.default('en') });
+export const authorQuerySchema = workQuerySchema;
+
+/** Where a text or picture comes from, when its licence asks for a link. */
+const sourceSchema = <T extends string>(name: T) =>
+  z.object({ name: z.literal(name), url: z.string().url() }).nullable();
 
 export const authorLinkSchema = z.object({
   ref: authorRefSchema,
@@ -80,7 +85,7 @@ export const workDetailSchema = z.object({
   subtitle: z.string().nullable(),
   description: z.string().nullable(),
   /** Set when the description comes from Wikipedia: its licence asks for the link (SPEC 63). */
-  descriptionSource: z.object({ name: z.literal('WIKIPEDIA'), url: z.string().url() }).nullable(),
+  descriptionSource: sourceSchema('WIKIPEDIA'),
   firstPublishYear: z.number().int().nullable(),
   coverUrl: z.string().nullable(),
   authors: z.array(authorLinkSchema),
@@ -115,6 +120,8 @@ export const authorDetailSchema = z.object({
   birthYear: z.number().int().nullable(),
   deathYear: z.number().int().nullable(),
   photoUrl: z.string().nullable(),
+  bioSource: sourceSchema('WIKIPEDIA'),
+  photoSource: sourceSchema('WIKIMEDIA_COMMONS'),
   works: z.array(workSummarySchema),
   /** Collections and omnibus volumes, behind "Show more" (SPEC 62). */
   moreWorks: z.array(workSummarySchema),
