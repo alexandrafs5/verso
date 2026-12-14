@@ -21,6 +21,7 @@ import { ReadingService } from '../reading/reading.service.js';
 import { CatalogRepository } from './catalog.repository.js';
 import { CatalogService } from './catalog.service.js';
 import { encodeCursor } from './domain/catalog-ref.js';
+import { seriesSearchQuery } from './domain/ol-series.js';
 
 const TAG = `cs${Date.now().toString(36)}`;
 
@@ -377,6 +378,56 @@ describe('CatalogService search and work (real Postgres, fake provider)', () => 
       expect(res.moreMatches.map((i) => i.title)).toEqual(['The Great Gatsby Box Set']);
       const theirs = await service.searchBooks(otherId, { q: 'gatsby' });
       expect(theirs.items.map((i) => i.title)).toEqual(['The Great Gatsby']);
+    });
+
+    it('gives a saved or asked-for non-book its own row', async () => {
+      fresh();
+      const mine = await inLibrary(userId);
+      provider.canned.set('gatsby', [
+        row('OL901W', 'The Great Gatsby'),
+        row(mine.key, 'The Great Gatsby: A Colouring Book'),
+      ]);
+      const res = await service.searchBooks(userId, { q: 'gatsby' });
+      expect(res.items.map((i) => [i.title, i.libraryStatus !== null])).toEqual([
+        ['The Great Gatsby', false],
+        ['The Great Gatsby: A Colouring Book', true],
+      ]);
+    });
+
+    it('reads the next provider page when a page has only non-books', async () => {
+      fresh();
+      // The fake answers every page with the same results, so it stops at the page limit.
+      provider.canned.set('gatsby', [row('OL902W', 'The Great Gatsby Coloring Book')]);
+      const res = await service.searchBooks(userId, { q: 'gatsby' });
+      expect(res.items).toEqual([]);
+      expect(provider.searches.map((s) => s.page)).toEqual([1, 2, 3]);
+    });
+
+    it('keeps a saved 1-edition non-book on author and series pages, and no other', async () => {
+      fresh();
+      const mine = await inLibrary(userId);
+      const key = uniqueKey('A');
+      provider.addAuthor({
+        olAuthorKey: key,
+        name: `${TAG} author`,
+        bio: null,
+        birthYear: null,
+        deathYear: null,
+        photoUrl: null,
+      });
+      const works = [
+        row('OL911W', 'Gatsby'),
+        row(mine.key, 'Gatsby Study Guide', 1),
+        row('OL912W', 'Gatsby Workbook'),
+      ];
+      provider.canned.set(`author_key:${key}`, works);
+      provider.canned.set(seriesSearchQuery(`${TAG} noise`), works);
+
+      const author = await service.getAuthor(userId, `ol:${key}`);
+      const series = await service.getSeries(userId, `ol:${TAG} noise`);
+      for (const list of [author.works, series.works]) {
+        expect(list.map((w) => w.title).sort()).toEqual(['Gatsby', 'Gatsby Study Guide']);
+      }
     });
 
     it('shows collections as rows when a search has nothing else', async () => {

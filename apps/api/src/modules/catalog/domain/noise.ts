@@ -5,25 +5,22 @@
 
 export type NoiseVerdict = 'hidden' | 'folded' | 'keep';
 
-const plain = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Summaries and analyses need a marker: "A Summary of My Life" and "Analysis of Matter" stay. */
 const HIDDEN = [
-  /\bcolou?ring\s+books?\b|\bcolou?ring$|\bpara colorear\b|\blibro de colorear\b/,
+  /\bcolou?ring\s+books?\b|\bpara colorear\b|\blibro de colorear\b/,
   /\bstudy guide\b|\bguia de (?:estudio|lectura)\b/,
   /\bworkbook\b|\bcuaderno de (?:ejercicios|trabajo)\b/,
   /^(?:summary|resumen)(?:\s*[:&]|\s+(?:of|and|de|del|y)\b)/,
-  /[:(–-]\s*(?:a |an |un )?(?:summary|analysis|resumen|analisis)\b/,
+  // A dash counts only when spaced: "Self-Analysis" is a book.
+  /(?:[:(]|\s[–-])\s*(?:a |an |un )?(?:summary|analysis|resumen|analisis)\b/,
   /\bsummary\s*(?:&|and)\s*analysis\b|\bresumen y analisis\b/,
   /^(?:an )?analysis of .+['’]s\s/,
 ];
 
 const FOLDED =
-  /\b(?:collection|collected (?:works|novels|stories)|complete (?:works|novels|collection)|box(?:ed)?\s*set|book\s+set|bundles?|omnibus|coleccion|obras completas|estuche)\b|\bbooks?\s+\d|\d+\s+books\b/;
+  /\b(?:collection|collected (?:works|novels|stories)|complete (?:works|novels|collection)|box(?:ed)?\s*set|book\s+set|bundles?|omnibus|coleccion|obras completas|estuche)\b|\bbooks\s+\d+\s*[-–&]\s*\d+|\b\d+\s+books\b/;
 
 /** A query that asks for one of these hides nothing. */
 const ASKS_FOR_NOISE =

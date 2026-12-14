@@ -126,6 +126,17 @@ describe('collapseSearchResults: merging', () => {
     expect(out.items[0]?.editionCount).toBe(109);
   });
 
+  it('never merges a work that is kept apart', () => {
+    const out = collapseSearchResults(
+      [
+        result('OL1W', 'The Great Gatsby', 100),
+        result('OL2W', 'The Great Gatsby: A Colouring Book', 2),
+      ],
+      { guardVisible: true, separate: new Set(['OL2W']) },
+    );
+    expect(out.items.map((i) => i.olWorkKey)).toEqual(['OL1W', 'OL2W']);
+  });
+
   it('keeps two different authors apart', () => {
     const out = collapseSearchResults(
       [

@@ -6,6 +6,8 @@ export type CollapseOptions = {
    * so the first screen never shows only a fold button (SPEC 17).
    */
   guardVisible: boolean;
+  /** Keys of works that never merge: a kept non-book is not the book it is named after (SPEC 62). */
+  separate?: ReadonlySet<string>;
 };
 
 /** A row of the results: its representative work, plus every work key merged into it. */
@@ -107,7 +109,7 @@ export function collapseSearchResults(
   const groups: WorkSearchResult[][] = [];
   const groupByKey = new Map<string, WorkSearchResult[]>();
   for (const result of results) {
-    const keys = groupKeys(result);
+    const keys = opts.separate?.has(result.olWorkKey) ? [result.olWorkKey] : groupKeys(result);
     let members = keys.map((key) => groupByKey.get(key)).find((group) => group !== undefined);
     if (members) members.push(result);
     else {

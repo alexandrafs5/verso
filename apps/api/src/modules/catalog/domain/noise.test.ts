@@ -38,6 +38,10 @@ describe('classifyTitle', () => {
     'The Analysis of Mind',
     'The Collector',
     'The Colouring of Pigeons',
+    'Protective Coloring',
+    'Self-Analysis',
+    'An Outline of Psycho-Analysis',
+    'The Way of Kings (The Stormlight Archive, Book 1)',
     'Gran Gatsby',
   ])('keeps %s', (title) => {
     expect(classifyTitle(title)).toBe('keep');
