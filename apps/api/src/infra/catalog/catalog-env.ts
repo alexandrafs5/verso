@@ -25,6 +25,9 @@ export type CatalogEnv = {
  * Validates the catalog env vars. Production requires OPEN_LIBRARY_CONTACT so the
  * User-Agent identifies us; other environments fall back to a placeholder.
  */
+/** Wikimedia answers 403 to a contact on a reserved example domain, so it counts as unset. */
+const EXAMPLE_CONTACT = /[@/.]example\.(com|net|org)\b/i;
+
 export function loadCatalogEnv(source: NodeJS.ProcessEnv = process.env): CatalogEnv {
   const result = catalogEnvSchema.safeParse(source);
   if (!result.success) {
@@ -33,10 +36,15 @@ export function loadCatalogEnv(source: NodeJS.ProcessEnv = process.env): Catalog
       .join('; ');
     throw new Error(`Invalid catalog environment: ${details}`);
   }
-  const { OPEN_LIBRARY_CONTACT, OPEN_LIBRARY_BASE_URL, WIKIMEDIA_BASE_URL, NODE_ENV } = result.data;
+  const { OPEN_LIBRARY_BASE_URL, WIKIMEDIA_BASE_URL, NODE_ENV } = result.data;
+  const configured = result.data.OPEN_LIBRARY_CONTACT;
+  const OPEN_LIBRARY_CONTACT =
+    configured && !EXAMPLE_CONTACT.test(configured) ? configured : undefined;
   if (NODE_ENV === 'production') {
     if (!OPEN_LIBRARY_CONTACT) {
-      throw new Error('OPEN_LIBRARY_CONTACT is required when NODE_ENV=production');
+      throw new Error(
+        'OPEN_LIBRARY_CONTACT is required when NODE_ENV=production, and not an example.com address',
+      );
     }
     if (OPEN_LIBRARY_BASE_URL) {
       throw new Error('OPEN_LIBRARY_BASE_URL is not allowed when NODE_ENV=production');
