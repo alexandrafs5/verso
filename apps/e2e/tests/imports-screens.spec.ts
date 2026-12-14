@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { scan } from '../support/a11y';
+import { scan, useColorScheme } from '../support/a11y';
 import { csvFixture } from '../support/imports-api';
 import { notificationsOf } from '../support/notifications';
 import { createOnboardedUser, newUser } from '../support/users';
@@ -58,7 +58,7 @@ test.describe('Goodreads import screens (M11.4)', () => {
     const review = page.getByRole('list', { name: 'Books to review' });
     await expect(review.getByRole('listitem')).toHaveCount(3);
     await scan(page);
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await useColorScheme(page, 'dark');
     await scan(page);
 
     const tags = (await library(page)).flatMap((book) => book.tags);

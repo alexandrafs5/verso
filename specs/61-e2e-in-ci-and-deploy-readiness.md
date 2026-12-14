@@ -59,7 +59,7 @@ It adds one variable read only by the e2e configuration: `E2E_PROD`.
 - [x] `E2E_PROD=1 pnpm test:e2e` passes locally.
 - [x] The two formerly flaky tests pass 20 repeated runs each.
 - [x] On the pull request, the `ci` and `e2e` jobs are green.
-- [ ] A failed `e2e` job uploads the report as an artifact. Configured; not observed, because no CI run has failed.
+- [x] A failed `e2e` job uploads the report as an artifact. Observed with a temporary failing test (PR #88, closed).
 - [x] Every variable the code reads is in the matching `.env.example` or is marked as test only in `apps/e2e/README.md`.
 - [x] `docs/DEPLOY.md` covers every production variable of ARCHITECTURE §13 and the smoke test of ROADMAP M12.5.
 - [x] ARCHITECTURE, CLAUDE.md and ROADMAP no longer say that e2e is missing from CI.
@@ -75,7 +75,8 @@ It adds one variable read only by the e2e configuration: `E2E_PROD`.
 - **Yes:** local runs stay in dev mode by default. They start faster.
 - **Yes:** `e2e` is a separate job, so lint, types and unit tests report early.
 - **Yes:** three shards. One worker takes too long for the whole suite.
-- **No:** a change for the contrast checks. They did not reproduce: 20 runs each passed on the production build and in dev mode.
+- **Yes:** the import contrast check switches the theme with `useColorScheme`, which waits for the app to apply it. It did not reproduce locally, then failed on CI: the scan read colors halfway through the theme transition.
+- **No:** a change for the finish-dialog toast check. It did not reproduce in 20 runs.
 - **Yes:** two other timing races found on the production build are fixed in the tests (username suggestion, closing tooltip).
 - **Yes:** the boot check is separate from e2e, because e2e cannot run with `NODE_ENV=production`.
 - **Yes:** the Dockerfile stays in M12.5.
