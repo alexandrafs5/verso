@@ -137,6 +137,62 @@ test.describe('Wikipedia data (S3, S8)', () => {
   });
 });
 
+test.describe('author page: Wikimedia data (S5)', () => {
+  const url = '/authors/ol%3AOL9000007A';
+  // A one pixel image in place of Wikimedia Commons: tests never reach the network.
+  const PIXEL = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://commons.wikimedia.org/**', (route) =>
+      route.fulfill({ contentType: 'image/png', body: PIXEL }),
+    );
+  });
+
+  test('shows photo, years and biography with their sources and no CSP error', async ({
+    page,
+    user,
+  }) => {
+    void user;
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) errors.push(message.text());
+    });
+    await page.goto(url);
+    await expect(page.getByText(/^1901–1975 · /)).toBeVisible();
+    await expect(page.getByText('Nora Quill kept a lighthouse')).toBeVisible();
+    const photo = page.getByRole('img', { name: 'Photo of Nora Quill' });
+    await expect(photo).toHaveJSProperty('naturalWidth', 1);
+    await expect(page.getByRole('link', { name: 'Wikimedia Commons' })).toHaveAttribute(
+      'href',
+      'https://commons.wikimedia.org/wiki/File:Nora_Quill.jpg',
+    );
+    await expect(page.getByRole('link', { name: 'From Wikipedia' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('a broken photo falls back to the initials', async ({ page, user }) => {
+    void user;
+    await page.unroute('https://commons.wikimedia.org/**');
+    await page.route('https://commons.wikimedia.org/**', (route) => route.abort());
+    await page.goto(url);
+    await expect(page.getByRole('img', { name: 'Photo of Nora Quill' })).toHaveText('NQ');
+    await expect(page.getByRole('link', { name: 'Wikimedia Commons' })).toHaveCount(0);
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES' });
+
+    test('shows the Spanish biography', async ({ page, user }) => {
+      void user;
+      await page.goto(url);
+      await expect(page.getByText('Nora Quill cuidó un faro')).toBeVisible();
+    });
+  });
+});
+
 test.describe('author page: collections (S5)', () => {
   const url = '/authors/ol%3AOL9000007A';
 

@@ -9,7 +9,7 @@ export function securityHeaders(isDev: boolean): { key: string; value: string }[
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     // Open Library covers redirect to archive.org. Google sends the account photo.
-    "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.supabase.co https://*.googleusercontent.com",
+    "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://*.supabase.co https://*.googleusercontent.com https://commons.wikimedia.org https://upload.wikimedia.org",
     "font-src 'self'",
     // Avatars and manual covers upload straight to Supabase Storage.
     "connect-src 'self' https://*.supabase.co",

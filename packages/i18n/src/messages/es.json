@@ -273,6 +273,7 @@
     "worksEmpty": "No encontramos libros de este autor",
     "worksEmptyHint": "Prueba buscando uno de sus libros.",
     "coverAlt": "Portada de {title}",
+    "photoSource": "Wikimedia Commons",
     "showMore": "Mostrar más ({count})",
     "showLess": "Mostrar menos",
     "notFoundHeading": "Autor no encontrado",

@@ -277,7 +277,7 @@ A split button: the large part adds the book to **Want to read**; a small chevro
 
 ### S5. Author page
 
-- Photo (or initials on tobacco), name in display serif, life years, biography (collapsed, "Read more").
+- Photo (or initials on tobacco), name in display serif, life years, biography (collapsed, "Read more"). Wikimedia data when known (SPEC 65): the photo from Wikimedia Commons with a "Wikimedia Commons" link under it, the biography from Wikipedia in the reader's language with "From Wikipedia" under it, and Wikidata years, also for the works. A photo that fails to load shows the initials and no link. On phones the photo sits above the text, centered; from tablet width, beside it.
 - Works as a cover grid ordered by release year (the API orders them; Open Library dates some first editions wrongly), about 60 main works for a prolific author; covers of books in the user's library show a small status badge on a corner ("Reading", "Read ×2" from two finished reads).
 - Collections and omnibus volumes stay behind a "Show more (N)" button under the grid; once open it reads "Show fewer". No button without them. An author with only collections shows them in the grid (SPEC 62).
 

@@ -273,6 +273,7 @@
     "worksEmpty": "No books found for this author",
     "worksEmptyHint": "Try searching for one of their books.",
     "coverAlt": "Cover of {title}",
+    "photoSource": "Wikimedia Commons",
     "showMore": "Show more ({count})",
     "showLess": "Show fewer",
     "notFoundHeading": "Author not found",

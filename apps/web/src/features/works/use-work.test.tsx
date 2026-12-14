@@ -101,6 +101,8 @@ describe('catalog read hooks', () => {
         birthYear: 1917,
         deathYear: 1986,
         photoUrl: null,
+        bioSource: null,
+        photoSource: null,
         works: [],
         moreWorks: [],
       }),
@@ -108,7 +110,7 @@ describe('catalog read hooks', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useAuthor('ol:OL1A'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/v1/authors/ol%3AOL1A');
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/v1/authors/ol%3AOL1A?locale=en');
   });
 
   it('useSeries requests the series id', async () => {

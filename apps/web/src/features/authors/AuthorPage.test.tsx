@@ -26,6 +26,8 @@ const author = (extra: Record<string, unknown> = {}) => ({
   deathYear: 1986,
   photoUrl: null,
   moreWorks: [],
+  bioSource: null,
+  photoSource: null,
   works: [
     summary('ol:OL3W', 'Undated', null),
     summary('ol:OL2W', 'El llano en llamas', 1953),
@@ -109,6 +111,23 @@ describe('AuthorPage', () => {
     open(json(author()));
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
+  });
+
+  it('links the sources of the photo and the biography', async () => {
+    open(
+      json(
+        author({
+          photoUrl: 'https://commons.wikimedia.org/photo.jpg',
+          photoSource: { name: 'WIKIMEDIA_COMMONS', url: 'https://commons.wikimedia.org/file' },
+          bioSource: { name: 'WIKIPEDIA', url: 'https://en.wikipedia.org/wiki/Juan_Rulfo' },
+        }),
+      ),
+    );
+    expect(await screen.findByRole('link', { name: 'Wikimedia Commons' })).toHaveAttribute(
+      'href',
+      'https://commons.wikimedia.org/file',
+    );
+    expect(screen.getByRole('link', { name: 'From Wikipedia' })).toBeVisible();
   });
 
   it('shows an empty state for an author with no works', async () => {
