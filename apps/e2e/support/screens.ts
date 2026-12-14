@@ -56,6 +56,9 @@ export async function seedScreens(page: Page, browser: Browser): Promise<Screens
   const creator = await otherReader(browser, `sc${uniqueLabel()}`);
   const manualTitle = `Manual ${uniqueLabel()}`;
   const manual = await createManualBook(creator.request, { title: manualTitle });
+  // A spoiler review and a long one, so their "Show" and "Show more" buttons are on screen.
+  await publishReview(creator.request, WORKS.pride, { body: 'The ending.', spoilers: true });
+  await publishReview(creator.request, WORKS.dracula, { body: 'A long review. '.repeat(100) });
   await creator.close();
 
   const dracula = `/works/${encodeURIComponent(WORKS.dracula.ref)}`;

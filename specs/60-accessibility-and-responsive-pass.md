@@ -64,26 +64,26 @@ It adds message keys for titles, the skip link and the not-found page in `packag
 
 ## Acceptance criteria
 
-- [ ] Every route has a non-empty title in the current language.
-- [ ] A book, work, author and series page title contains the name.
-- [ ] The first Tab on a signed-in screen, the landing and a public profile focuses "Skip to content" (except `/search`, which focuses its field); Enter moves focus to `main`.
-- [ ] An unknown URL shows the translated not-found page in English and Spanish.
-- [ ] Clicking "Create tag" leaves focus in the name field.
-- [ ] With a touch pointer at 390 and 768 px, every control outside the stats calendar and inline text links is at least 44 × 44 px.
-- [ ] No route scrolls horizontally at 320 px.
-- [ ] Axe reports no WCAG 2.1 A or AA violation on any scanned screen, light and dark.
-- [ ] `apps/e2e/tests/a11y.spec.ts`, `a11y.mobile.spec.ts` and `tags.spec.ts` pass with no `test.fail()`.
+- [x] Every route has a non-empty title in the current language.
+- [x] A book, work, author and series page title contains the name.
+- [x] The first Tab on a signed-in screen, the landing and a public profile focuses "Skip to content" (except `/search`, which focuses its field); Enter moves focus to `main`.
+- [x] An unknown URL shows the translated not-found page in English and Spanish.
+- [x] Clicking "Create tag" leaves focus in the name field.
+- [x] With a touch pointer at 390 and 768 px, every control outside the stats calendar and inline text links is at least 44 × 44 px.
+- [x] No route scrolls horizontally at 320 px.
+- [x] Axe reports no WCAG 2.1 A or AA violation on any scanned screen, light and dark.
+- [x] `apps/e2e/tests/a11y.spec.ts`, `a11y.mobile.spec.ts` and `tags.spec.ts` pass with no `test.fail()`.
 
 ### UI states: not-found page
 
-- [ ] **Normal:** heading, one line and a link.
-- [ ] **Loading:** N/A, static page.
-- [ ] **Empty:** N/A, no data.
-- [ ] **Error:** N/A, this page is itself the error state.
-- [ ] **Light theme:** tokens only.
-- [ ] **Dark theme:** tokens only.
-- [ ] **Mobile:** no horizontal scroll at 320 px.
-- [ ] **Desktop:** centered within the content width.
+- [x] **Normal:** heading, one line and a link.
+- [x] **Loading:** N/A, no data; the link appears once the session is known.
+- [x] **Empty:** N/A, no data.
+- [x] **Error:** N/A, this page is itself the error state.
+- [x] **Light theme:** tokens only.
+- [x] **Dark theme:** tokens only.
+- [x] **Mobile:** no horizontal scroll at 320 px.
+- [x] **Desktop:** centered within the content width.
 
 Other screens change size and focus only. Their states stay as they are.
 
