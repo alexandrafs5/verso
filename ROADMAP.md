@@ -133,7 +133,7 @@ Deferred to the end of F1 or F1.5 (SPEC 20): series stored in our own tables (po
 - [x] **M12.4** Playwright e2e journeys (§12) in CI, on the production build (SPEC 61). The compiled API starts in production and the deploy checklist is in `docs/DEPLOY.md`.
 - [x] **M12.7** Star rating input: larger stars, − and + buttons, visible value and a line of help (from hand testing). Before M12.5.
 - [x] **M12.5** Deploy: Neon, Supabase bucket, Brevo sender, Google OAuth, Render (Dockerfile, migrate on start), Vercel; production smoke test, including 11 rapid sign-ins from one machine returning 429 (checks Render `x-forwarded-for` handling, SPEC 12).
-- [ ] **M12.6** README for recruiters: what it is, screenshots, architecture diagram, how to run, decisions (link ADRs).
+- [x] **M12.6** README for recruiters: what it is, screenshots, architecture diagram, how to run, decisions (link ADRs).
 
 **F1 done when:** deployed, used daily by you, CI green, README published.
 

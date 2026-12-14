@@ -2,7 +2,7 @@
 
 Verso is a personal-first reading platform ("Goodreads done right"): library, reading progress and streaks, highlights/bookmarks/notes, reviews, stats, private/public profiles. Portfolio project, ~5 users, runs entirely on free tiers.
 
-**Status (2026-12-14):** M0 to M13 are built and F1 is deployed (Vercel and Render, `docs/DEPLOY.md`). F1 still needs M12.6 (README). F1.5 is not started: no service worker, manifest or push.
+**Status (2026-12-14):** M0 to M13 are built and F1 is complete: deployed (Vercel and Render, `docs/DEPLOY.md`), with its README. F1.5 is not started: no service worker, manifest or push.
 
 ## Read before working
 
