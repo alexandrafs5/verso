@@ -214,7 +214,12 @@ function wordsFallback(direct, q) {
 }
 
 /** Fake Wikidata and Wikipedia (SPEC 63). Only Dracula has a match. */
+const SERIES = {
+  Q900001: { name: 'Lantern Cycle', members: { OL9000007W: 1, OL9000006W: 2 } },
+};
 const WIKIDATA = {
+  OL9000007W: { series: 'Q900001', ordinal: 1 },
+  OL9000006W: { series: 'Q900001', ordinal: 2 },
   OL9000003W: {
     year: 1896,
     titles: { en: 'Dracula', es: 'Drácula' },
@@ -227,13 +232,32 @@ const SUMMARIES = {
 
 function wikimedia(pathname, searchParams) {
   if (pathname === '/wikimedia/sparql') {
-    const key = searchParams.get('query')?.match(/wdt:P648 "(OL\w+)"/)?.[1];
+    const query = searchParams.get('query') ?? '';
+    const members = query.match(/ps:P179 wd:(Q\d+)/)?.[1];
+    if (members) {
+      const series = SERIES[members];
+      const bindings = Object.entries(series?.members ?? {}).map(([ol, ordinal]) => ({
+        name: { value: series.name },
+        ol: { value: ol },
+        ordinal: { value: String(ordinal) },
+      }));
+      return { results: { bindings } };
+    }
+    const key = query.match(/wdt:P648 "(OL\w+)"/)?.[1];
     const work = WIKIDATA[key];
     const binding = work && {
       item: { value: `http://www.wikidata.org/entity/${key}` },
-      date: { value: `${work.year}-01-01T00:00:00Z` },
-      enTitle: { value: work.titles.en },
-      esTitle: { value: work.titles.es },
+      ...(work.year ? { date: { value: `${work.year}-01-01T00:00:00Z` } } : {}),
+      ...(work.titles
+        ? { enTitle: { value: work.titles.en }, esTitle: { value: work.titles.es } }
+        : {}),
+      ...(work.series
+        ? {
+            series: { value: `http://www.wikidata.org/entity/${work.series}` },
+            seriesLabel: { value: SERIES[work.series].name },
+            ordinal: { value: String(work.ordinal) },
+          }
+        : {}),
     };
     return { results: { bindings: binding ? [binding] : [] } };
   }
@@ -258,6 +282,12 @@ function route(url) {
     if (byAuthor) {
       const own = searchDocs.filter((d) => (d.author_key ?? []).includes(byAuthor[1]));
       return { numFound: own.length, start: 0, docs: own };
+    }
+    const byKey = q.match(/^key:\((.+)\)$/);
+    if (byKey) {
+      const keys = new Set(byKey[1].split(' OR '));
+      const found = searchDocs.filter((d) => keys.has(d.key));
+      return { numFound: found.length, start: 0, docs: found };
     }
     const series = q.match(/^(?:subject:)?"?series:\s*"?([^"]+)"?$/i);
     const seriesKeys = series

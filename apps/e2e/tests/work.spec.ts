@@ -305,3 +305,37 @@ test.describe('add from the work page: archived and removal', () => {
     await expect(page.getByRole('button', { name: 'Reading', exact: true })).toBeVisible();
   });
 });
+
+test.describe('Wikidata series (S3, S6)', () => {
+  const work = `/works/${encodeURIComponent('ol:OL9000006W')}`;
+
+  test('a work says its number and the series lists its books in order', async ({ page, user }) => {
+    void user;
+    await page.goto(work);
+    await page.getByRole('link', { name: 'Book 2 of Lantern Cycle' }).click();
+    await expect(page).toHaveURL(/\/series\/wd(%3A|:)Q900001/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Lantern Cycle' })).toBeVisible();
+    const books = page.getByRole('region', { name: 'Books in this series' }).getByRole('listitem');
+    await expect(books).toHaveCount(2);
+    await expect(books.nth(0)).toContainText('1');
+    await expect(books.nth(0)).toContainText('The Lighthouse Keeper');
+    await expect(books.nth(1)).toContainText('2');
+    await expect(books.nth(1)).toContainText('Middlemarch');
+  });
+
+  test('an unknown Wikidata series shows the not-found state', async ({ page, user }) => {
+    void user;
+    await page.goto('/series/wd%3AQ1');
+    await expect(page.getByRole('heading', { name: 'Series not found' })).toBeVisible();
+  });
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es-ES' });
+
+    test('the series line is translated', async ({ page, user }) => {
+      void user;
+      await page.goto(work);
+      await expect(page.getByRole('link', { name: 'Libro 2 de Lantern Cycle' })).toBeVisible();
+    });
+  });
+});
